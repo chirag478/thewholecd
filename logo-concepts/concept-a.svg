@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Concept A: The Truth Box — Parcel hexagon with bold negative-space T -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M128 22
+    L220 75
+    L220 181
+    L128 234
+    L36 181
+    L36 75
+    Z
+    M68 82
+    L188 82
+    L188 108
+    L142 108
+    L142 194
+    L114 194
+    L114 108
+    L68 108
+    Z
+  "/>
+</svg>

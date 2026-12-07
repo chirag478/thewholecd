@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Concept C: Verified Truth — Rounded truth-seal with bold T + crisp asymmetric checkmark -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M52 28
+    H204
+    A24 24 0 0 1 228 52
+    V204
+    A24 24 0 0 1 204 228
+    H52
+    A24 24 0 0 1 28 204
+    V52
+    A24 24 0 0 1 52 28
+    Z
+    M62 72
+    H174
+    V98
+    H131
+    V186
+    H105
+    V98
+    H62
+    Z
+    M148 154
+    L166 136
+    L180 150
+    L206 116
+    L224 134
+    L180 188
+    Z
+  "/>
+</svg>

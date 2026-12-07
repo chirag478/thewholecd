@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <!-- Concept B: TWT Interlock — True T-W-T geometric monogram -->
+  <!-- Left T -->
+  <path fill="#000000" d="M22 58 H84 V82 H64 V198 H42 V82 H22 Z"/>
+  <!-- Center W -->
+  <path fill="#000000" d="M84 90 H104 L114 156 L128 104 L142 156 L152 90 H172 L154 198 H134 L128 156 L122 198 H102 Z"/>
+  <!-- Right T -->
+  <path fill="#000000" d="M172 58 H234 V82 H214 V198 H192 V82 H172 Z"/>
+</svg>
