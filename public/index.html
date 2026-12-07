@@ -213,7 +213,6 @@
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
       <div class="actions">
-        <button class="btn btn-top-ghost" id="btnSyncNow">Sync Sheet</button>
         <button class="btn btn-top-ghost" id="btnDataSetup">Load Sheet / Excel</button>
         <button class="btn btn-top-ghost" id="btnHistory">Recent Orders</button>
         <a class="btn btn-top-light" href="https://login.twtsc.org/app/" target="_blank" rel="noopener">
@@ -572,11 +571,9 @@
       const txt = $("sourceStatusText");
       const inlineBtn = $("btnSyncInline");
       if (sheetUrl) {
-        const idMatch = sheetUrl.match(/\/d\/([a-zA-Z0-9-_]+)/);
-        const shortId = idMatch ? `...${idMatch[1].slice(-6)}` : "Google Sheet";
         bar.style.borderColor = "rgba(25, 135, 84, 0.35)";
         bar.style.background = "rgba(25, 135, 84, 0.06)";
-        txt.innerHTML = `<strong style="color:var(--good);">&#9679; Live from Google Sheet (${escapeHtml(shortId)})</strong> &middot; ${customers.length} customers &middot; ${products.length} SKUs &middot; ${escapeHtml(label)}`;
+        txt.innerHTML = `<strong style="color:var(--good);">&#9679; Live from Google Sheet</strong> &middot; ${customers.length} customers &middot; ${products.length} SKUs`;
         inlineBtn.style.display = "inline-flex";
         $("gsheetUrlInput").value = sheetUrl;
       } else if (customers.length || products.length) {
@@ -594,11 +591,8 @@
     }
 
     async function syncGoogleSheetUrl(url, silent = false) {
-      const btn = $("btnSyncNow");
       const inlineBtn = $("btnSyncInline");
-      btn.disabled = true;
       inlineBtn.disabled = true;
-      btn.textContent = "Syncing...";
       inlineBtn.textContent = "Syncing...";
       try {
         const res = await fetch("/api/fetch-sheet", {
@@ -627,9 +621,7 @@
         if (!silent) showToast("Sync failed. Check connection.");
         return false;
       } finally {
-        btn.disabled = false;
         inlineBtn.disabled = false;
-        btn.textContent = "Sync Sheet";
         inlineBtn.textContent = "Sync Now";
       }
     }
@@ -649,15 +641,13 @@
     }
 
     $("btnDataSetup").onclick = () => openModal("dataModal");
-    const triggerSync = () => {
+    $("btnSyncInline").onclick = () => {
       try {
         const d = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}");
         if (d.sheetUrl) syncGoogleSheetUrl(d.sheetUrl, false);
         else openModal("dataModal");
       } catch { openModal("dataModal"); }
     };
-    $("btnSyncNow").onclick = triggerSync;
-    $("btnSyncInline").onclick = triggerSync;
 
     $("btnFetchGsheet").onclick = async () => {
       const url = $("gsheetUrlInput").value.trim();
