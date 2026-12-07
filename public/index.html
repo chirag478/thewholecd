@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PI Order Builder — The Whole Truth IMS</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23732034'/%3E%3Ctext x='50%25' y='54%25' dominant-baseline='middle' text-anchor='middle' fill='%23ffffff' font-family='Arial,sans-serif' font-weight='800' font-size='22'%3ETWT%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -212,6 +213,7 @@
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
       <div class="actions">
+        <button class="btn btn-top-ghost" id="btnSyncNow" style="display:none;">Sync Sheet</button>
         <button class="btn btn-top-ghost" id="btnDataSetup">Load Sheet / Excel</button>
         <button class="btn btn-top-ghost" id="btnHistory">Recent Orders</button>
         <a class="btn btn-top-light" href="https://login.twtsc.org/app/" target="_blank" rel="noopener">
@@ -552,17 +554,55 @@
       return XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
     }
 
-    function applyLoadedData(customers, products, myCustomers, label) {
+    function applyLoadedData(customers, products, myCustomers, label, sheetUrl = "") {
       state.customers = customers;
       state.products = products;
       state.myCustomers = myCustomers;
       localStorage.setItem(STORAGE_KEYS.data, JSON.stringify({
-        customers, products, myCustomers, label
+        customers, products, myCustomers, label, sheetUrl
       }));
       $("syncBadge").textContent = label;
       $("cxCount").textContent = `${customers.length} customers`;
       $("skuCount").textContent = `(${products.length} Master SKUs)`;
+      $("btnSyncNow").style.display = sheetUrl ? "inline-flex" : "none";
+      if (sheetUrl) $("gsheetUrlInput").value = sheetUrl;
       renderMyCustomers();
+    }
+
+    async function syncGoogleSheetUrl(url, silent = false) {
+      const btn = $("btnSyncNow");
+      btn.disabled = true;
+      btn.textContent = "Syncing...";
+      try {
+        const res = await fetch("/api/fetch-sheet", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url })
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          if (!silent) showToast(data.error || "Could not sync sheet.");
+          return false;
+        }
+        const customers = parseCxRows(csvTextToRows(data.cxCsv));
+        const products = parseMasterRows(csvTextToRows(data.masterCsv));
+        const myCustomers = parseMyCustomersRows(csvTextToRows(data.myCustomersCsv));
+        applyLoadedData(
+          customers,
+          products,
+          myCustomers,
+          `Synced: ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
+          url
+        );
+        if (!silent) showToast(`Synced ${customers.length} customers & ${products.length} SKUs!`);
+        return true;
+      } catch {
+        if (!silent) showToast("Sync failed. Check connection.");
+        return false;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Sync Sheet";
+      }
     }
 
     function loadSavedData() {
@@ -570,7 +610,8 @@
         const raw = localStorage.getItem(STORAGE_KEYS.data);
         if (raw) {
           const d = JSON.parse(raw);
-          applyLoadedData(d.customers || [], d.products || [], d.myCustomers || [], d.label || "Loaded");
+          applyLoadedData(d.customers || [], d.products || [], d.myCustomers || [], d.label || "Loaded", d.sheetUrl || "");
+          if (d.sheetUrl) syncGoogleSheetUrl(d.sheetUrl, true);
           return;
         }
       } catch {}
@@ -578,6 +619,13 @@
     }
 
     $("btnDataSetup").onclick = () => openModal("dataModal");
+    $("btnSyncNow").onclick = () => {
+      try {
+        const d = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}");
+        if (d.sheetUrl) syncGoogleSheetUrl(d.sheetUrl, false);
+        else openModal("dataModal");
+      } catch { openModal("dataModal"); }
+    };
 
     $("btnFetchGsheet").onclick = async () => {
       const url = $("gsheetUrlInput").value.trim();
@@ -586,19 +634,8 @@
       btn.disabled = true;
       btn.textContent = "Loading...";
       try {
-        const res = await fetch("/api/fetch-sheet", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ url })
-        });
-        const data = await res.json();
-        if (!data.ok) { showToast(data.error || "Could not load sheet."); return; }
-        const customers = parseCxRows(csvTextToRows(data.cxCsv));
-        const products = parseMasterRows(csvTextToRows(data.masterCsv));
-        const myCustomers = parseMyCustomersRows(csvTextToRows(data.myCustomersCsv));
-        applyLoadedData(customers, products, myCustomers, `Synced: ${new Date().toLocaleDateString()}`);
-        closeModal("dataModal");
-        showToast(`Loaded ${customers.length} customers & ${products.length} SKUs!`);
+        const ok = await syncGoogleSheetUrl(url, false);
+        if (ok) closeModal("dataModal");
       } finally {
         btn.disabled = false;
         btn.textContent = "Load Sheet";
