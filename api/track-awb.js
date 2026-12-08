@@ -35,7 +35,10 @@ async function checkRivigo(awb) {
     try {
       const data = JSON.parse(text);
       if (data.statusCode === 0 && Array.isArray(data.payload) && data.payload.length) {
-        const item = data.payload[0];
+        const item = data.payload.find(
+          (p) => String(p.cnote || "").trim().toLowerCase() === awb.toLowerCase()
+        );
+        if (!item) return null;
         const st = item.status || "Found";
         const loc = item.currentLocation || "";
         return { found: true, status: loc ? `${st} (${loc})` : st };
@@ -53,7 +56,10 @@ async function checkShiprocketCargo(awb) {
     try {
       const data = JSON.parse(text);
       if (data.success && Array.isArray(data.data) && data.data.length) {
-        const item = data.data[0];
+        const item = data.data.find(
+          (p) => String(p.waybill_no || "").trim().toLowerCase() === awb.toLowerCase()
+        );
+        if (!item) return null;
         return {
           found: true,
           status: item.status || item.status_dp || "Found",
@@ -190,8 +196,8 @@ export default async function handler(req, res) {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }
   const awb = String(req.body?.awb || "").replace(/\s+/g, "");
-  if (!awb) {
-    return res.status(400).json({ ok: false, error: "Enter an AWB number." });
+  if (!awb || awb.length < 6) {
+    return res.status(400).json({ ok: false, error: "Enter a valid AWB number (at least 6 characters)." });
   }
 
   const liveMap = {};
