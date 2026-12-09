@@ -43,6 +43,12 @@ export async function uniwarePost(path, body, token, facility) {
     http: resp.status,
     reply: (text || "").replace(/"label"\s*:\s*"[^"]{200,}"/, '"label":"<pdf>"').slice(0, 400),
   });
+  if (resp.status === 403) {
+    throw Object.assign(
+      new Error("Uniware denied access (HTTP 403). The Uniware user in UNIWARE_USERNAME must have an Admin role and access to the warehouse: in Uniware go to Settings → Users, open the user, check Role and add the facilities."),
+      { status: 403 }
+    );
+  }
   return { status: resp.status, data };
 }
 
