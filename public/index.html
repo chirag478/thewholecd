@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>THE WHOLE CD — The Whole Truth</title>
   <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
   <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
@@ -261,7 +261,7 @@
     .ims-tot .val { font-size: 19px; font-weight: 800; margin-top: 2px; }
     .ims-done-mark { width: 56px; height: 56px; border-radius: 50%; background: #1f9d60; color: #fff; font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 4px auto 10px; animation: pop .35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
     .ims-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #eefaf3; color: #1f7a4d; border: 1px solid #9fd8b8; margin-left: 6px; white-space: nowrap; }
-    @media (max-width: 720px) { .ims-row { flex-direction: column; align-items: stretch; } }
+    @media (max-width: 720px) { .ims-row { flex-direction: column; align-items: stretch; } .ims-row input, .ims-row select { flex: none; } }
     .nav-tabs { display: flex; gap: 8px; margin-bottom: 4px; }
     .nav-tab {
       font: inherit; height: 36px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--line);
@@ -427,6 +427,129 @@
     }
     @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 
+    /* ===== Mobile app shell ===== */
+    .m-only, .bottom-nav { display: none; }
+    .sheet-head { display: flex; align-items: center; gap: 12px; padding: 4px 4px 14px; border-bottom: 1px solid var(--line-2); margin-bottom: 6px; }
+    .sheet-head img { height: 40px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line); }
+    .sheet-head strong { display: block; font-size: 15px; }
+    .menu-item {
+      font: inherit; display: grid; grid-template-columns: 36px 1fr; align-items: center; column-gap: 10px; width: 100%;
+      padding: 13px 6px; border: 0; border-bottom: 1px solid var(--line-2); background: none; color: var(--ink);
+      font-size: 15px; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer;
+    }
+    .menu-item small { grid-column: 2; color: var(--mut); font-weight: 500; font-size: 12px; }
+    .menu-item:active { background: var(--card-2); }
+    .mi-ico { grid-row: span 2; width: 36px; height: 36px; border-radius: 10px; background: #fdf2f4; color: var(--brand); display: grid; place-items: center; font-size: 17px; }
+    .sheet-cancel { width: 100%; margin-top: 12px; height: 46px; font-size: 15px; }
+    .install-sheet { text-align: center; max-width: 420px; }
+    .install-icon { width: 72px; height: 72px; border-radius: 18px; box-shadow: 0 8px 24px rgba(115, 32, 52, 0.22); border: 1px solid var(--line); margin: 6px auto 10px; display: block; }
+    .install-sheet h3 { margin: 0 0 4px; font-size: 19px; }
+    .install-lead { font-size: 13.5px; margin: 0 auto 14px; max-width: 300px; }
+    .install-steps { list-style: none; padding: 0; margin: 0 0 6px; text-align: left; display: grid; gap: 8px; }
+    .install-steps li { display: flex; align-items: center; gap: 12px; padding: 11px 12px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line-2); font-size: 14px; }
+    .install-steps .n { flex: 0 0 26px; height: 26px; border-radius: 50%; background: var(--brand); color: #fff; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+    .install-steps .k { display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 26px; padding: 0 6px; border-radius: 7px; background: #fff; border: 1px solid var(--line); font-weight: 700; vertical-align: middle; }
+    .install-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 14px; }
+    .install-actions .btn { height: 46px; font-size: 15px; }
+
+    @media (max-width: 760px) {
+      .m-only { display: inline-flex; }
+      .d-only { display: none; }
+
+      /* Header: one clean row */
+      .topbar-wrap { position: relative; z-index: 25; }
+      .topbar { flex-wrap: nowrap; padding: calc(10px + env(safe-area-inset-top)) 14px 12px; gap: 10px; }
+      .brand { flex: 1 1 auto; }
+      .brand-logo { height: 36px; padding: 3px 8px; border-radius: 9px; }
+      .brand h1 { font-size: 16.5px; letter-spacing: 0.01em; }
+      .brand > div:not(.brand-logo) { min-width: 0; }
+      .brand-sub { display: block; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .topbar .actions { width: auto; flex: 0 0 auto; overflow: visible; gap: 8px; }
+      .topbar .actions > * { display: none; }
+      .topbar .actions #btnSyncAll, .topbar .actions #btnMore { display: inline-flex; }
+      .topbar .actions .btn { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
+      #btnSyncAll #btnSyncAllText { display: none; }
+      #btnSyncAll .sync-ico { font-size: 19px; line-height: 1; }
+
+      /* Bottom tab bar replaces the top tabs */
+      .nav-tabs { display: none !important; }
+      .bottom-nav {
+        display: grid; grid-template-columns: repeat(4, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+        padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, 0.96);
+        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+        border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(24, 32, 44, 0.06);
+      }
+      .bottom-nav button {
+        font: inherit; border: 0; background: none; color: var(--mut); display: flex; flex-direction: column; align-items: center;
+        gap: 3px; padding: 6px 0 4px; font-size: 11px; font-weight: 700; cursor: pointer; border-radius: 12px;
+      }
+      .bottom-nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; padding: 2px 14px; box-sizing: content-box; border-radius: 999px; transition: background 0.2s ease; }
+      .bottom-nav button.on { color: var(--brand); }
+      .bottom-nav button.on svg { background: rgba(115, 32, 52, 0.11); }
+      .bottom-nav button:active svg { transform: scale(0.92); }
+
+      .container { padding: 14px 14px calc(92px + env(safe-area-inset-bottom)); gap: 14px; }
+      #viewOrders, #viewHistory, #viewClients, #viewTrackAwb { gap: 14px !important; }
+      #sourceStatusBar { padding: 9px 12px !important; border-radius: 12px !important; font-size: 12.5px; }
+      #sourceStatusText { font-size: 12.5px; line-height: 1.4; }
+
+      /* Cards */
+      .card { padding: 16px; border-radius: 16px; box-shadow: 0 2px 10px rgba(24, 32, 44, 0.05); }
+      /* Title + tag share a line when they fit; a long tag drops neatly underneath */
+      .card-title { flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-bottom: 14px; padding-bottom: 12px; }
+      .card-title > span:first-child { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.35; }
+      .card-title .muted-tag { width: auto; flex: 0 1 auto; min-width: 0; font-size: 11.5px; white-space: normal; text-align: left; line-height: 1.4; }
+      .card-title > span:first-child .muted-tag { display: block; margin: 3px 0 0; letter-spacing: 0; text-transform: none; }
+      .card-title > .btn:last-child { margin-left: auto; }
+      .card-title .btn { flex: 0 0 auto; height: 34px; min-height: 34px; font-size: 12.5px; padding: 0 12px; }
+      .field label { font-size: 11px; margin-bottom: 6px; }
+      input, select { height: 46px; border-radius: 12px; }
+      .btn { min-height: 42px; border-radius: 12px; }
+
+      /* Forms never wider than the screen */
+      .field, .card > div > * { min-width: 0; }
+      input[type="date"] { min-width: 0; width: 100%; -webkit-appearance: none; appearance: none; display: block; }
+      #viewHistory .card > div[style*="grid-template-columns"] { gap: 10px !important; }
+      #viewTrackAwb .card > div[style*="grid-template-columns"] { grid-template-columns: 1fr !important; }
+      #btnTrackAwb { height: 46px !important; width: 100%; }
+
+      /* Customer: search only */
+      #myCustomersWrap { display: none !important; }
+      .selected-box { padding: 12px; border-radius: 12px; }
+      .search-results { max-height: 52vh; border-radius: 12px; }
+      .result-item { padding: 12px; }
+      .result-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+      /* Add products */
+      .sku-entry-row { grid-template-columns: 1fr 1fr 92px; gap: 10px; }
+      .sku-entry-row .btn { height: 46px; font-size: 15px; }
+      .dropdown-list { max-height: 46vh; border-radius: 12px; }
+      .dropdown-list > * { min-height: 46px; }
+
+      /* Order lines: compact cards, MRP / Qty / Line in one row */
+      #orderBody tr { grid-template-columns: 1fr 1fr 0.8fr !important; padding: 12px 14px 14px !important; gap: 8px 10px !important; }
+      #orderBody td[data-label="Line Id"] { order: 9; }
+      #orderBody td.m-title { padding-right: 44px; font-size: 15.5px; }
+      #orderBody td input { height: 42px; border-radius: 10px; }
+      #orderBody td.m-corner { top: 8px; right: 8px; }
+      #orderBody td.m-corner .btn { width: 36px; height: 36px; min-height: 36px; padding: 0; font-size: 20px; border-radius: 10px; }
+
+      /* Order footer */
+      .footer-bar { gap: 12px; }
+      #orderStats { padding: 12px 14px; border-radius: 12px; background: var(--card-2); border: 1px solid var(--line-2); font-size: 13px; text-align: center; }
+      .footer-bar .actions { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .footer-bar .actions .btn { height: 42px; font-size: 13px; padding: 0 6px; }
+      .footer-bar .actions .btn-success { grid-column: 1 / -1; height: 52px; font-size: 16px; border-radius: 14px; box-shadow: 0 8px 20px rgba(25, 135, 84, 0.25); }
+
+      /* Sheets */
+      .modal::before { content: ""; display: block; width: 40px; height: 4.5px; border-radius: 3px; background: #d4d9e0; margin: -8px auto 12px; }
+      .toast { bottom: calc(84px + env(safe-area-inset-bottom)); border-radius: 14px; }
+    }
+    @media (max-width: 380px) {
+      .brand-sub { display: none; }
+      .bottom-nav button { font-size: 10.5px; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -472,6 +595,9 @@
       <div class="actions">
         <button class="btn btn-top-ghost" id="btnDataSetup" title="Load Sheet / Excel"><span class="lbl-full">Load Sheet / Excel</span><span class="lbl-short">&#8679; Load</span></button>
         <button class="btn btn-top-ghost" id="btnSyncAll" type="button" title="Re-read your Google Sheets (customers, SKUs, CD clients)"><span class="sync-ico" aria-hidden="true">&#8635;</span> <span id="btnSyncAllText">Sync Now</span></button>
+        <button class="btn btn-top-ghost icon-btn m-only" id="btnMore" type="button" aria-label="More options">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
+        </button>
         <button class="btn btn-top-ghost icon-btn" id="btnSound" type="button" title="Sounds on" aria-label="Toggle sounds">&#128266;</button>
         <a class="btn btn-top-light" href="https://login.twtsc.org/app/" target="_blank" rel="noopener">
           <span class="lbl-full">Open The Whole Truth IMS ↗</span><span class="lbl-short">IMS ↗</span>
@@ -564,7 +690,7 @@
           <button class="btn btn-primary" id="btnAddItem">+ Add</button>
         </div>
         <p class="muted" style="margin:12px 0 0;">
-          Tip: Select a SKU, type Qty, and press <strong>Enter</strong> to add quickly.
+          <span class="d-only">Tip: Select a SKU, type Qty, and press <strong>Enter</strong> to add quickly.</span>
         </p>
       </section>
 
@@ -802,6 +928,49 @@
   <datalist id="dlCdStage"></datalist>
   <datalist id="dlCdCategories"></datalist>
 
+  <!-- Mobile: bottom tab bar -->
+  <nav class="bottom-nav" id="bottomNav" aria-label="Sections">
+    <button type="button" data-tab="tabOrders" class="on">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></svg><span>Orders</span>
+    </button>
+    <button type="button" data-tab="tabHistory">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>History</span>
+    </button>
+    <button type="button" data-tab="tabClients">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.5"/><path d="M15.5 14.3c2.6-.3 4.6 1.3 5 4.2"/></svg><span>CD Clients</span>
+    </button>
+    <button type="button" data-tab="tabTrackAwb">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Track</span>
+    </button>
+  </nav>
+
+  <!-- Mobile: More menu -->
+  <div class="modal-backdrop" id="moreModal">
+    <div class="modal sheet-menu">
+      <div class="sheet-head"><img src="/twt-logo.png" alt="" /><div><strong>THE WHOLE CD</strong><span id="moreSync" class="muted"></span></div></div>
+      <button type="button" class="menu-item" id="menuSync"><span class="mi-ico">&#8635;</span>Sync now<small>Customers, SKUs &amp; CD clients</small></button>
+      <a class="menu-item" href="https://login.twtsc.org/app/" target="_blank" rel="noopener"><span class="mi-ico">&#8599;</span>Open The Whole Truth IMS</a>
+      <button type="button" class="menu-item" id="menuSound"><span class="mi-ico" id="menuSoundIco">&#128266;</span><span id="menuSoundText">Sounds on</span></button>
+      <button type="button" class="menu-item" id="menuInstall"><span class="mi-ico">&#11015;</span>Install app on this phone</button>
+      <button type="button" class="menu-item" id="menuData"><span class="mi-ico">&#9881;</span>Load a different customer sheet</button>
+      <button type="button" class="btn sheet-cancel" onclick="closeModal('moreModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- Install prompt (Android + iPhone) -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal install-sheet">
+      <img class="install-icon" src="/icons/icon-192.png" alt="" />
+      <h3>Install THE WHOLE CD</h3>
+      <p class="muted install-lead">Add it to your home screen: opens full-screen in one tap, like an app.</p>
+      <div id="installBody"></div>
+      <div class="install-actions">
+        <button type="button" class="btn" id="btnInstallLater">Not now</button>
+        <button type="button" class="btn btn-primary" id="btnInstallGo">Install</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Upload to IMS (Instant PI PO) -->
   <div class="modal-backdrop" id="imsModal">
     <div class="modal ims-modal">
@@ -1019,7 +1188,8 @@
     function parseMasterRows(rows) {
       if (!rows || !rows.length) return [];
       const headers = rows[0].map((h) => String(h || "").trim().toLowerCase());
-      const skuIdx = Math.max(0, headers.indexOf("sku"));
+      const skuIdx = headers.indexOf("sku");
+      if (skuIdx < 0) return []; // not a SKU list (wrong or broken tab)
       // Imported (IMPORTRANGE) tabs can come through with a blank MRP header: fall back to the column after SKU.
       const mrpIdx = headers.indexOf("mrp") >= 0 ? headers.indexOf("mrp") : skuIdx + 1;
       const out = [];
@@ -1037,6 +1207,7 @@
       const entityIdx = headers.indexOf("entity name");
       const codeIdx = headers.indexOf("customer code");
       const storeIdx = headers.indexOf("store name");
+      if (entityIdx < 0 && codeIdx < 0) return []; // not a My Customers tab
       const out = [];
       for (let i = 1; i < rows.length; i++) {
         const entity = String(rows[i][entityIdx >= 0 ? entityIdx : 0] ?? "").trim();
@@ -1109,6 +1280,26 @@
     // Built-in main sheet: SKUs always come from its Master tab; it is also the default customer source.
     const MAIN_SHEET_URL = "https://docs.google.com/spreadsheets/d/1qx7RKmArS8qVpPo9t5cJ1nSNNmVOsSCFzMVhRiSZc28/edit";
 
+    // Safety net: if the SKU sheet comes back empty or suddenly much smaller (tab renamed, columns
+    // moved, access lost), keep the last good list and say so instead of showing no SKUs.
+    function guardProducts(fresh) {
+      const last = state.products || [];
+      const broken = !fresh.length || (last.length >= 20 && fresh.length < last.length * 0.5);
+      if (broken && last.length) {
+        state.skuWarning = `The SKU sheet looks broken right now (${fresh.length} SKUs found, ${last.length} before). Still using the last good list. Check the Master tab of the main sheet.`;
+        return last;
+      }
+      state.skuWarning = "";
+      return fresh;
+    }
+    function showSkuWarning() {
+      if (!state.skuWarning) return;
+      const bar = $("sourceStatusBar");
+      bar.style.borderColor = "rgba(183, 121, 31, 0.45)";
+      bar.style.background = "#fff7e6";
+      $("sourceStatusText").innerHTML = `<strong style="color:#8a5a00;">&#9888; Using last good SKU list</strong> &middot; ${escapeHtml(state.skuWarning)}`;
+    }
+
     async function syncGoogleSheetUrl(url, silent = false) {
       try {
         const res = await fetch("/api/fetch-sheet", {
@@ -1122,16 +1313,20 @@
           return false;
         }
         const customers = mergeExtraCustomers(parseCxRows(csvTextToRows(data.cxCsv)), data.extraCustomerCsvs);
-        const products = parseMasterRows(csvTextToRows(data.masterCsv));
+        const products = guardProducts(parseMasterRows(csvTextToRows(data.masterCsv)));
         const myCustomers = parseMyCustomersRows(csvTextToRows(data.myCustomersCsv));
+        // A link without a "CX Sheet" tab (e.g. the CD tracker) is dropped in favour of the main sheet.
+        const keptUrl = url && data.usedLinkedSheet === false ? MAIN_SHEET_URL : url;
         applyLoadedData(
           customers,
           products,
           myCustomers,
           `Synced: ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`,
-          url
+          keptUrl
         );
-        if (!silent) showToast(`Synced ${customers.length} customers & ${products.length} SKUs!`);
+        if (state.skuWarning) { showSkuWarning(); if (!silent) showToast("SKU sheet looks broken — kept the last good SKU list.", "error"); }
+        else if (!silent && data.notes && data.notes.length) showToast(data.notes[0]);
+        else if (!silent) showToast(`Synced ${customers.length} customers & ${products.length} SKUs!`);
         return true;
       } catch {
         if (!silent) showToast("Sync failed. Check connection.");
@@ -1160,7 +1355,7 @@
         const r = await fetch("/api/sku-master");
         const data = await r.json();
         if (!data.ok) return null;
-        const products = parseMasterRows(csvTextToRows(data.masterCsv));
+        const products = guardProducts(parseMasterRows(csvTextToRows(data.masterCsv)));
         if (!products.length) return null;
         state.products = products;
         try {
@@ -1169,6 +1364,7 @@
           localStorage.setItem(STORAGE_KEYS.data, JSON.stringify(d));
         } catch {}
         applyLoadedData(state.customers, products, state.myCustomers, (JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}").label) || "Loaded", "");
+        showSkuWarning();
         return products;
       } catch { return null; }
     }
@@ -1206,7 +1402,7 @@
         const data = await r.json();
         if (data.ok) products = parseMasterRows(csvTextToRows(data.masterCsv));
       } catch {}
-      if (!products.length) products = state.products || [];
+      products = guardProducts(products);
       const myCustomers = parseMyCustomersRows(getSheetRows("My Customers"));
       const customers = mergeExtraCustomers(parseCxRows(getSheetRows("CX Sheet")), await fetchExtraCustomerCsvs());
       if (!customers.length) {
@@ -1347,7 +1543,8 @@
       const res = upsertItem(found ? found.sku : sku, mrp || (found ? found.mrp : ""), Number(qty), $("poLineId").value.trim() || "L1");
       $("skuSearch").value = ""; $("skuMrp").value = ""; $("skuQty").value = "";
       $("skuDropdown").style.display = "none";
-      $("skuSearch").focus();
+      if (isPhone()) { $("skuSearch").blur(); $("skuQty").blur(); $("skuDropdown").style.display = "none"; }
+      else $("skuSearch").focus();
       renderTable();
       if (res.merged) showToast(`Duplicate SKU guard: merged into ${res.sku} (Total Qty: ${res.total})`);
     }
@@ -1942,11 +2139,20 @@
         if (key === tab) { el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
       });
       document.body.classList.toggle("wide", tab === "clients" || tab === "history");
-      if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
-      if (tab === "history") { renderOrderHistory(); $("histSearch").focus(); }
+      // Bottom tab bar (phones) mirrors the top tabs.
+      document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === views[tab][1]));
+      const phone = isPhone();
+      if (phone) window.scrollTo(0, 0);
+      // Don't pop the keyboard open on phones just for switching tabs.
+      if (tab === "awb") { loadAwbHistory(); if (!phone) $("awbInput").focus(); }
+      if (tab === "history") { renderOrderHistory(); if (!phone) $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
-      if (tab === "invoices") { loadFacilities(); $("invPoInput").focus(); }
+      if (tab === "invoices") { loadFacilities(); if (!phone) $("invPoInput").focus(); }
     }
+    function isPhone() { return window.matchMedia("(max-width: 760px)").matches; }
+    document.querySelectorAll("#bottomNav button").forEach((b) => {
+      b.onclick = () => { if (!b.classList.contains("on")) $(b.dataset.tab).click(); };
+    });
     $("tabOrders").onclick = () => { fx.tap(); switchTab("orders"); };
     $("tabTrackAwb").onclick = () => { fx.tap(); switchTab("awb"); };
     $("tabHistory").onclick = () => { fx.tap(); switchTab("history"); };
@@ -2486,6 +2692,77 @@
       if (fx.on) fx.tap();
     };
     renderSoundBtn();
+
+    // ---- Phone "More" menu ----
+    function renderMoreMenu() {
+      $("menuSoundIco").innerHTML = fx.on ? "&#128266;" : "&#128263;";
+      $("menuSoundText").textContent = fx.on ? "Sounds on — tap to mute" : "Sounds off — tap to unmute";
+      $("moreSync").textContent = " " + ($("syncBadge").textContent || "");
+      $("menuInstall").style.display = isStandalone() ? "none" : "";
+    }
+    $("btnMore").onclick = () => { fx.tap(); renderMoreMenu(); openModal("moreModal"); };
+    $("menuSync").onclick = () => { closeModal("moreModal"); syncAll(false); };
+    $("menuSound").onclick = () => { $("btnSound").click(); renderMoreMenu(); };
+    $("menuData").onclick = () => { closeModal("moreModal"); openModal("dataModal"); };
+    $("menuInstall").onclick = () => { closeModal("moreModal"); showInstallPrompt(true); };
+
+    // ---- Install as an app (Android: Chrome's install prompt; iPhone: Add to Home Screen steps) ----
+    const INSTALL_SEEN = "twt_install_prompt_seen_v1";
+    let deferredInstall = null;
+    function isStandalone() { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; }
+    function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1); }
+    function isMobileDevice() { return isIOS() || /android|mobile/i.test(navigator.userAgent) || isPhone(); }
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstall = e;
+      if ($("installModal").style.display === "flex") showInstallPrompt(true); // upgrade the open sheet to one-tap
+    });
+    window.addEventListener("appinstalled", () => {
+      localStorage.setItem(INSTALL_SEEN, "installed");
+      closeModal("installModal");
+      showToast("Installed! Open THE WHOLE CD from your home screen.", "success");
+    });
+    function showInstallPrompt(force) {
+      if (isStandalone()) return;
+      if (!force && (localStorage.getItem(INSTALL_SEEN) || !isMobileDevice())) return;
+      const share = `<span class="k"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/></svg></span>`;
+      let body = "", goLabel = "Got it";
+      if (isIOS()) {
+        const chrome = /CriOS/i.test(navigator.userAgent);
+        body = `<ol class="install-steps">
+          <li><span class="n">1</span><span>Tap ${share} <strong>Share</strong> ${chrome ? "at the top-right, next to the address bar" : "in the bar at the bottom of Safari"}</span></li>
+          <li><span class="n">2</span><span>Scroll and tap <strong>Add to Home Screen</strong> <span class="k">&#65291;</span></span></li>
+          <li><span class="n">3</span><span>Tap <strong>Add</strong>. Done!</span></li></ol>`;
+      } else if (deferredInstall) {
+        body = `<p class="muted" style="margin:0;">One tap — no app store needed.</p>`;
+        goLabel = "Install app";
+      } else {
+        body = `<ol class="install-steps">
+          <li><span class="n">1</span><span>Tap the <span class="k">&#8942;</span> menu at the top-right of Chrome</span></li>
+          <li><span class="n">2</span><span>Tap <strong>Add to Home screen</strong> or <strong>Install app</strong></span></li>
+          <li><span class="n">3</span><span>Tap <strong>Install</strong>. Done!</span></li></ol>`;
+      }
+      $("installBody").innerHTML = body;
+      $("btnInstallGo").textContent = goLabel;
+      openModal("installModal");
+    }
+    $("btnInstallLater").onclick = () => { localStorage.setItem(INSTALL_SEEN, "later"); closeModal("installModal"); };
+    $("btnInstallGo").onclick = async () => {
+      localStorage.setItem(INSTALL_SEEN, "shown");
+      if (!deferredInstall) { closeModal("installModal"); return; }
+      const ev = deferredInstall; deferredInstall = null;
+      ev.prompt();
+      try { await ev.userChoice; } catch {}
+      closeModal("installModal");
+    };
+    // First visit on a phone: offer it once the splash has gone.
+    setTimeout(() => {
+      const busy = ["dataModal", "imsModal", "cdModal", "bulkModal", "moreModal"].some((id) => $(id).style.display === "flex");
+      if (!busy) showInstallPrompt(false);
+    }, 4000);
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
+    }
     state.lastSync = Date.now();
 
     initDates();

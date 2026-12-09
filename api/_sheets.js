@@ -42,6 +42,22 @@ export async function fetchTabCsv(spreadsheetId, sheetName) {
   return text;
 }
 
+// Tab names of a public sheet, or null if they can't be read. Needed because Google quietly
+// returns the FIRST tab when asked for a tab that doesn't exist.
+export async function listTabs(spreadsheetId) {
+  try {
+    const resp = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/htmlview`, {
+      headers: { "User-Agent": UA }, redirect: "follow"
+    });
+    if (!resp.ok) return null;
+    const html = await resp.text();
+    const names = [...html.matchAll(/\{name: "((?:[^"\\]|\\.)*)"/g)].map((m) => m[1].replace(/\\(.)/g, "$1"));
+    return names.length ? names : null;
+  } catch {
+    return null;
+  }
+}
+
 // Never throws: a failing extra tab is skipped so the main sync still works.
 export async function fetchExtraCustomerCsvs() {
   const results = await Promise.all(
