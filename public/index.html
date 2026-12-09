@@ -300,8 +300,11 @@
     @keyframes rowFlash { 0% { background: rgba(25, 135, 84, 0.22); } 100% { background: transparent; } }
     @keyframes spin { to { transform: rotate(360deg); } }
     @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
-    .view-enter { animation: fadeUp 0.28s ease both; }
-    .view-enter > * { animation: fadeUp 0.32s ease both; }
+    .view-enter { animation: fadeUp 0.28s ease backwards; }
+    .view-enter > * { animation: fadeUp 0.32s ease backwards; }
+    /* Keep an open dropdown above the cards below it */
+    .card { position: relative; }
+    .card:focus-within, .card:has(.dropdown-list[style*="block"]) { z-index: 20; }
     .view-enter > *:nth-child(2) { animation-delay: 0.04s; }
     .view-enter > *:nth-child(3) { animation-delay: 0.08s; }
     .view-enter > *:nth-child(4) { animation-delay: 0.12s; }
