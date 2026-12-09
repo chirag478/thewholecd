@@ -454,6 +454,9 @@
 
     /* ===== Mobile app shell ===== */
     .m-only, .bottom-nav { display: none; }
+    .inst-ico { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    #btnInstallTop { position: relative; }
+    #btnInstallTop.pulse::after { content: ""; position: absolute; top: 5px; right: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 2px #732034; }
     .sheet-head { display: flex; align-items: center; gap: 12px; padding: 4px 4px 14px; border-bottom: 1px solid var(--line-2); margin-bottom: 6px; }
     .sheet-head img { height: 40px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line); }
     .sheet-head strong { display: block; font-size: 15px; }
@@ -492,6 +495,8 @@
       .topbar .actions { width: auto; flex: 0 0 auto; overflow: visible; gap: 8px; }
       .topbar .actions > * { display: none; }
       .topbar .actions #btnSyncAll, .topbar .actions #btnMore { display: inline-flex; }
+      .topbar .actions #btnInstallTop:not([style*="none"]) { display: inline-flex; }
+      #btnInstallTop .inst-ico { width: 20px; height: 20px; }
       .topbar .actions .btn { width: 40px; height: 40px; min-height: 40px; padding: 0; border-radius: 12px; }
       #btnSyncAll #btnSyncAllText { display: none; }
       #btnSyncAll .sync-ico { font-size: 19px; line-height: 1; }
@@ -570,6 +575,17 @@
       .modal::before { content: ""; display: block; width: 40px; height: 4.5px; border-radius: 3px; background: #d4d9e0; margin: -8px auto 12px; }
       .toast { bottom: calc(84px + env(safe-area-inset-bottom)); border-radius: 14px; }
     }
+    @media (max-width: 760px) {
+      .brand h1 { overflow: hidden; text-overflow: ellipsis; }
+    }
+    @media (max-width: 390px) {
+      .topbar { padding-left: 12px; padding-right: 12px; gap: 8px; }
+      .brand { gap: 8px; }
+      .brand-logo { height: 31px; padding: 3px 6px; border-radius: 8px; }
+      .brand h1 { font-size: 15px; }
+      .topbar .actions { gap: 6px; }
+      .topbar .actions .btn { width: 36px; height: 36px; min-height: 36px; border-radius: 11px; }
+    }
     @media (max-width: 380px) {
       .brand-sub { display: none; }
       .bottom-nav button { font-size: 10.5px; }
@@ -620,6 +636,9 @@
       <div class="actions">
         <button class="btn btn-top-ghost" id="btnDataSetup" title="Load Sheet / Excel"><span class="lbl-full">Load Sheet / Excel</span><span class="lbl-short">&#8679; Load</span></button>
         <button class="btn btn-top-ghost" id="btnSyncAll" type="button" title="Re-read your Google Sheets (customers, SKUs, CD clients)"><span class="sync-ico" aria-hidden="true">&#8635;</span> <span id="btnSyncAllText">Sync Now</span></button>
+        <button class="btn btn-top-ghost" id="btnInstallTop" type="button" title="Install THE WHOLE CD as an app" aria-label="Install app" style="display:none;">
+          <svg class="inst-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="lbl-full">Install app</span>
+        </button>
         <button class="btn btn-top-ghost icon-btn m-only" id="btnMore" type="button" aria-label="More options">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
         </button>
@@ -1397,7 +1416,8 @@
           applyLoadedData(d.customers || [], d.products || [], d.myCustomers || [], d.label || "Loaded", d.sheetUrl || "");
           // Refresh from the linked sheet, or the built-in sheet (an Excel load still gets fresh SKUs).
           if (d.sheetUrl) syncGoogleSheetUrl(d.sheetUrl, true);
-          else refreshSkusOnly();
+          else if (/^Excel:/.test(d.label || "")) refreshSkusOnly();
+          else syncGoogleSheetUrl(MAIN_SHEET_URL, true); // e.g. first load was interrupted
           return;
         }
       } catch {}
@@ -2862,8 +2882,16 @@
       deferredInstall = e;
       if ($("installModal").style.display === "flex") showInstallPrompt(true); // upgrade the open sheet to one-tap
     });
+    function renderInstallTop() {
+      const b = $("btnInstallTop");
+      b.style.display = isStandalone() || localStorage.getItem(INSTALL_SEEN) === "installed" ? "none" : "";
+      // Small dot until they've seen the install sheet once
+      b.classList.toggle("pulse", !localStorage.getItem(INSTALL_SEEN));
+    }
+    $("btnInstallTop").onclick = () => { fx.tap(); showInstallPrompt(true); localStorage.setItem(INSTALL_SEEN, localStorage.getItem(INSTALL_SEEN) || "shown"); renderInstallTop(); };
     window.addEventListener("appinstalled", () => {
       localStorage.setItem(INSTALL_SEEN, "installed");
+      renderInstallTop();
       closeModal("installModal");
       showToast("Installed! Open THE WHOLE CD from your home screen.", "success");
     });
@@ -2881,6 +2909,11 @@
       } else if (deferredInstall) {
         body = `<p class="muted" style="margin:0;">One tap — no app store needed.</p>`;
         goLabel = "Install app";
+      } else if (!isMobileDevice()) {
+        body = `<ol class="install-steps">
+          <li><span class="n">1</span><span>Click the install icon <span class="k">&#8853;</span> at the right end of Chrome's address bar</span></li>
+          <li><span class="n">2</span><span>Or open the <span class="k">&#8942;</span> menu &rarr; <strong>Cast, save and share</strong> &rarr; <strong>Install page as app</strong></span></li>
+          <li><span class="n">3</span><span>Click <strong>Install</strong>. It opens in its own window.</span></li></ol>`;
       } else {
         body = `<ol class="install-steps">
           <li><span class="n">1</span><span>Tap the <span class="k">&#8942;</span> menu at the top-right of Chrome</span></li>
@@ -2891,7 +2924,8 @@
       $("btnInstallGo").textContent = goLabel;
       openModal("installModal");
     }
-    $("btnInstallLater").onclick = () => { localStorage.setItem(INSTALL_SEEN, "later"); closeModal("installModal"); };
+    $("btnInstallLater").onclick = () => { localStorage.setItem(INSTALL_SEEN, "later"); closeModal("installModal"); renderInstallTop(); };
+    renderInstallTop();
     $("btnInstallGo").onclick = async () => {
       localStorage.setItem(INSTALL_SEEN, "shown");
       if (!deferredInstall) { closeModal("installModal"); return; }
