@@ -133,7 +133,15 @@ async function writeToSheet(req, res) {
   const text = await resp.text();
   let data;
   try { data = JSON.parse(text); } catch {
-    return res.status(502).json({ ok: false, error: "The sheet script did not answer correctly. Check the Apps Script deployment (Who has access: Anyone)." });
+    const title = (text.match(/<title>([^<]*)<\/title>/i) || [])[1] || text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+    const host = (() => { try { return new URL(resp.url).host; } catch { return ""; } })();
+    let hint = "Check the Apps Script deployment: type Web app, Execute as Me, Who has access Anyone, and use the Web app URL ending in /exec.";
+    if (/sign in|accounts\.google/i.test(text) || host === "accounts.google.com") {
+      hint = "Google asked for a sign-in, so the script is not open to 'Anyone'. Edit the deployment (Deploy → Manage deployments) and set Who has access to Anyone. If 'Anyone' is not offered, your Google Workspace admin blocks it.";
+    } else if (resp.status === 404 || /not found|unable to open the file/i.test(text)) {
+      hint = "Google could not find the script. Re-copy the Web app URL from Deploy → Manage deployments (it ends in /exec).";
+    }
+    return res.status(502).json({ ok: false, error: `The sheet script did not answer correctly (HTTP ${resp.status}${host ? ` from ${host}` : ""}: "${title}"). ${hint}` });
   }
   if (!data.ok) return res.status(400).json({ ok: false, error: data.error || "The sheet refused the change." });
   return res.status(200).json({ ok: true, row: data.row });
