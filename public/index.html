@@ -219,7 +219,7 @@
       </div>
       <div class="actions">
         <button class="btn btn-top-ghost" id="btnDataSetup">Load Sheet / Excel</button>
-        <button class="btn btn-top-ghost" id="btnHistory">Recent Orders</button>
+        <button class="btn btn-top-ghost" id="btnHistory">Order History</button>
         <a class="btn btn-top-light" href="https://login.twtsc.org/app/" target="_blank" rel="noopener">
           Open The Whole Truth IMS ↗
         </a>
@@ -230,8 +230,9 @@
   <main class="container">
     <div class="nav-tabs">
       <button class="nav-tab active" id="tabOrders" type="button">PI Order Builder</button>
+      <button class="nav-tab" id="tabHistory" type="button">Order History</button>
       <button class="nav-tab" id="tabTrackAwb" type="button">Track AWB</button>
-      <button class="nav-tab" id="tabInvoices" type="button">Uniware Invoices</button>
+      <button class="nav-tab" id="tabInvoices" type="button" style="display:none;">Uniware Invoices</button>
     </div>
 
     <div id="viewOrders" style="display:grid; gap:16px;">
@@ -380,6 +381,38 @@
       </section>
     </div>
 
+    <div id="viewHistory" style="display:none; gap:16px;">
+      <section class="card">
+        <div class="card-title">
+          <span>PI Order History</span>
+          <span class="muted-tag" id="histSummary"></span>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr 160px 160px auto; gap:10px; align-items:end;">
+          <div class="field">
+            <label for="histSearch">Search PO, Customer, Code or SKU</label>
+            <input id="histSearch" type="text" placeholder="e.g. 749, Zepto, C0100928, WCU1000..." autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="histFrom">From</label>
+            <input id="histFrom" type="date" />
+          </div>
+          <div class="field">
+            <label for="histTo">To</label>
+            <input id="histTo" type="date" />
+          </div>
+          <button class="btn" id="btnHistExport" style="height:40px;">Export All (CSV)</button>
+        </div>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead>
+              <tr><th>Placed On</th><th>PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
+            </thead>
+            <tbody id="histBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
     <div id="viewInvoices" style="display:none; gap:16px;">
       <section class="card">
         <div class="card-title">
@@ -469,16 +502,6 @@
     </div>
   </div>
 
-  <!-- Recent Orders Modal -->
-  <div class="modal-backdrop" id="historyModal">
-    <div class="modal" style="max-width:700px;">
-      <div class="card-title">
-        <span>Recent Orders (1-Click Re-Order)</span>
-        <button class="btn btn-danger-ghost" onclick="closeModal('historyModal')">Close</button>
-      </div>
-      <div id="historyList" class="search-results" style="max-height:360px; margin-top:0;"></div>
-    </div>
-  </div>
 
   <div class="toast" id="toast"></div>
 
@@ -917,21 +940,139 @@
       return [header, ...lines].join("\n") + "\n";
     }
 
+    const MAX_HISTORY = 2000;
+    function getOrderHistory() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || "[]"); } catch { return []; }
+    }
+    function setOrderHistory(hist) {
+      localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(hist.slice(0, MAX_HISTORY)));
+    }
+
+    // Saves the order every time a CSV is downloaded, saved or copied.
+    // Exporting the same PO for the same customer again updates that entry instead of duplicating it.
     function recordOrderHistory(rows, filename) {
       try {
-        const hist = JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || "[]");
-        hist.unshift({
-          timestamp: new Date().toLocaleString(),
+        const now = new Date();
+        const entry = {
+          id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+          placed_at: now.toISOString(),
+          timestamp: now.toLocaleString(),
           po_number: rows[0].po_number,
+          po_date: rows[0].po_date,
           customer_code: rows[0].customer_code,
           customer_name: state.selectedCustomer?.name || "",
+          customer_city: state.selectedCustomer?.city || "",
           filename,
           total_qty: rows.reduce((s, r) => s + Number(r.order_qty || 0), 0),
+          total_value: rows.reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0),
           rows
-        });
-        localStorage.setItem(STORAGE_KEYS.orders, JSON.stringify(hist.slice(0, 25)));
-      } catch {}
+        };
+        const hist = getOrderHistory();
+        const dup = hist.findIndex((h) => h.po_number === entry.po_number && h.customer_code === entry.customer_code);
+        if (dup >= 0) {
+          entry.id = hist[dup].id || entry.id;
+          entry.placed_at = hist[dup].placed_at || entry.placed_at;
+          entry.timestamp = hist[dup].timestamp || entry.timestamp;
+          entry.updated_at = now.toISOString();
+          hist.splice(dup, 1);
+        }
+        hist.unshift(entry);
+        setOrderHistory(hist);
+        if ($("viewHistory").style.display !== "none") renderOrderHistory();
+      } catch {
+        showToast("Could not save this order to history (browser storage full?).");
+      }
     }
+
+    function historyDate(h) {
+      if (h.placed_at) return new Date(h.placed_at);
+      const d = new Date(h.timestamp);
+      return isNaN(d) ? null : d;
+    }
+
+    function loadOrderFromHistory(h) {
+      const cx = state.customers.find((c) => c.code === h.customer_code);
+      selectCustomer(cx || { code: h.customer_code, name: h.customer_name || h.customer_code });
+      $("poNumber").value = h.po_number || "1";
+      state.items = (h.rows || []).map((r) => ({ sku: r.sku, mrp: r.po_mrp, qty: Number(r.order_qty || 1), lineId: r.po_line_id || "L1" }));
+      renderTable();
+      switchTab("orders");
+      showToast(`Loaded PO #${h.po_number} into the order builder.`);
+    }
+
+    function downloadText(text, filename) {
+      const blob = new Blob([text], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function filteredOrderHistory() {
+      const q = $("histSearch").value.trim().toLowerCase();
+      const from = $("histFrom").value ? new Date($("histFrom").value + "T00:00:00") : null;
+      const to = $("histTo").value ? new Date($("histTo").value + "T23:59:59") : null;
+      return getOrderHistory().filter((h) => {
+        const d = historyDate(h);
+        if (from && (!d || d < from)) return false;
+        if (to && (!d || d > to)) return false;
+        if (!q) return true;
+        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
+        return hay.includes(q);
+      });
+    }
+
+    function renderOrderHistory() {
+      const all = getOrderHistory();
+      const list = filteredOrderHistory();
+      const body = $("histBody");
+      const sumQty = list.reduce((s, h) => s + Number(h.total_qty || 0), 0);
+      $("histSummary").textContent = `${list.length} of ${all.length} orders · Total Qty ${sumQty.toLocaleString("en-IN")} · saved in this browser`;
+      if (!list.length) {
+        body.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : "No orders yet. Orders appear here when you download, save or copy a PI CSV."}</td></tr>`;
+        return;
+      }
+      body.innerHTML = "";
+      list.forEach((h) => {
+        const d = historyDate(h);
+        const value = h.total_value ?? (h.rows || []).reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0);
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}</td>
+          <td><strong>${escapeHtml(h.po_number)}</strong></td>
+          <td>${escapeHtml(h.customer_name || "")}</td>
+          <td><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
+          <td>${(h.rows || []).length}</td>
+          <td>${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
+          <td>&#8377;${Number(value || 0).toLocaleString("en-IN")}</td>
+          <td style="white-space:nowrap; text-align:right;">
+            <button class="btn btn-sm btn-primary" data-act="load">Load</button>
+            <button class="btn btn-sm" data-act="csv">CSV</button>
+            <button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete from history">&times;</button>
+          </td>`;
+        tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
+        tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
+        tr.querySelector('[data-act="del"]').onclick = () => {
+          if (!confirm(`Delete PO #${h.po_number} (${h.customer_name || h.customer_code}) from history?`)) return;
+          setOrderHistory(getOrderHistory().filter((x) => !(h.id ? x.id === h.id : (x.timestamp === h.timestamp && x.po_number === h.po_number && x.customer_code === h.customer_code))));
+          renderOrderHistory();
+        };
+        body.appendChild(tr);
+      });
+    }
+    ["histSearch", "histFrom", "histTo"].forEach((id) => $(id).addEventListener("input", renderOrderHistory));
+
+    $("btnHistExport").onclick = () => {
+      const list = filteredOrderHistory();
+      if (!list.length) { showToast("No orders to export."); return; }
+      const esc = (v) => { const t = String(v ?? ""); return /[,"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+      const lines = ["Placed On,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty"];
+      list.forEach((h) => (h.rows || []).forEach((r) => lines.push([
+        (historyDate(h) || "").toLocaleString?.() || h.timestamp, h.po_number, r.po_date, h.customer_code, h.customer_name, r.po_line_id, r.sku, r.po_mrp, r.order_qty
+      ].map(esc).join(","))));
+      downloadText(lines.join("\n") + "\n", `PI_ORDER_HISTORY_${toIsoDate(new Date())}.csv`);
+    };
 
     function renderTable() {
       const tbody = $("orderBody");
@@ -1023,35 +1164,7 @@
       showToast(`Downloaded ${filename}`);
     };
 
-    $("btnHistory").onclick = () => {
-      openModal("historyModal");
-      const list = $("historyList");
-      const history = JSON.parse(localStorage.getItem(STORAGE_KEYS.orders) || "[]");
-      if (!history.length) {
-        list.innerHTML = `<div class="result-item"><span class="muted">No exported orders yet.</span></div>`;
-        return;
-      }
-      list.innerHTML = "";
-      history.forEach((h) => {
-        const div = document.createElement("div");
-        div.className = "result-item";
-        div.innerHTML = `
-          <div>
-            <div class="result-main">${escapeHtml(h.customer_name || h.customer_code)} &middot; PO #${escapeHtml(h.po_number)}</div>
-            <div class="result-sub">${escapeHtml(h.timestamp)} &middot; ${(h.rows || []).length} SKUs &middot; Qty: ${escapeHtml(String(h.total_qty))}</div>
-          </div>
-          <button class="btn btn-sm btn-primary" type="button">Load Order</button>`;
-        div.querySelector("button").onclick = () => {
-          const cx = state.customers.find((c) => c.code === h.customer_code);
-          selectCustomer(cx || { code: h.customer_code, name: h.customer_name || h.customer_code });
-          $("poNumber").value = h.po_number || "1";
-          state.items = (h.rows || []).map((r) => ({ sku: r.sku, mrp: r.po_mrp, qty: Number(r.order_qty || 1), lineId: r.po_line_id || "L1" }));
-          renderTable();
-          closeModal("historyModal");
-        };
-        list.appendChild(div);
-      });
-    };
+    $("btnHistory").onclick = () => switchTab("history");
 
     $("btnBulkPaste").onclick = () => openModal("bulkModal");
     $("btnApplyBulk").onclick = () => {
@@ -1079,16 +1192,18 @@
     }
 
     function switchTab(tab) {
-      const views = { orders: ["viewOrders", "tabOrders"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
+      const views = { orders: ["viewOrders", "tabOrders"], history: ["viewHistory", "tabHistory"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
       Object.entries(views).forEach(([key, [view, btn]]) => {
         $(view).style.display = key === tab ? "grid" : "none";
         $(btn).classList.toggle("active", key === tab);
       });
       if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
+      if (tab === "history") { renderOrderHistory(); $("histSearch").focus(); }
       if (tab === "invoices") { loadFacilities(); $("invPoInput").focus(); }
     }
     $("tabOrders").onclick = () => switchTab("orders");
     $("tabTrackAwb").onclick = () => switchTab("awb");
+    $("tabHistory").onclick = () => switchTab("history");
     $("tabInvoices").onclick = () => switchTab("invoices");
 
     function getAwbHistory() {
