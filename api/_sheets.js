@@ -1,6 +1,11 @@
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
+// Main order sheet. Its "Master" tab is the only source of SKUs and MRPs; its "CX Sheet" and
+// "My Customers" tabs are the default customer data when no other sheet has been loaded.
+export const MAIN_SHEET_ID = "1qx7RKmArS8qVpPo9t5cJ1nSNNmVOsSCFzMVhRiSZc28";
+export const MAIN_SHEET_URL = `https://docs.google.com/spreadsheets/d/${MAIN_SHEET_ID}/edit`;
+
 // Second customer sheet (Unicom customer masters), always merged into the customer list.
 export const EXTRA_CUSTOMER_SHEET_ID = "1qHjtLHHe3thCuU27zp49eAD8YvZLzqJcdtGqHY7K61E";
 export const EXTRA_CUSTOMER_TABS = [

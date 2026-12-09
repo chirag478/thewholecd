@@ -758,12 +758,14 @@
         <button class="btn btn-danger-ghost" onclick="closeModal('dataModal')">Close</button>
       </div>
       <p class="muted" style="margin-top:0;">
-        Your data is saved privately in your browser so you only have to load it once (or whenever you want to refresh).
+        <strong>SKUs &amp; MRPs always come from the
+        <a href="https://docs.google.com/spreadsheets/d/1qx7RKmArS8qVpPo9t5cJ1nSNNmVOsSCFzMVhRiSZc28/edit" target="_blank" rel="noopener">main sheet's Master tab</a></strong>,
+        whatever you load here. Customers come from the main sheet too, unless you load another one below.
       </p>
 
       <div style="padding:12px; border:1px solid var(--line); border-radius:12px; margin-bottom:14px; background:var(--card-2);">
         <div style="font-weight:700; margin-bottom:6px;">Option 1: Paste Your Google Sheet Link</div>
-        <div class="muted" style="margin-bottom:8px;">Sheet must be shared as <em>"Anyone with the link can view"</em> with tabs <code>CX Sheet</code> and <code>Master</code>.</div>
+        <div class="muted" style="margin-bottom:8px;">Only needed to use a different customer sheet &mdash; the main sheet loads automatically. Sheet must be shared as <em>"Anyone with the link can view"</em> with a <code>CX Sheet</code> tab.</div>
         <div style="display:flex; gap:8px;">
           <input id="gsheetUrlInput" type="text" placeholder="https://docs.google.com/spreadsheets/d/..." />
           <button class="btn btn-primary" id="btnFetchGsheet" type="button">Load Sheet</button>
@@ -1103,6 +1105,9 @@
       renderMyCustomers();
     }
 
+    // Built-in main sheet: SKUs always come from its Master tab; it is also the default customer source.
+    const MAIN_SHEET_URL = "https://docs.google.com/spreadsheets/d/1qx7RKmArS8qVpPo9t5cJ1nSNNmVOsSCFzMVhRiSZc28/edit";
+
     async function syncGoogleSheetUrl(url, silent = false) {
       try {
         const res = await fetch("/api/fetch-sheet", {
@@ -1139,12 +1144,32 @@
         if (raw) {
           const d = JSON.parse(raw);
           applyLoadedData(d.customers || [], d.products || [], d.myCustomers || [], d.label || "Loaded", d.sheetUrl || "");
+          // Refresh from the linked sheet, or the built-in sheet (an Excel load still gets fresh SKUs).
           if (d.sheetUrl) syncGoogleSheetUrl(d.sheetUrl, true);
+          else refreshSkusOnly();
           return;
         }
       } catch {}
-      applyLoadedData([], [], [], "No sheet loaded", "");
-      openModal("dataModal");
+      applyLoadedData([], [], [], "Loading…", "");
+      syncGoogleSheetUrl(MAIN_SHEET_URL, true).then((ok) => { if (!ok) openModal("dataModal"); });
+    }
+
+    async function refreshSkusOnly() {
+      try {
+        const r = await fetch("/api/sku-master");
+        const data = await r.json();
+        if (!data.ok) return null;
+        const products = parseMasterRows(csvTextToRows(data.masterCsv));
+        if (!products.length) return null;
+        state.products = products;
+        try {
+          const d = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}");
+          d.products = products;
+          localStorage.setItem(STORAGE_KEYS.data, JSON.stringify(d));
+        } catch {}
+        applyLoadedData(state.customers, products, state.myCustomers, (JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}").label) || "Loaded", "");
+        return products;
+      } catch { return null; }
     }
 
     $("btnDataSetup").onclick = () => openModal("dataModal");
@@ -1173,11 +1198,18 @@
         const match = wb.SheetNames.find((s) => s.toLowerCase() === name.toLowerCase());
         return match ? XLSX.utils.sheet_to_json(wb.Sheets[match], { header: 1, defval: "" }) : [];
       };
-      const products = parseMasterRows(getSheetRows("Master"));
+      // SKUs never come from the Excel file: always the main sheet's Master tab.
+      let products = [];
+      try {
+        const r = await fetch("/api/sku-master");
+        const data = await r.json();
+        if (data.ok) products = parseMasterRows(csvTextToRows(data.masterCsv));
+      } catch {}
+      if (!products.length) products = state.products || [];
       const myCustomers = parseMyCustomersRows(getSheetRows("My Customers"));
       const customers = mergeExtraCustomers(parseCxRows(getSheetRows("CX Sheet")), await fetchExtraCustomerCsvs());
-      if (!customers.length && !products.length) {
-        showToast('Could not find "CX Sheet" or "Master" tabs in this Excel file.');
+      if (!customers.length) {
+        showToast('Could not find a "CX Sheet" tab in this Excel file.');
         return;
       }
       applyLoadedData(customers, products, myCustomers, `Excel: ${file.name}`);
@@ -2415,10 +2447,14 @@
       if (btn.classList.contains("syncing")) return;
       btn.classList.add("syncing"); btn.disabled = true; $("btnSyncAllText").textContent = "Syncing...";
       let sheetUrl = "";
-      try { sheetUrl = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}").sheetUrl || ""; } catch {}
+      let savedLabel = "";
+      try { const d = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}"); sheetUrl = d.sheetUrl || ""; savedLabel = d.label || ""; } catch {}
+      // Nothing linked: use the built-in sheet, unless customers came from an Excel upload (then refresh SKUs only).
+      const excelLoaded = !sheetUrl && /^Excel:/.test(savedLabel);
+      if (!sheetUrl && !excelLoaded) sheetUrl = MAIN_SHEET_URL;
       try {
         const [mainOk, cdOk] = await Promise.all([
-          sheetUrl ? syncGoogleSheetUrl(sheetUrl, true) : Promise.resolve(null),
+          excelLoaded ? refreshSkusOnly().then((p) => !!p) : syncGoogleSheetUrl(sheetUrl, true),
           loadCdClients(true, true)
         ]);
         state.lastSync = Date.now();
@@ -2427,7 +2463,6 @@
         if (mainOk) parts.push(`${state.customers.length.toLocaleString("en-IN")} customers & ${state.products.length} SKUs`);
         if (cdOk) parts.push(`${cd.data.active.length + cd.data.potential.length} CD clients`);
         if (mainOk === false || cdOk === false) showToast(`Sync failed for ${[mainOk === false && "the order sheet", cdOk === false && "the CD clients sheet"].filter(Boolean).join(" and ")}.${parts.length ? ` Synced ${parts.join(" and ")}.` : ""}`, "error");
-        else if (!sheetUrl) { showToast(`Synced ${parts.join(" and ")}. Load your order sheet to sync customers & SKUs too.`); openModal("dataModal"); }
         else showToast(`Synced ${parts.join(" and ")}.`);
       } finally {
         btn.classList.remove("syncing"); btn.disabled = false; $("btnSyncAllText").textContent = "Sync Now";
