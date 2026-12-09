@@ -241,6 +241,31 @@
     .ims-steps span.on { background: var(--brand, #732034); color: #fff; border-color: transparent; }
     .ims-steps span.done { color: #1f7a4d; border-color: #9fd8b8; background: #eefaf3; }
     .ims-who { font-size: 12.5px; color: var(--mut); margin: -6px 0 12px; }
+    .otp-card { max-width: 380px; margin: 8px auto 6px; text-align: center; }
+    .otp-step { display: grid; justify-items: stretch; gap: 0; }
+    .otp-ico { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 16px; background: #fdf2f4; color: var(--brand); display: grid; place-items: center; }
+    .otp-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .otp-h { margin: 0 0 4px; font-size: 18px; }
+    .otp-sub { margin: 0 0 16px; color: var(--mut); font-size: 13.5px; line-height: 1.45; }
+    .otp-sub a { color: var(--brand); font-weight: 700; }
+    .otp-field { text-align: left; }
+    .otp-field input { height: 48px; font-size: 16px; }
+    .otp-btn { height: 48px; font-size: 15px; width: 100%; margin-top: 12px; border-radius: 12px; }
+    .otp-btn .spin { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.45); border-top-color: #fff; border-radius: 50%; display: inline-block; animation: spin .7s linear infinite; }
+    .otp-err { min-height: 0; color: var(--bad); font-size: 13px; font-weight: 600; text-align: left; }
+    .otp-err:not(:empty) { margin-top: 8px; }
+    .otp-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .otp-boxes input {
+      height: 56px; padding: 0; text-align: center; font-size: 24px; font-weight: 800; border-radius: 12px;
+      font-variant-numeric: tabular-nums; caret-color: var(--brand); background: var(--card-2);
+    }
+    .otp-boxes input:not(:placeholder-shown), .otp-boxes input.filled { background: #fff; border-color: #c9ced6; }
+    .otp-boxes.bad input { border-color: var(--bad); background: #fdecee; animation: shake .35s ease; }
+    .otp-boxes.good input { border-color: var(--good); background: #eefaf3; }
+    .otp-resend { margin-top: 14px; font-size: 13px; display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; align-items: center; }
+    .otp-link { font: inherit; font-size: 13px; border: 0; background: none; color: var(--brand); font-weight: 700; cursor: pointer; padding: 4px 2px; }
+    .otp-link:disabled { color: var(--mut); cursor: default; font-weight: 600; }
+    @media (max-width: 380px) { .otp-boxes { gap: 6px; } .otp-boxes input { height: 50px; font-size: 21px; } }
     .ims-who a { color: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
     .ims-row { display: flex; gap: 8px; align-items: center; }
     .ims-row input, .ims-row select { flex: 1; }
@@ -984,14 +1009,44 @@
       <div class="ims-who" id="imsWho" style="display:none;"></div>
 
       <div class="ims-stage" id="imsStageLogin">
-        <p class="muted" style="margin-top:0;">Sign in with your IMS email. A one-time code is emailed to you (same as the IMS portal). You stay signed in until the end of the day.</p>
-        <div class="ims-row">
-          <input id="imsEmail" type="email" placeholder="you@thewholetruthfoods.com" autocomplete="email" />
-          <button class="btn btn-primary" id="btnImsOtp" type="button">Send code</button>
-        </div>
-        <div class="ims-row" id="imsOtpRow" style="display:none; margin-top:10px;">
-          <input id="imsOtp" type="text" inputmode="numeric" placeholder="Enter the code from your email" autocomplete="one-time-code" />
-          <button class="btn btn-primary" id="btnImsVerify" type="button">Verify &amp; continue</button>
+        <div class="otp-card">
+          <!-- Step 1: email -->
+          <form id="imsEmailStep" class="otp-step" autocomplete="on" novalidate>
+            <div class="otp-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
+            </div>
+            <h3 class="otp-h">Sign in to IMS</h3>
+            <p class="otp-sub">We'll email you a 6-digit code. You stay signed in for the rest of the day.</p>
+            <div class="field otp-field">
+              <label for="imsEmail">Your IMS email</label>
+              <input id="imsEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@thewholetruthfoods.com" />
+            </div>
+            <div class="otp-err" id="imsEmailErr" role="alert"></div>
+            <button class="btn btn-primary otp-btn" id="btnImsOtp" type="submit">Email me a code</button>
+          </form>
+
+          <!-- Step 2: code -->
+          <form id="imsCodeStep" class="otp-step" style="display:none;" novalidate>
+            <div class="otp-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+            </div>
+            <h3 class="otp-h">Enter the code</h3>
+            <p class="otp-sub">Sent to <strong id="imsSentTo"></strong> &middot; <a href="#" id="imsChangeEmail">Change</a></p>
+            <div class="otp-boxes" id="imsOtpBoxes" role="group" aria-label="6-digit code">
+              <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Digit 1" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+            </div>
+            <div class="otp-err" id="imsCodeErr" role="alert"></div>
+            <button class="btn btn-primary otp-btn" id="btnImsVerify" type="submit">Verify &amp; continue</button>
+            <div class="otp-resend">
+              <span class="muted">Didn't get it? Check spam, or</span>
+              <button type="button" class="otp-link" id="btnImsResend" disabled>Resend code</button>
+            </div>
+          </form>
         </div>
       </div>
 
@@ -1859,8 +1914,7 @@
       }
       if (step === "login") {
         $("imsEmail").value = $("imsEmail").value || localStorage.getItem("twt_ims_email") || "";
-        $("imsOtpRow").style.display = "none";
-        $("imsOtp").value = "";
+        imsLoginStep("email");
       }
     }
 
@@ -1890,36 +1944,127 @@
       if (imsSession()) imsEnter(); else imsShow("login");
     };
 
-    $("btnImsOtp").onclick = async () => {
-      const email = $("imsEmail").value.trim();
-      if (!/^\S+@\S+\.\S+$/.test(email)) { showToast("Enter your IMS email address.", "error"); return; }
-      imsBusy($("btnImsOtp"), true, "Sending…");
+    // ---- IMS sign-in: email -> 6-digit code (auto-verifies, paste-friendly, resend timer) ----
+    const otpBoxes = () => [...document.querySelectorAll("#imsOtpBoxes input")];
+    const otpValue = () => otpBoxes().map((i) => i.value).join("");
+    let resendTimer = null;
+
+    function imsLoginStep(step) {
+      $("imsEmailStep").style.display = step === "email" ? "" : "none";
+      $("imsCodeStep").style.display = step === "code" ? "" : "none";
+      $("imsEmailErr").textContent = ""; $("imsCodeErr").textContent = "";
+      if (step === "email") setTimeout(() => { const e = $("imsEmail"); e.focus(); e.select(); }, 60);
+      if (step === "code") { otpClear(); setTimeout(() => otpBoxes()[0].focus(), 60); }
+    }
+    function otpClear() {
+      otpBoxes().forEach((i) => { i.value = ""; i.classList.remove("filled"); });
+      $("imsOtpBoxes").classList.remove("bad", "good");
+    }
+    function otpFill(digits, from = 0) {
+      const boxes = otpBoxes();
+      digits.split("").forEach((d, k) => { if (boxes[from + k]) { boxes[from + k].value = d; boxes[from + k].classList.add("filled"); } });
+      const next = Math.min(from + digits.length, boxes.length - 1);
+      boxes[next].focus();
+      if (otpValue().length === boxes.length) imsVerify();
+    }
+    otpBoxes().forEach((box, idx) => {
+      box.addEventListener("input", () => {
+        $("imsOtpBoxes").classList.remove("bad"); $("imsCodeErr").textContent = "";
+        const digits = box.value.replace(/\D/g, "");
+        box.value = "";
+        box.classList.remove("filled");
+        if (digits) otpFill(digits, idx); // one digit, or a whole code from autofill
+      });
+      box.addEventListener("keydown", (e) => {
+        const boxes = otpBoxes();
+        if (e.key === "Backspace" && !box.value && idx > 0) { e.preventDefault(); boxes[idx - 1].value = ""; boxes[idx - 1].classList.remove("filled"); boxes[idx - 1].focus(); }
+        else if (e.key === "ArrowLeft" && idx > 0) boxes[idx - 1].focus();
+        else if (e.key === "ArrowRight" && idx < boxes.length - 1) boxes[idx + 1].focus();
+      });
+      box.addEventListener("paste", (e) => {
+        const digits = (e.clipboardData || window.clipboardData).getData("text").replace(/\D/g, "").slice(0, 6);
+        if (!digits) return;
+        e.preventDefault();
+        otpClear();
+        otpFill(digits, 0);
+      });
+      box.addEventListener("focus", () => box.select());
+    });
+
+    function btnLoading(btn, on, label) {
+      if (on) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = `<span class="spin"></span> ${label}`; }
+      else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+    }
+    function startResendTimer(sec = 30) {
+      clearInterval(resendTimer);
+      const b = $("btnImsResend");
+      b.disabled = true;
+      let left = sec;
+      const tick = () => {
+        b.textContent = left > 0 ? `Resend in ${left}s` : "Resend code";
+        b.disabled = left > 0;
+        if (left-- <= 0) clearInterval(resendTimer);
+      };
+      tick();
+      resendTimer = setInterval(tick, 1000);
+    }
+
+    async function imsSendCode(resend = false) {
+      const email = $("imsEmail").value.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        $("imsEmailErr").textContent = "Enter a valid email address.";
+        $("imsEmail").focus();
+        fx.error();
+        return;
+      }
+      const btn = resend ? $("btnImsResend") : $("btnImsOtp");
+      if (resend) { btn.disabled = true; btn.textContent = "Sending…"; } else btnLoading(btn, true, "Sending code…");
       try {
         const { status, data } = await imsCall("otp", { email });
-        if (status >= 400) throw new Error(data.error || `Could not send the code (HTTP ${status}).`);
-        $("imsOtpRow").style.display = "";
-        $("imsOtp").focus();
-        showToast(data.message || "Code sent — check your email.", "success");
-      } catch (e) { showToast(e.message, "error"); }
-      finally { imsBusy($("btnImsOtp"), false); }
-    };
+        if (status >= 400) throw new Error(data.error === "Email not authorized." ? "This email doesn't have IMS access. Use your IMS login email." : (data.error || `Couldn't send the code (HTTP ${status}).`));
+        localStorage.setItem("twt_ims_email", email);
+        $("imsSentTo").textContent = email;
+        if (!resend) imsLoginStep("code"); else { otpClear(); otpBoxes()[0].focus(); showToast("New code sent — check your email.", "success"); }
+        startResendTimer(30);
+      } catch (e) {
+        if (resend) { $("imsCodeErr").textContent = e.message; startResendTimer(5); }
+        else { $("imsEmailErr").textContent = e.message; fx.error(); }
+      } finally {
+        if (!resend) btnLoading(btn, false);
+      }
+    }
+    $("imsEmailStep").addEventListener("submit", (e) => { e.preventDefault(); imsSendCode(false); });
+    $("btnImsResend").onclick = () => imsSendCode(true);
+    $("imsChangeEmail").onclick = (e) => { e.preventDefault(); clearInterval(resendTimer); imsLoginStep("email"); };
+    $("imsEmail").addEventListener("input", () => { $("imsEmailErr").textContent = ""; });
 
+    let verifying = false;
     async function imsVerify() {
-      const email = $("imsEmail").value.trim();
-      const otp = $("imsOtp").value.trim();
-      if (!otp) { showToast("Enter the code from your email.", "error"); return; }
-      imsBusy($("btnImsVerify"), true, "Verifying…");
+      if (verifying) return;
+      const email = $("imsSentTo").textContent.trim();
+      const otp = otpValue();
+      if (otp.length < 6) { $("imsCodeErr").textContent = "Enter all 6 digits."; otpBoxes()[otp.length].focus(); return; }
+      verifying = true;
+      btnLoading($("btnImsVerify"), true, "Verifying…");
       try {
         const { status, data } = await imsCall("verify", { email, otp });
-        if (status >= 400 || !data.token) throw new Error(data.error || "That code didn't work. Try again.");
+        if (status >= 400 || !data.token) throw new Error(/invalid|incorrect|wrong|expired/i.test(data.error || "") ? `${data.error}. Try again or resend the code.` : (data.error || "That code didn't work. Try again."));
+        $("imsOtpBoxes").classList.add("good");
+        clearInterval(resendTimer);
         imsSaveSession(data.token, email);
+        fx.success();
         await imsEnter();
-      } catch (e) { showToast(e.message, "error"); }
-      finally { imsBusy($("btnImsVerify"), false); }
+      } catch (e) {
+        $("imsOtpBoxes").classList.remove("bad"); void $("imsOtpBoxes").offsetWidth; $("imsOtpBoxes").classList.add("bad");
+        $("imsCodeErr").textContent = e.message;
+        fx.error();
+        setTimeout(() => { otpClear(); $("imsOtpBoxes").classList.add("bad"); otpBoxes()[0].focus(); }, 450);
+      } finally {
+        verifying = false;
+        btnLoading($("btnImsVerify"), false);
+      }
     }
-    $("btnImsVerify").onclick = imsVerify;
-    $("imsOtp").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); imsVerify(); } });
-    $("imsEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnImsOtp").click(); } });
+    $("imsCodeStep").addEventListener("submit", (e) => { e.preventDefault(); imsVerify(); });
 
     // Signed in: check role + warehouses, then validate the order straight away.
     async function imsEnter() {
