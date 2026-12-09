@@ -231,6 +231,7 @@
     <div class="nav-tabs">
       <button class="nav-tab active" id="tabOrders" type="button">PI Order Builder</button>
       <button class="nav-tab" id="tabTrackAwb" type="button">Track AWB</button>
+      <button class="nav-tab" id="tabInvoices" type="button">Uniware Invoices</button>
     </div>
 
     <div id="viewOrders" style="display:grid; gap:16px;">
@@ -376,6 +377,30 @@
           <span class="muted-tag">No duplicates &middot; Add a note below any AWB to remember it</span>
         </div>
         <div id="awbHistoryList" class="search-results" style="margin-top:0; max-height:calc(100vh - 340px); min-height:220px;"></div>
+      </section>
+    </div>
+
+    <div id="viewInvoices" style="display:none; gap:16px;">
+      <section class="card">
+        <div class="card-title">
+          <span>Get Invoice from Uniware</span>
+          <span class="muted-tag">twt.unicommerce.com &middot; warehouse is detected automatically</span>
+        </div>
+        <div style="display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:end;">
+          <div class="field">
+            <label for="invPoInput">PO / Sale Order Number</label>
+            <input id="invPoInput" type="text" placeholder="e.g. PO0000749 (searches PO0000749/sale/001)" autocomplete="off" />
+          </div>
+          <button class="btn btn-primary" id="btnGetInvoice" style="height:40px;">Get Invoice</button>
+        </div>
+      </section>
+
+      <section class="card" id="invResultsCard" style="display:none;">
+        <div class="card-title">
+          <span>Sale Order <span id="invResultTitle" class="code-pill"></span></span>
+          <span class="muted-tag" id="invSummaryTag"></span>
+        </div>
+        <div class="awb-grid" id="invGrid"></div>
       </section>
     </div>
   </main>
@@ -1033,15 +1058,17 @@
     }
 
     function switchTab(tab) {
-      const isOrders = tab === "orders";
-      $("viewOrders").style.display = isOrders ? "grid" : "none";
-      $("viewTrackAwb").style.display = isOrders ? "none" : "grid";
-      $("tabOrders").classList.toggle("active", isOrders);
-      $("tabTrackAwb").classList.toggle("active", !isOrders);
-      if (!isOrders) { loadAwbHistory(); $("awbInput").focus(); }
+      const views = { orders: ["viewOrders", "tabOrders"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
+      Object.entries(views).forEach(([key, [view, btn]]) => {
+        $(view).style.display = key === tab ? "grid" : "none";
+        $(btn).classList.toggle("active", key === tab);
+      });
+      if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
+      if (tab === "invoices") $("invPoInput").focus();
     }
     $("tabOrders").onclick = () => switchTab("orders");
     $("tabTrackAwb").onclick = () => switchTab("awb");
+    $("tabInvoices").onclick = () => switchTab("invoices");
 
     function getAwbHistory() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.awbs) || "[]"); } catch { return []; }
@@ -1181,6 +1208,65 @@
 
     $("btnTrackAwb").onclick = runAwbSearch;
     $("awbInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runAwbSearch(); } });
+
+    function base64ToPdfUrl(b64) {
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+    }
+
+    async function runInvoiceSearch() {
+      const po = $("invPoInput").value.trim();
+      if (!po) { showToast("Enter a PO number."); $("invPoInput").focus(); return; }
+      const btn = $("btnGetInvoice");
+      btn.disabled = true; btn.textContent = "Fetching...";
+      try {
+        const res = await fetch("/api/uniware-invoice", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ po })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: "Unexpected response from server." }));
+        if (!data.ok) { $("invResultsCard").style.display = "none"; showToast(data.error || "Could not fetch invoice."); return; }
+
+        $("invResultsCard").style.display = "block";
+        $("invResultTitle").textContent = data.code;
+        const ready = data.invoices.filter((i) => i.pdfBase64).length;
+        $("invSummaryTag").textContent = [data.customerName, data.status, `${ready} of ${data.invoices.length} invoice(s) ready`].filter(Boolean).join(" · ");
+
+        const grid = $("invGrid");
+        grid.innerHTML = "";
+        if (!data.invoices.length) {
+          grid.innerHTML = `<div class="muted">No shipping packages on this sale order yet, so there is no invoice.</div>`;
+          return;
+        }
+        data.invoices.forEach((inv) => {
+          const card = document.createElement("div");
+          card.className = `awb-card ${inv.pdfBase64 ? "confirmed" : ""}`;
+          const fileName = `${(inv.invoiceDisplayCode || inv.packageCode).replace(/[^\w.-]+/g, "_")}.pdf`;
+          const url = inv.pdfBase64 ? base64ToPdfUrl(inv.pdfBase64) : "";
+          card.innerHTML = `
+            <div>
+              <div class="result-main">${escapeHtml(inv.invoiceDisplayCode || "No invoice")}</div>
+              <div class="result-sub">${escapeHtml(inv.facilityName || "Unknown warehouse")} &middot; Package ${escapeHtml(inv.packageCode)} &middot; ${escapeHtml(inv.packageStatus || "")}</div>
+              ${inv.error ? `<div class="result-sub" style="color:var(--bad);">${escapeHtml(inv.error)}</div>` : ""}
+            </div>
+            ${url ? `<div class="actions">
+              <a class="btn btn-sm" href="${url}" target="_blank" rel="noopener">View</a>
+              <a class="btn btn-sm btn-success" href="${url}" download="${escapeHtml(fileName)}">Download PDF</a>
+            </div>` : ""}`;
+          grid.appendChild(card);
+        });
+      } catch {
+        showToast("Could not reach the server.");
+      } finally {
+        btn.disabled = false; btn.textContent = "Get Invoice";
+      }
+    }
+
+    $("btnGetInvoice").onclick = runInvoiceSearch;
+    $("invPoInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runInvoiceSearch(); } });
 
     initDates();
     loadSavedData();
