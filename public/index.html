@@ -203,6 +203,18 @@
       display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px;
       border-radius: 999px; background: var(--line-2); color: var(--mut); margin-top: 4px;
     }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+    .kpi-label { font-size: 11.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mut); }
+    .kpi-value { font-size: 22px; font-weight: 800; color: var(--ink); margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--mut); margin-top: 2px; }
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+    .seg button { border: 0; background: var(--card); padding: 8px 14px; font: inherit; font-weight: 700; font-size: 13px; color: var(--mut); cursor: pointer; }
+    .seg button.active { background: var(--brand); color: #ffffff; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; background: rgba(115, 32, 52, 0.08); color: var(--brand); white-space: nowrap; }
+    .tag.good { background: rgba(25, 135, 84, 0.12); color: var(--good); }
+    .tag.warn { background: rgba(214, 140, 0, 0.14); color: #8a5a00; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .status-pill.confirmed { background: rgba(25, 135, 84, 0.16); color: var(--good); }
   </style>
 </head>
@@ -231,6 +243,7 @@
     <div class="nav-tabs">
       <button class="nav-tab active" id="tabOrders" type="button">PI Order Builder</button>
       <button class="nav-tab" id="tabHistory" type="button">Order History</button>
+      <button class="nav-tab" id="tabClients" type="button">CD Clients</button>
       <button class="nav-tab" id="tabTrackAwb" type="button">Track AWB</button>
       <button class="nav-tab" id="tabInvoices" type="button" style="display:none;">Uniware Invoices</button>
     </div>
@@ -408,6 +421,42 @@
               <tr><th>Placed On</th><th>PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
             </thead>
             <tbody id="histBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <div id="viewClients" style="display:none; gap:16px;">
+      <div class="kpi-row" id="cdKpis"></div>
+      <section class="card">
+        <div class="card-title">
+          <span>Curated Distribution Clients</span>
+          <span class="muted-tag" id="cdStatus">Loading from Google Sheet...</span>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end;">
+          <div class="seg" role="tablist">
+            <button type="button" id="cdSegActive" class="active">Active</button>
+            <button type="button" id="cdSegPotential">Potential</button>
+          </div>
+          <div class="field" style="flex:1; min-width:220px;">
+            <label for="cdSearch">Search name, brand, city, category</label>
+            <input id="cdSearch" type="text" placeholder="e.g. Sub Ko, Whey Protein, Mumbai..." autocomplete="off" />
+          </div>
+          <div class="field" style="width:170px;">
+            <label for="cdType">Type</label>
+            <select id="cdType"><option value="">All types</option></select>
+          </div>
+          <div class="field" style="width:190px;">
+            <label for="cdFilter2" id="cdFilter2Label">Credit Period</label>
+            <select id="cdFilter2"><option value="">All</option></select>
+          </div>
+          <button class="btn" id="btnCdRefresh" style="height:40px;">Refresh</button>
+          <a class="btn" id="btnCdSheet" style="height:40px; display:inline-flex; align-items:center;" target="_blank" rel="noopener">Edit in Google Sheet &#8599;</a>
+        </div>
+        <div class="table-wrap" style="margin-top:14px;">
+          <table>
+            <thead id="cdHead"></thead>
+            <tbody id="cdBody"></tbody>
           </table>
         </div>
       </section>
@@ -1192,18 +1241,20 @@
     }
 
     function switchTab(tab) {
-      const views = { orders: ["viewOrders", "tabOrders"], history: ["viewHistory", "tabHistory"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
+      const views = { orders: ["viewOrders", "tabOrders"], history: ["viewHistory", "tabHistory"], clients: ["viewClients", "tabClients"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
       Object.entries(views).forEach(([key, [view, btn]]) => {
         $(view).style.display = key === tab ? "grid" : "none";
         $(btn).classList.toggle("active", key === tab);
       });
       if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
       if (tab === "history") { renderOrderHistory(); $("histSearch").focus(); }
+      if (tab === "clients") loadCdClients(false);
       if (tab === "invoices") { loadFacilities(); $("invPoInput").focus(); }
     }
     $("tabOrders").onclick = () => switchTab("orders");
     $("tabTrackAwb").onclick = () => switchTab("awb");
     $("tabHistory").onclick = () => switchTab("history");
+    $("tabClients").onclick = () => switchTab("clients");
     $("tabInvoices").onclick = () => switchTab("invoices");
 
     function getAwbHistory() {
@@ -1445,6 +1496,152 @@
 
     $("btnGetInvoice").onclick = runInvoiceSearch;
     $("invPoInput").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); runInvoiceSearch(); } });
+
+    // ---- CD Clients (live from the CD tracker Google Sheet) ----
+    const cd = { data: null, view: "active", loading: false };
+    const inr = (n) => n == null ? "" : `&#8377;${Number(n).toLocaleString("en-IN")}`;
+    const inrShort = (n) => n >= 1e7 ? `&#8377;${(n / 1e7).toFixed(2)} Cr` : n >= 1e5 ? `&#8377;${(n / 1e5).toFixed(2)} L` : inr(n);
+    const normName = (s) => String(s || "").toLowerCase()
+      .replace(/\b(private|pvt|limited|ltd|llp|india|advisors|hospitality|foods)\b\.?/g, "")
+      .replace(/[^a-z0-9]+/g, " ").trim();
+
+    function piOrdersFor(client) {
+      const keys = [normName(client.name), normName(client.brand)].filter((k) => k.length >= 3);
+      if (!keys.length) return [];
+      return getOrderHistory().filter((h) => {
+        const n = normName(h.customer_name);
+        return n && keys.some((k) => n.includes(k) || k.includes(n));
+      });
+    }
+
+    function instaLink(h) {
+      const handle = String(h || "").replace(/^@/, "").replace(/^https?:\/\/(www\.)?instagram\.com\//, "").replace(/\/.*$/, "");
+      return handle ? `<a href="https://instagram.com/${encodeURIComponent(handle)}" target="_blank" rel="noopener">@${escapeHtml(handle)}</a>` : "";
+    }
+
+    async function loadCdClients(force) {
+      if (cd.loading || (cd.data && !force)) { renderCdClients(); return; }
+      cd.loading = true;
+      $("cdStatus").textContent = "Loading from Google Sheet...";
+      try {
+        const res = await fetch("/api/cd-clients");
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        cd.data = data;
+        $("btnCdSheet").href = data.sheetUrl;
+        $("cdStatus").textContent = `Live from Google Sheet · updated ${new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+        renderCdClients();
+      } catch (e) {
+        $("cdStatus").textContent = "Could not load the sheet";
+        showToast(e.message || "Could not load CD clients.");
+      } finally { cd.loading = false; }
+    }
+
+    function fillSelect(id, values, keep) {
+      const sel = $(id), prev = keep ? sel.value : "";
+      sel.length = 1;
+      [...new Set(values.filter(Boolean))].sort().forEach((v) => sel.add(new Option(v, v)));
+      sel.value = [...sel.options].some((o) => o.value === prev) ? prev : "";
+    }
+
+    function renderCdKpis() {
+      const a = cd.data.active, p = cd.data.potential;
+      const outlets = a.reduce((s, c) => s + (c.outlets || 0), 0);
+      const value = a.reduce((s, c) => s + (c.monthlyValue || 0), 0);
+      const margins = a.map((c) => c.margin).filter((m) => m != null);
+      const avgMargin = margins.length ? margins.reduce((s, m) => s + m, 0) / margins.length : 0;
+      const payLater = a.filter((c) => /pay later/i.test(c.credit)).length;
+      const pOutlets = p.reduce((s, c) => s + (c.outlets || 0), 0);
+      const tiles = [
+        ["Active Clients", a.length, `${payLater} on Pay Later`],
+        ["Outlets", outlets.toLocaleString("en-IN"), "across active clients"],
+        ["Monthly Value", inrShort(value), "sum of sheet values"],
+        ["Avg Margin", `${avgMargin.toFixed(1)}%`, `${margins.length} clients with margin`],
+        ["Potential Leads", p.length, `${pOutlets} outlets in pipeline`]
+      ];
+      $("cdKpis").innerHTML = tiles.map(([l, v, sub]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${sub}</div></div>`).join("");
+    }
+
+    function renderCdClients() {
+      if (!cd.data) return;
+      renderCdKpis();
+      const isActive = cd.view === "active";
+      const list = isActive ? cd.data.active : cd.data.potential;
+      fillSelect("cdType", list.map((c) => c.type), true);
+      $("cdFilter2Label").textContent = isActive ? "Credit Period" : "Stage";
+      fillSelect("cdFilter2", list.map((c) => isActive ? c.credit : c.stage), true);
+
+      const q = $("cdSearch").value.trim().toLowerCase();
+      const type = $("cdType").value, f2 = $("cdFilter2").value;
+      const rows = list.filter((c) =>
+        (!type || c.type === type) &&
+        (!f2 || (isActive ? c.credit : c.stage) === f2) &&
+        (!q || [c.name, c.brand, c.city, c.location, c.categories, c.poc, c.remarks].join(" ").toLowerCase().includes(q)));
+
+      $("cdHead").innerHTML = isActive
+        ? `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Categories</th><th class="num">Monthly Value</th><th class="num">Margin</th><th>Credit</th><th>City / POC</th><th>PI Orders</th><th></th></tr>`
+        : `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Location</th><th>Categories</th><th>Terms</th><th>Stage</th><th>Instagram</th></tr>`;
+
+      const body = $("cdBody");
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center; padding:24px;">${list.length ? "No clients match these filters." : "No rows in this tab yet."}</td></tr>`;
+        return;
+      }
+      body.innerHTML = "";
+      rows.forEach((c, i) => {
+        const tr = document.createElement("tr");
+        const brand = c.brand && c.brand.toLowerCase() !== c.name.toLowerCase() ? `<div class="result-sub">${escapeHtml(c.brand)}</div>` : "";
+        if (isActive) {
+          const orders = piOrdersFor(c);
+          const creditTag = /pay later/i.test(c.credit) ? "warn" : "good";
+          const cityPoc = [c.city, c.poc, c.contact].filter(Boolean).map(escapeHtml).join(" · ");
+          tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td><strong>${escapeHtml(c.name)}</strong>${brand}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
+            <td>${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
+            <td class="num">${c.outlets ?? ""}</td>
+            <td style="min-width:210px; max-width:280px;">${escapeHtml(c.categories)}</td>
+            <td class="num">${c.monthlyValue ? inr(c.monthlyValue) : '<span class="muted">—</span>'}</td>
+            <td class="num">${c.margin != null ? `${c.margin}%` : ""}</td>
+            <td>${c.credit ? `<span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}</td>
+            <td>${cityPoc || '<span class="muted">—</span>'}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
+            <td>${orders.length ? `<a href="#" data-act="hist">${orders.length} order${orders.length > 1 ? "s" : ""}</a>` : '<span class="muted">—</span>'}</td>
+            <td><button class="btn btn-sm btn-primary" data-act="pi">New PI</button></td>`;
+          tr.querySelector('[data-act="pi"]').onclick = () => {
+            switchTab("orders");
+            $("cxSearch").value = normName(c.name) || c.name;
+            $("cxSearch").dispatchEvent(new Event("input"));
+            $("cxSearch").focus();
+          };
+          const h = tr.querySelector('[data-act="hist"]');
+          if (h) h.onclick = (e) => { e.preventDefault(); switchTab("history"); $("histSearch").value = normName(c.name); renderOrderHistory(); };
+        } else {
+          tr.innerHTML = `
+            <td>${i + 1}</td>
+            <td><strong>${escapeHtml(c.name)}</strong>${brand}</td>
+            <td>${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
+            <td class="num">${c.outlets ?? ""}</td>
+            <td>${escapeHtml(c.location)}</td>
+            <td>${escapeHtml(c.categories)}</td>
+            <td>${escapeHtml(c.terms)}</td>
+            <td>${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
+            <td>${instaLink(c.instagram)}</td>`;
+        }
+        body.appendChild(tr);
+      });
+    }
+
+    function setCdView(v) {
+      cd.view = v;
+      $("cdSegActive").classList.toggle("active", v === "active");
+      $("cdSegPotential").classList.toggle("active", v === "potential");
+      $("cdType").value = ""; $("cdFilter2").value = "";
+      renderCdClients();
+    }
+    $("cdSegActive").onclick = () => setCdView("active");
+    $("cdSegPotential").onclick = () => setCdView("potential");
+    ["cdSearch", "cdType", "cdFilter2"].forEach((id) => $(id).addEventListener("input", renderCdClients));
+    $("btnCdRefresh").onclick = () => loadCdClients(true);
 
     initDates();
     loadSavedData();
