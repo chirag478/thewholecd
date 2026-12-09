@@ -216,6 +216,45 @@
     .tag.warn { background: rgba(214, 140, 0, 0.14); color: #8a5a00; }
     .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .status-pill.confirmed { background: rgba(25, 135, 84, 0.16); color: var(--good); }
+
+    /* ---- Motion & feedback ---- */
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+    @keyframes pop { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: none; } }
+    @keyframes toastIn { from { opacity: 0; transform: translateY(16px) scale(0.96); } to { opacity: 1; transform: none; } }
+    @keyframes rowFlash { 0% { background: rgba(25, 135, 84, 0.22); } 100% { background: transparent; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes shake { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+    .view-enter { animation: fadeUp 0.28s ease both; }
+    .view-enter > * { animation: fadeUp 0.32s ease both; }
+    .view-enter > *:nth-child(2) { animation-delay: 0.04s; }
+    .view-enter > *:nth-child(3) { animation-delay: 0.08s; }
+    .view-enter > *:nth-child(4) { animation-delay: 0.12s; }
+    .modal { animation: pop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+    .modal-backdrop { backdrop-filter: blur(2px); }
+    .btn { transition: transform 0.12s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease; }
+    .btn:active:not(:disabled) { transform: scale(0.96); }
+    .btn-primary:hover, .btn-success:hover { box-shadow: 0 6px 16px rgba(115, 32, 52, 0.25); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.6; cursor: progress; }
+    .nav-tab { transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease; }
+    .nav-tab:active { transform: scale(0.96); }
+    .card { transition: box-shadow 0.2s ease; }
+    .card:hover { box-shadow: 0 10px 26px rgba(24, 32, 44, 0.07); }
+    .kpi { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+    .kpi:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(24, 32, 44, 0.08); }
+    tbody tr { transition: background 0.15s ease; }
+    tbody tr:hover { background: #fbf6f7; }
+    tr.row-new td { animation: rowFlash 1.4s ease-out; }
+    .result-item { transition: background 0.12s ease, padding-left 0.12s ease; }
+    .result-item:hover { padding-left: 18px; }
+    .toast { animation: toastIn 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2); border-left: 4px solid transparent; }
+    .toast.success { border-left-color: #3ccf8e; }
+    .toast.error { border-left-color: #ff6b6b; animation: toastIn 0.25s ease, shake 0.3s 0.25s ease; }
+    .sync-ico { display: inline-block; font-size: 15px; line-height: 1; }
+    .syncing .sync-ico { animation: spin 0.8s linear infinite; }
+    .icon-btn { padding: 0 11px; font-size: 15px; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -231,7 +270,8 @@
       </div>
       <div class="actions">
         <button class="btn btn-top-ghost" id="btnDataSetup">Load Sheet / Excel</button>
-        <button class="btn btn-top-ghost" id="btnHistory">Order History</button>
+        <button class="btn btn-top-ghost" id="btnSyncAll" type="button" title="Re-read your Google Sheets (customers, SKUs, CD clients)"><span class="sync-ico" aria-hidden="true">&#8635;</span> <span id="btnSyncAllText">Sync Now</span></button>
+        <button class="btn btn-top-ghost icon-btn" id="btnSound" type="button" title="Sounds on" aria-label="Toggle sounds">&#128266;</button>
         <a class="btn btn-top-light" href="https://login.twtsc.org/app/" target="_blank" rel="noopener">
           Open The Whole Truth IMS ↗
         </a>
@@ -251,11 +291,10 @@
     <div id="viewOrders" style="display:grid; gap:16px;">
       <div id="sourceStatusBar" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); font-size:13px;">
         <span id="sourceStatusText" class="muted">Checking data source...</span>
-        <button class="btn btn-sm btn-primary" id="btnSyncInline" type="button" style="display:none;">Sync Now</button>
       </div>
-      <section class="card">
+      <section class="card" id="orderDetailsCard" style="display:none;" aria-hidden="true">
         <div class="card-title">
-          <span>1. Order Details</span>
+          <span>Order Details</span>
           <span class="muted-tag">Auto-filled &middot; Dates export as DD/MM/YYYY</span>
         </div>
         <div class="form-grid">
@@ -280,7 +319,7 @@
 
       <section class="card">
         <div class="card-title">
-          <span>2. Customer (CX Sheet)</span>
+          <span>1. Customer (CX Sheet)</span>
           <span class="muted-tag" id="cxCount">0 customers</span>
         </div>
         <div id="myCustomersWrap" class="chips"></div>
@@ -304,7 +343,7 @@
 
       <section class="card">
         <div class="card-title">
-          <span>3. Add Products <span class="muted-tag" id="skuCount"></span></span>
+          <span>2. Add Products <span class="muted-tag" id="skuCount"></span></span>
           <button class="btn btn-sm" id="btnBulkPaste">Bulk Paste SKUs</button>
         </div>
         <div class="sku-entry-row">
@@ -330,7 +369,7 @@
 
       <section class="card">
         <div class="card-title">
-          <span>4. Order Preview (CSV Output)</span>
+          <span>3. Order Preview (CSV Output)</span>
           <button class="btn btn-danger-ghost" id="btnClearAll" style="font-size:12px;">Clear All Rows</button>
         </div>
         <div class="table-wrap">
@@ -593,12 +632,47 @@
 
     const $ = (id) => document.getElementById(id);
 
-    function showToast(msg) {
+    // ---- Sound & haptics (Web Audio, no files). Toggle with the speaker button; remembered per browser.
+    const fx = {
+      on: localStorage.getItem("twt_sound") !== "off",
+      ctx: null,
+      tone(freq, start, dur, type = "sine", vol = 0.06) {
+        if (!this.on) return;
+        try {
+          this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+          const t0 = this.ctx.currentTime + start;
+          const o = this.ctx.createOscillator(), g = this.ctx.createGain();
+          o.type = type; o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.exponentialRampToValueAtTime(vol, t0 + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+          o.connect(g).connect(this.ctx.destination);
+          o.start(t0); o.stop(t0 + dur + 0.02);
+        } catch {}
+      },
+      buzz(ms) { if (this.on && navigator.vibrate) navigator.vibrate(ms); },
+      tap() { this.tone(520, 0, 0.06, "triangle", 0.035); this.buzz(8); },
+      add() { this.tone(660, 0, 0.08, "triangle", 0.05); this.tone(880, 0.06, 0.1, "triangle", 0.045); this.buzz(12); },
+      success() { this.tone(660, 0, 0.12); this.tone(880, 0.09, 0.12); this.tone(1320, 0.18, 0.2, "sine", 0.04); this.buzz([10, 40, 18]); },
+      error() { this.tone(220, 0, 0.16, "square", 0.03); this.tone(165, 0.12, 0.2, "square", 0.03); this.buzz([30, 40, 30]); }
+    };
+
+    function toastKind(msg) {
+      if (/fail|could not|couldn't|not found|not set up|required|please|enter a|denied|error|refused|already in|invalid|no orders|nothing/i.test(msg)) return "error";
+      if (/saved|downloaded|copied|synced|added|updated|loaded|merged|deleted|ready/i.test(msg)) return "success";
+      return "";
+    }
+
+    function showToast(msg, kind) {
       const t = $("toast");
+      kind = kind ?? toastKind(msg);
       t.textContent = msg;
+      t.className = `toast ${kind}`;
+      t.style.display = "none"; void t.offsetWidth; // restart animation
       t.style.display = "block";
+      if (kind === "success") fx.success(); else if (kind === "error") fx.error();
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => { t.style.display = "none"; }, 4000);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, kind === "error" ? 5500 : 3800);
     }
 
     function openModal(id) { $(id).style.display = "flex"; }
@@ -737,31 +811,24 @@
       $("skuCount").textContent = `(${products.length} Master SKUs)`;
       const bar = $("sourceStatusBar");
       const txt = $("sourceStatusText");
-      const inlineBtn = $("btnSyncInline");
       if (sheetUrl) {
         bar.style.borderColor = "rgba(25, 135, 84, 0.35)";
         bar.style.background = "rgba(25, 135, 84, 0.06)";
         txt.innerHTML = `<strong style="color:var(--good);">&#9679; Live from Google Sheet</strong> &middot; ${customers.length} customers &middot; ${products.length} SKUs`;
-        inlineBtn.style.display = "inline-flex";
         $("gsheetUrlInput").value = sheetUrl;
       } else if (customers.length || products.length) {
         bar.style.borderColor = "var(--line)";
         bar.style.background = "var(--card)";
         txt.innerHTML = `<strong style="color:var(--brand);">&#9679; Loaded from ${escapeHtml(label)}</strong> &middot; ${customers.length} customers &middot; ${products.length} SKUs`;
-        inlineBtn.style.display = "none";
       } else {
         bar.style.borderColor = "rgba(176, 42, 55, 0.3)";
         bar.style.background = "rgba(176, 42, 55, 0.05)";
         txt.innerHTML = `<strong style="color:var(--bad);">&#9679; No sheet loaded yet</strong> &middot; Click <strong>Load Sheet / Excel</strong> to connect your data.`;
-        inlineBtn.style.display = "none";
       }
       renderMyCustomers();
     }
 
     async function syncGoogleSheetUrl(url, silent = false) {
-      const inlineBtn = $("btnSyncInline");
-      inlineBtn.disabled = true;
-      inlineBtn.textContent = "Syncing...";
       try {
         const res = await fetch("/api/fetch-sheet", {
           method: "POST",
@@ -788,9 +855,6 @@
       } catch {
         if (!silent) showToast("Sync failed. Check connection.");
         return false;
-      } finally {
-        inlineBtn.disabled = false;
-        inlineBtn.textContent = "Sync Now";
       }
     }
 
@@ -809,13 +873,6 @@
     }
 
     $("btnDataSetup").onclick = () => openModal("dataModal");
-    $("btnSyncInline").onclick = () => {
-      try {
-        const d = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}");
-        if (d.sheetUrl) syncGoogleSheetUrl(d.sheetUrl, false);
-        else openModal("dataModal");
-      } catch { openModal("dataModal"); }
-    };
 
     $("btnFetchGsheet").onclick = async () => {
       const url = $("gsheetUrlInput").value.trim();
@@ -960,6 +1017,8 @@
     });
 
     function upsertItem(sku, mrp, qty, lineId) {
+      state.flashSku = sku.toLowerCase();
+      fx.add();
       const existing = state.items.find((it) => it.sku.toLowerCase() === sku.toLowerCase());
       if (existing) {
         existing.qty = Number(existing.qty) + Number(qty);
@@ -1039,7 +1098,10 @@
           rows
         };
         const hist = getOrderHistory();
-        const dup = hist.findIndex((h) => h.po_number === entry.po_number && h.customer_code === entry.customer_code);
+        const sig = (r) => (r || []).map((x) => `${x.sku}|${x.order_qty}|${x.po_mrp}|${x.po_line_id}`).sort().join(";");
+        const entrySig = sig(rows);
+        // Same customer, same PO and exactly the same lines = the same order exported again.
+        const dup = hist.findIndex((h) => h.po_number === entry.po_number && h.customer_code === entry.customer_code && sig(h.rows) === entrySig);
         if (dup >= 0) {
           entry.id = hist[dup].id || entry.id;
           entry.placed_at = hist[dup].placed_at || entry.placed_at;
@@ -1159,6 +1221,7 @@
         totalQty += Number(r.order_qty || 0);
         totalVal += Number(r.order_qty || 0) * Number(r.po_mrp || 0);
         const tr = document.createElement("tr");
+        if (state.flashSku && r.sku.toLowerCase() === state.flashSku) tr.className = "row-new";
         tr.innerHTML = `
           <td>${idx + 1}</td><td>${escapeHtml(r.po_number)}</td><td>${escapeHtml(r.po_date)}</td>
           <td>${escapeHtml(r.po_expiry_date)}</td>
@@ -1181,6 +1244,7 @@
       tbody.querySelectorAll("[data-remove]").forEach((btn) => {
         btn.addEventListener("click", (e) => { state.items.splice(Number(e.target.dataset.remove), 1); renderTable(); });
       });
+      state.flashSku = null;
       $("orderStats").innerHTML = `<strong>${rows.length}</strong> line items &middot; Total Qty: <strong>${totalQty}</strong> &middot; Est. MRP Value: <strong>&#8377;${totalVal.toLocaleString("en-IN")}</strong>`;
     }
 
@@ -1235,7 +1299,7 @@
       showToast(`Downloaded ${filename}`);
     };
 
-    $("btnHistory").onclick = () => switchTab("history");
+
 
     $("btnBulkPaste").onclick = () => openModal("bulkModal");
     $("btnApplyBulk").onclick = () => {
@@ -1265,18 +1329,20 @@
     function switchTab(tab) {
       const views = { orders: ["viewOrders", "tabOrders"], history: ["viewHistory", "tabHistory"], clients: ["viewClients", "tabClients"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
       Object.entries(views).forEach(([key, [view, btn]]) => {
-        $(view).style.display = key === tab ? "grid" : "none";
+        const el = $(view);
+        el.style.display = key === tab ? "grid" : "none";
         $(btn).classList.toggle("active", key === tab);
+        if (key === tab) { el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
       });
       if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
       if (tab === "history") { renderOrderHistory(); $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
       if (tab === "invoices") { loadFacilities(); $("invPoInput").focus(); }
     }
-    $("tabOrders").onclick = () => switchTab("orders");
-    $("tabTrackAwb").onclick = () => switchTab("awb");
-    $("tabHistory").onclick = () => switchTab("history");
-    $("tabClients").onclick = () => switchTab("clients");
+    $("tabOrders").onclick = () => { fx.tap(); switchTab("orders"); };
+    $("tabTrackAwb").onclick = () => { fx.tap(); switchTab("awb"); };
+    $("tabHistory").onclick = () => { fx.tap(); switchTab("history"); };
+    $("tabClients").onclick = () => { fx.tap(); switchTab("clients"); };
     $("tabInvoices").onclick = () => switchTab("invoices");
 
     function getAwbHistory() {
@@ -1541,8 +1607,8 @@
       return handle ? `<a href="https://instagram.com/${encodeURIComponent(handle)}" target="_blank" rel="noopener">@${escapeHtml(handle)}</a>` : "";
     }
 
-    async function loadCdClients(force) {
-      if (cd.loading || (cd.data && !force)) { renderCdClients(); return; }
+    async function loadCdClients(force, silent = false) {
+      if (cd.loading || (cd.data && !force)) { renderCdClients(); return Boolean(cd.data); }
       cd.loading = true;
       $("cdStatus").textContent = "Loading from Google Sheet...";
       try {
@@ -1553,9 +1619,11 @@
         $("btnCdSheet").href = data.sheetUrl;
         $("cdStatus").textContent = `Live from Google Sheet · updated ${new Date(data.fetchedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
         renderCdClients();
+        return true;
       } catch (e) {
         $("cdStatus").textContent = "Could not load the sheet";
-        showToast(e.message || "Could not load CD clients.");
+        if (!silent) showToast(e.message || "Could not load CD clients.");
+        return false;
       } finally { cd.loading = false; }
     }
 
@@ -1763,6 +1831,49 @@
     $("cdSegPotential").onclick = () => setCdView("potential");
     ["cdSearch", "cdType", "cdFilter2"].forEach((id) => $(id).addEventListener("input", renderCdClients));
     $("btnCdRefresh").onclick = () => loadCdClients(true);
+
+    // ---- Sync Now: re-reads the main sheet (CX, Master, My Customers + Unicom customers) and the CD clients sheet.
+    async function syncAll(silent = false) {
+      const btn = $("btnSyncAll");
+      if (btn.classList.contains("syncing")) return;
+      btn.classList.add("syncing"); btn.disabled = true; $("btnSyncAllText").textContent = "Syncing...";
+      let sheetUrl = "";
+      try { sheetUrl = JSON.parse(localStorage.getItem(STORAGE_KEYS.data) || "{}").sheetUrl || ""; } catch {}
+      try {
+        const [mainOk, cdOk] = await Promise.all([
+          sheetUrl ? syncGoogleSheetUrl(sheetUrl, true) : Promise.resolve(null),
+          loadCdClients(true, true)
+        ]);
+        state.lastSync = Date.now();
+        if (silent) return;
+        const parts = [];
+        if (mainOk) parts.push(`${state.customers.length.toLocaleString("en-IN")} customers & ${state.products.length} SKUs`);
+        if (cdOk) parts.push(`${cd.data.active.length + cd.data.potential.length} CD clients`);
+        if (mainOk === false || cdOk === false) showToast(`Sync failed for ${[mainOk === false && "the order sheet", cdOk === false && "the CD clients sheet"].filter(Boolean).join(" and ")}.${parts.length ? ` Synced ${parts.join(" and ")}.` : ""}`, "error");
+        else if (!sheetUrl) { showToast(`Synced ${parts.join(" and ")}. Load your order sheet to sync customers & SKUs too.`); openModal("dataModal"); }
+        else showToast(`Synced ${parts.join(" and ")}.`);
+      } finally {
+        btn.classList.remove("syncing"); btn.disabled = false; $("btnSyncAllText").textContent = "Sync Now";
+      }
+    }
+    $("btnSyncAll").onclick = () => syncAll(false);
+    // Quietly re-sync when you come back to the tab after 10+ minutes.
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && Date.now() - (state.lastSync || Date.now()) > 10 * 60 * 1000) syncAll(true);
+    });
+
+    function renderSoundBtn() {
+      $("btnSound").innerHTML = fx.on ? "&#128266;" : "&#128263;";
+      $("btnSound").title = fx.on ? "Sounds on (click to mute)" : "Sounds off (click to unmute)";
+    }
+    $("btnSound").onclick = () => {
+      fx.on = !fx.on;
+      localStorage.setItem("twt_sound", fx.on ? "on" : "off");
+      renderSoundBtn();
+      if (fx.on) fx.tap();
+    };
+    renderSoundBtn();
+    state.lastSync = Date.now();
 
     initDates();
     loadSavedData();
