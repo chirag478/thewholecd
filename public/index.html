@@ -384,12 +384,24 @@
       <section class="card">
         <div class="card-title">
           <span>Get Invoice from Uniware</span>
-          <span class="muted-tag">twt.unicommerce.com &middot; warehouse is detected automatically</span>
+          <span class="muted-tag" id="invFacilityTag">twt.unicommerce.com</span>
         </div>
-        <div style="display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:end;">
+        <div style="display:grid; grid-template-columns: minmax(180px, 240px) minmax(150px, 190px) 1fr auto; gap:10px; align-items:end;">
           <div class="field">
-            <label for="invPoInput">PO / Sale Order Number</label>
-            <input id="invPoInput" type="text" placeholder="e.g. PO0000749 (searches PO0000749/sale/001)" autocomplete="off" />
+            <label for="invFacility">Warehouse</label>
+            <select id="invFacility"><option value="">All warehouses</option></select>
+          </div>
+          <div class="field">
+            <label for="invType">Search By</label>
+            <select id="invType">
+              <option value="saleorder">Sale Order</option>
+              <option value="package">Shipping Package</option>
+              <option value="invoice">Invoice</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="invPoInput" id="invInputLabel">PO / Sale Order Number</label>
+            <input id="invPoInput" type="text" placeholder="e.g. PO0000749 or PO0000749/sale/001" autocomplete="off" />
           </div>
           <button class="btn btn-primary" id="btnGetInvoice" style="height:40px;">Get Invoice</button>
         </div>
@@ -1064,7 +1076,7 @@
         $(btn).classList.toggle("active", key === tab);
       });
       if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
-      if (tab === "invoices") $("invPoInput").focus();
+      if (tab === "invoices") { loadFacilities(); $("invPoInput").focus(); }
     }
     $("tabOrders").onclick = () => switchTab("orders");
     $("tabTrackAwb").onclick = () => switchTab("awb");
@@ -1216,22 +1228,55 @@
       return URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
     }
 
+    const INV_TYPES = {
+      saleorder: ["PO / Sale Order Number", "e.g. PO0000749 or PO0000749/sale/001"],
+      package: ["Shipping Package Code", "Shipping package code from Uniware"],
+      invoice: ["Invoice Code", "Invoice code from Uniware"]
+    };
+    $("invType").onchange = () => {
+      const [label, ph] = INV_TYPES[$("invType").value];
+      $("invInputLabel").textContent = label;
+      $("invPoInput").placeholder = ph;
+    };
+
+    let facilitiesLoaded = false;
+    async function loadFacilities() {
+      if (facilitiesLoaded) return;
+      facilitiesLoaded = true;
+      $("invFacilityTag").textContent = "twt.unicommerce.com · loading warehouses...";
+      try {
+        const res = await fetch("/api/uniware-facilities");
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error);
+        const sel = $("invFacility");
+        const saved = localStorage.getItem("twt_inv_facility") || "";
+        data.facilities.forEach((f) => sel.add(new Option(f, f)));
+        if (data.facilities.includes(saved)) sel.value = saved;
+        $("invFacilityTag").textContent = `twt.unicommerce.com · ${data.facilities.length} warehouses`;
+      } catch (e) {
+        facilitiesLoaded = false;
+        $("invFacilityTag").textContent = "twt.unicommerce.com · could not load warehouses";
+        showToast(e.message || "Could not load warehouses from Uniware.");
+      }
+    }
+    $("invFacility").onchange = () => localStorage.setItem("twt_inv_facility", $("invFacility").value);
+
     async function runInvoiceSearch() {
       const po = $("invPoInput").value.trim();
-      if (!po) { showToast("Enter a PO number."); $("invPoInput").focus(); return; }
+      if (!po) { showToast(`Enter a ${INV_TYPES[$("invType").value][0]}.`); $("invPoInput").focus(); return; }
       const btn = $("btnGetInvoice");
       btn.disabled = true; btn.textContent = "Fetching...";
       try {
         const res = await fetch("/api/uniware-invoice", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ po })
+          body: JSON.stringify({ query: po, type: $("invType").value, facility: $("invFacility").value })
         });
         const data = await res.json().catch(() => ({ ok: false, error: "Unexpected response from server." }));
         if (!data.ok) { $("invResultsCard").style.display = "none"; showToast(data.error || "Could not fetch invoice."); return; }
 
         $("invResultsCard").style.display = "block";
-        $("invResultTitle").textContent = data.code;
+        $("invResultTitle").textContent = data.code || po;
         const ready = data.invoices.filter((i) => i.pdfBase64).length;
         $("invSummaryTag").textContent = [data.customerName, data.status, `${ready} of ${data.invoices.length} invoice(s) ready`].filter(Boolean).join(" · ");
 
