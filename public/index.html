@@ -414,6 +414,15 @@
         </div>
         <div class="awb-grid" id="invGrid"></div>
       </section>
+
+      <section class="card" id="invDebugCard" style="display:none;">
+        <div class="card-title">
+          <span>Details from Uniware</span>
+          <span class="muted-tag">Send a screenshot of this to fix the problem &middot; no passwords shown</span>
+        </div>
+        <div id="invDebugError" style="font-weight:700; color:var(--bad); margin-bottom:10px;"></div>
+        <pre id="invDebugBody" style="white-space:pre-wrap; word-break:break-all; font-size:12px; margin:0; max-height:420px; overflow:auto; background:#f7f7f8; padding:10px; border-radius:8px;"></pre>
+      </section>
     </div>
   </main>
 
@@ -1247,7 +1256,7 @@
       try {
         const res = await fetch("/api/uniware-facilities");
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error);
+        if (!data.ok) { showInvoiceDebug(data.error, data.debug); throw new Error(data.error); }
         const sel = $("invFacility");
         const saved = localStorage.getItem("twt_inv_facility") || "";
         data.facilities.forEach((f) => sel.add(new Option(f, f)));
@@ -1261,7 +1270,16 @@
     }
     $("invFacility").onchange = () => localStorage.setItem("twt_inv_facility", $("invFacility").value);
 
+    function showInvoiceDebug(error, debug) {
+      $("invDebugCard").style.display = "block";
+      $("invDebugError").textContent = error || "";
+      $("invDebugBody").textContent = (debug || []).length
+        ? debug.map((d, i) => `${i + 1}. ${d.call}${d.facility ? `  [warehouse: ${d.facility}]` : ""}\n   sent: ${d.sent}\n   HTTP ${d.http}: ${d.reply}`).join("\n\n")
+        : "No calls reached Uniware.";
+    }
+
     async function runInvoiceSearch() {
+      $("invDebugCard").style.display = "none";
       const po = $("invPoInput").value.trim();
       if (!po) { showToast(`Enter a ${INV_TYPES[$("invType").value][0]}.`); $("invPoInput").focus(); return; }
       const btn = $("btnGetInvoice");
@@ -1273,7 +1291,7 @@
           body: JSON.stringify({ query: po, type: $("invType").value, facility: $("invFacility").value })
         });
         const data = await res.json().catch(() => ({ ok: false, error: "Unexpected response from server." }));
-        if (!data.ok) { $("invResultsCard").style.display = "none"; showToast(data.error || "Could not fetch invoice."); return; }
+        if (!data.ok) { $("invResultsCard").style.display = "none"; showInvoiceDebug(data.error || "Could not fetch invoice.", data.debug); return; }
 
         $("invResultsCard").style.display = "block";
         $("invResultTitle").textContent = data.code || po;

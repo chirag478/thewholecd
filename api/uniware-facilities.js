@@ -1,10 +1,11 @@
-import { getToken, listFacilities } from "./_uniware.js";
+import { getToken, listFacilities, trace } from "./_uniware.js";
 
 export default async function handler(req, res) {
+  trace.length = 0;
   try {
     const token = await getToken();
     return res.status(200).json({ ok: true, facilities: await listFacilities(token) });
   } catch (err) {
-    return res.status(502).json({ ok: false, error: err?.message || "Could not load warehouses." });
+    return res.status(502).json({ ok: false, error: err?.message || "Could not load warehouses.", debug: trace.slice(0, 10) });
   }
 }

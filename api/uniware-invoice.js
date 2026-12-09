@@ -1,6 +1,6 @@
 // Fetches invoice PDFs from Uniware by sale order, shipping package or invoice code,
 // optionally limited to one warehouse (facility). See ./_uniware.js for setup.
-import { BASE, getToken, uniwarePost, errorText, listFacilities } from "./_uniware.js";
+import { BASE, getToken, uniwarePost, errorText, listFacilities, trace } from "./_uniware.js";
 
 // "PO0000749" -> try "PO0000749/SALE/001", "PO0000749/sale/001", then "PO0000749".
 export function saleOrderCandidates(input) {
@@ -103,6 +103,8 @@ export default async function handler(req, res) {
   const facility = String(req.body?.facility || "").trim();
   if (!query) return res.status(400).json({ ok: false, error: "Enter a number to search." });
 
+  trace.length = 0;
+  const fail = (status, error) => res.status(status).json({ ok: false, error, debug: trace.slice(0, 30) });
   try {
     const token = await getToken();
 
@@ -111,7 +113,7 @@ export default async function handler(req, res) {
         const pdf = await invoicePdfByCode(query, f, token);
         return pdf ? { f, pdf } : null;
       });
-      if (!hit) return res.status(404).json({ ok: false, error: `Invoice ${query} not found${facility ? ` in ${facility}` : ""}.` });
+      if (!hit) return fail(404, `Invoice ${query} not found${facility ? ` in ${facility}` : ""}.`);
       return res.status(200).json({
         ok: true, code: query, status: "", customerName: "",
         invoices: [{ packageCode: "", packageStatus: "", invoiceCode: query, invoiceDisplayCode: query, facilityCode: hit.f, facilityName: hit.f, pdfBase64: hit.pdf }],
@@ -124,7 +126,7 @@ export default async function handler(req, res) {
         const dto = data && data.successful && data.shippingPackageDetailDTO;
         return dto && dto.saleOrderCode ? { f, saleOrderCode: dto.saleOrderCode } : null;
       });
-      if (!hit) return res.status(404).json({ ok: false, error: `Shipping package ${query} not found${facility ? ` in ${facility}` : ""}.` });
+      if (!hit) return fail(404, `Shipping package ${query} not found${facility ? ` in ${facility}` : ""}.`);
       const order = await getSaleOrder(hit.saleOrderCode, hit.f, token);
       return res.status(200).json({ ok: true, ...orderSummary(order), invoices: await invoicesForOrder(order, token, query) });
     }
@@ -132,6 +134,6 @@ export default async function handler(req, res) {
     const order = await getSaleOrder(query, facility, token);
     return res.status(200).json({ ok: true, ...orderSummary(order), invoices: await invoicesForOrder(order, token) });
   } catch (err) {
-    return res.status(err.status || 502).json({ ok: false, error: err?.message || "Uniware request failed." });
+    return fail(err.status || 502, err?.message || "Uniware request failed.");
   }
 }

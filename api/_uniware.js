@@ -26,11 +26,23 @@ export async function getToken() {
   return cachedToken.token;
 }
 
+// Per-request trace of Uniware calls (no credentials), returned to the page on errors.
+export const trace = [];
+
 export async function uniwarePost(path, body, token, facility) {
   const headers = { "Content-Type": "application/json", Authorization: `bearer ${token}` };
   if (facility) headers.Facility = facility;
   const resp = await fetch(`${BASE}${path}`, { method: "POST", headers, body: JSON.stringify(body) });
-  const data = await resp.json().catch(() => ({}));
+  const text = await resp.text();
+  let data = {};
+  try { data = JSON.parse(text); } catch {}
+  trace.push({
+    call: path.replace("/services/rest/v1", ""),
+    facility: facility || "",
+    sent: JSON.stringify(body).slice(0, 200),
+    http: resp.status,
+    reply: (text || "").replace(/"label"\s*:\s*"[^"]{200,}"/, '"label":"<pdf>"').slice(0, 400),
+  });
   return { status: resp.status, data };
 }
 
