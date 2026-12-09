@@ -252,6 +252,15 @@
     .sync-ico { display: inline-block; font-size: 15px; line-height: 1; }
     .syncing .sync-ico { animation: spin 0.8s linear infinite; }
     .icon-btn { padding: 0 11px; font-size: 15px; }
+    /* Data-heavy tabs use the full window width. */
+    .topbar, .container { transition: max-width 0.25s ease; }
+    body.wide .topbar, body.wide .container { max-width: min(1760px, 100%); }
+    .table-compact th, .table-compact td { padding: 8px 8px; }
+    .table-compact th { white-space: nowrap; }
+    .table-compact .cell-name { min-width: 200px; max-width: 300px; }
+    .table-compact .cell-cats { min-width: 150px; max-width: 230px; font-size: 12.5px; line-height: 1.35; }
+    .table-compact .cell-actions { white-space: nowrap; text-align: right; }
+    .table-compact .cell-actions .btn { height: 28px; padding: 0 9px; }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
     }
@@ -455,7 +464,7 @@
           <button class="btn" id="btnHistExport" style="height:40px;">Export All (CSV)</button>
         </div>
         <div class="table-wrap" style="margin-top:14px;">
-          <table>
+          <table class="table-compact">
             <thead>
               <tr><th>Placed On</th><th>PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
             </thead>
@@ -494,7 +503,7 @@
           <a class="btn" id="btnCdSheet" style="height:40px; display:inline-flex; align-items:center;" target="_blank" rel="noopener" title="Edit in Google Sheet">Open Sheet &#8599;</a>
         </div>
         <div class="table-wrap" style="margin-top:14px;">
-          <table>
+          <table class="table-compact">
             <thead id="cdHead"></thead>
             <tbody id="cdBody"></tbody>
           </table>
@@ -1334,6 +1343,7 @@
         $(btn).classList.toggle("active", key === tab);
         if (key === tab) { el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
       });
+      document.body.classList.toggle("wide", tab === "clients" || tab === "history");
       if (tab === "awb") { loadAwbHistory(); $("awbInput").focus(); }
       if (tab === "history") { renderOrderHistory(); $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
@@ -1668,8 +1678,10 @@
         (!f2 || (isActive ? c.credit : c.stage) === f2) &&
         (!q || [c.name, c.brand, c.city, c.location, c.categories, c.poc, c.remarks].join(" ").toLowerCase().includes(q)));
 
+      // Hide City / POC while it is empty for every client in this list.
+      const showCity = isActive && list.some((c) => c.city || c.poc || c.contact || c.instagram);
       $("cdHead").innerHTML = isActive
-        ? `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Categories</th><th class="num">Monthly Value</th><th class="num">Margin</th><th>Credit</th><th>City / POC</th><th>PI Orders</th><th></th></tr>`
+        ? `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Categories</th><th class="num">Monthly ₹</th><th class="num">Margin</th><th>Credit</th>${showCity ? "<th>City / POC</th>" : ""}<th>PI Orders</th><th></th></tr>`
         : `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Location</th><th>Categories</th><th>Terms</th><th>Stage</th><th>Instagram</th><th></th></tr>`;
 
       const body = $("cdBody");
@@ -1687,16 +1699,16 @@
           const cityPoc = [c.city, c.poc, c.contact].filter(Boolean).map(escapeHtml).join(" · ");
           tr.innerHTML = `
             <td>${i + 1}</td>
-            <td><strong>${escapeHtml(c.name)}</strong>${brand}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
+            <td class="cell-name"><strong>${escapeHtml(c.name)}</strong>${brand}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
             <td>${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num">${c.outlets ?? ""}</td>
-            <td style="min-width:210px; max-width:280px;">${escapeHtml(c.categories)}</td>
+            <td class="cell-cats">${escapeHtml(c.categories)}</td>
             <td class="num">${c.monthlyValue ? inr(c.monthlyValue) : '<span class="muted">—</span>'}</td>
             <td class="num">${c.margin != null ? `${c.margin}%` : ""}</td>
             <td>${c.credit ? `<span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}</td>
-            <td>${cityPoc || '<span class="muted">—</span>'}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
+            ${showCity ? `<td>${cityPoc || '<span class="muted">—</span>'}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>` : ""}
             <td>${orders.length ? `<a href="#" data-act="hist">${orders.length} order${orders.length > 1 ? "s" : ""}</a>` : '<span class="muted">—</span>'}</td>
-            <td style="white-space:nowrap;"><button class="btn btn-sm btn-primary" data-act="pi">New PI</button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
+            <td class="cell-actions"><button class="btn btn-sm btn-primary" data-act="pi">New PI</button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
           tr.querySelector('[data-act="pi"]').onclick = () => {
             switchTab("orders");
             $("cxSearch").value = normName(c.name) || c.name;
@@ -1708,15 +1720,15 @@
         } else {
           tr.innerHTML = `
             <td>${i + 1}</td>
-            <td><strong>${escapeHtml(c.name)}</strong>${brand}</td>
+            <td class="cell-name"><strong>${escapeHtml(c.name)}</strong>${brand}</td>
             <td>${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num">${c.outlets ?? ""}</td>
             <td>${escapeHtml(c.location)}</td>
-            <td>${escapeHtml(c.categories)}</td>
+            <td class="cell-cats">${escapeHtml(c.categories)}</td>
             <td>${escapeHtml(c.terms)}</td>
             <td>${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
             <td>${instaLink(c.instagram)}</td>
-            <td style="white-space:nowrap;"><button class="btn btn-sm" data-act="edit">Edit</button></td>`;
+            <td class="cell-actions"><button class="btn btn-sm" data-act="edit">Edit</button></td>`;
         }
         tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c);
         body.appendChild(tr);
