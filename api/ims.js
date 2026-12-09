@@ -82,7 +82,7 @@ export default async function handler(req, res) {
     }
     // A confirmed email code also signs the user in to THE WHOLE CD itself.
     if (b.op === "verify" && r.ok && parsed.token) {
-      if (!authConfigured()) return res.status(503).json({ error: "Sign-in isn't set up on the server (CD_SHEET_SECRET is missing in Vercel)." });
+      if (!authConfigured()) return res.status(503).json({ error: "Sign-in isn't set up on the server (no server secret found in Vercel)." });
       const app = signSession(b.email);
       return res.status(200).json({ token: parsed.token, appToken: app.token, email: app.email, exp: app.exp });
     }

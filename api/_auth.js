@@ -4,8 +4,22 @@
 // stamped with the email inside the pass, so nobody can save orders under someone else's name.
 import crypto from "node:crypto";
 
+// Server-only secret used to sign passes. Uses APP_AUTH_SECRET if set, otherwise a long server
+// secret the project already has (the Supabase ones added by the Vercel integration).
+function envEnding(name) {
+  if (process.env[name]) return process.env[name];
+  const k = Object.keys(process.env).find((key) => key.endsWith("_" + name) && process.env[key]);
+  return k ? process.env[k] : "";
+}
 function secret() {
-  return process.env.APP_AUTH_SECRET || process.env.CD_SHEET_SECRET || "";
+  const candidates = [
+    process.env.APP_AUTH_SECRET,
+    envEnding("SUPABASE_JWT_SECRET"),
+    envEnding("SUPABASE_SERVICE_ROLE_KEY"),
+    envEnding("SUPABASE_SECRET_KEY"),
+    process.env.CD_SHEET_SECRET
+  ];
+  return candidates.find((v) => v && v.length >= 16) || "";
 }
 
 const b64u = (buf) => Buffer.from(buf).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -20,7 +34,7 @@ function endOfDayIST(now = Date.now()) {
 }
 
 export function authConfigured() {
-  return secret().length >= 8;
+  return secret().length >= 16;
 }
 
 export function signSession(email) {
