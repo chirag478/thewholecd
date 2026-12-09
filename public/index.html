@@ -57,6 +57,11 @@
       display: grid; place-items: center;
       font-weight: 800; font-size: 14px; letter-spacing: 0.04em; color: #ffffff;
     }
+    .brand-logo {
+      height: 48px; padding: 4px 10px; border-radius: 10px; background: #ffffff;
+      display: flex; align-items: center;
+    }
+    .brand-logo img { height: 100%; width: auto; display: block; }
     .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: #ffffff; }
     .brand-sub { font-size: 12px; color: rgba(255, 255, 255, 0.78); }
     .badge {
@@ -205,13 +210,7 @@
   <div class="topbar-wrap">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" style="padding:5px;">
-          <svg viewBox="0 0 256 256" width="26" height="26" aria-label="TWT Logo">
-            <path fill="#ffffff" d="M22 58 H84 V82 H64 V198 H42 V82 H22 Z"/>
-            <path fill="#ffffff" d="M84 90 H104 L114 156 L128 104 L142 156 L152 90 H172 L154 198 H134 L128 156 L122 198 H102 Z"/>
-            <path fill="#ffffff" d="M172 58 H234 V82 H214 V198 H192 V82 H172 Z"/>
-          </svg>
-        </div>
+        <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
         <div>
           <h1>PI Order Builder</h1>
           <div class="brand-sub">The Whole Truth IMS &middot; CSV Order Generator</div>
