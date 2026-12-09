@@ -83,7 +83,67 @@ function parsePotential(text) {
   }));
 }
 
+// Sheet column (0-based) for each field, matching the sheet layout.
+const COLUMNS = {
+  Active: { name: 1, brand: 2, type: 3, outlets: 4, categories: 5, monthlyValue: 6, margin: 7, credit: 8, city: 9, poc: 10, contact: 11, remarks: 12, instagram: 13 },
+  Potential: { name: 1, brand: 2, type: 3, outlets: 4, location: 5, categories: 6, terms: 7, stage: 8, instagram: 9 },
+};
+
+function toCell(field, value) {
+  const v = String(value ?? "").trim();
+  if (!v) return "";
+  if (field === "outlets" || field === "monthlyValue") {
+    const n = num(v);
+    return n == null ? v : n;
+  }
+  if (field === "margin") {
+    const n = num(v);
+    return n == null ? v : `${n}%`;
+  }
+  // Keep phone numbers as text so Sheets doesn't drop leading + or 0.
+  if (field === "contact" && /^[+\d][\d\s-]*$/.test(v)) return `'${v}`;
+  return v;
+}
+
+async function writeToSheet(req, res) {
+  const url = process.env.CD_SHEET_WEBHOOK_URL;
+  const secret = process.env.CD_SHEET_SECRET;
+  if (!url || !secret) {
+    return res.status(503).json({
+      ok: false,
+      error: "Saving to the sheet is not set up yet. Add CD_SHEET_WEBHOOK_URL and CD_SHEET_SECRET in Vercel → Settings → Environment Variables (see apps-script/cd-clients.gs), then redeploy.",
+    });
+  }
+  const { tab, action, matchName, client } = req.body || {};
+  const cols = COLUMNS[tab];
+  if (!cols) return res.status(400).json({ ok: false, error: "Unknown tab." });
+  if (action !== "append" && action !== "update") return res.status(400).json({ ok: false, error: "Unknown action." });
+  if (!client || !String(client.name || "").trim()) return res.status(400).json({ ok: false, error: "Customer Name is required." });
+
+  const cells = Object.entries(cols)
+    .filter(([field]) => field in client)
+    .map(([field, col]) => [col, toCell(field, client[field])]);
+
+  const resp = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ secret, tab, action, matchName: matchName || client.name, cells }),
+    redirect: "follow",
+  });
+  const text = await resp.text();
+  let data;
+  try { data = JSON.parse(text); } catch {
+    return res.status(502).json({ ok: false, error: "The sheet script did not answer correctly. Check the Apps Script deployment (Who has access: Anyone)." });
+  }
+  if (!data.ok) return res.status(400).json({ ok: false, error: data.error || "The sheet refused the change." });
+  return res.status(200).json({ ok: true, row: data.row });
+}
+
 export default async function handler(req, res) {
+  if (req.method === "POST") {
+    try { return await writeToSheet(req, res); }
+    catch (err) { return res.status(502).json({ ok: false, error: err?.message || "Could not save to the sheet." }); }
+  }
   try {
     const [activeCsv, potentialCsv] = await Promise.all([
       fetchTabCsv(CD_SHEET_ID, "Active"),
@@ -93,6 +153,7 @@ export default async function handler(req, res) {
       ok: true,
       sheetUrl: `https://docs.google.com/spreadsheets/d/${CD_SHEET_ID}/edit`,
       fetchedAt: new Date().toISOString(),
+      canEdit: Boolean(process.env.CD_SHEET_WEBHOOK_URL && process.env.CD_SHEET_SECRET),
       active: parseActive(activeCsv),
       potential: parsePotential(potentialCsv),
     });

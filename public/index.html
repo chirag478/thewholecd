@@ -450,6 +450,7 @@
             <label for="cdFilter2" id="cdFilter2Label">Credit Period</label>
             <select id="cdFilter2"><option value="">All</option></select>
           </div>
+          <button class="btn btn-primary" id="btnCdAdd" style="height:40px;">+ Add Client</button>
           <button class="btn" id="btnCdRefresh" style="height:40px;">Refresh</button>
           <a class="btn" id="btnCdSheet" style="height:40px; display:inline-flex; align-items:center;" target="_blank" rel="noopener">Edit in Google Sheet &#8599;</a>
         </div>
@@ -537,6 +538,27 @@
   </div>
 
   <!-- Bulk Paste Modal -->
+  <div class="modal-backdrop" id="cdModal">
+    <div class="modal" style="max-width:760px; max-height:92vh; overflow:auto;">
+      <div class="card-title">
+        <span id="cdModalTitle">Add Client</span>
+        <button class="btn btn-danger-ghost" onclick="closeModal('cdModal')">Close</button>
+      </div>
+      <form id="cdForm" autocomplete="off">
+        <div id="cdFormFields" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;"></div>
+        <p class="muted" style="margin:12px 0 0;">Saved straight into the <strong id="cdModalTab">Active</strong> tab of the CD Google Sheet.</p>
+        <div class="actions" style="justify-content:flex-end; margin-top:12px;">
+          <button type="button" class="btn" onclick="closeModal('cdModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="btnCdSave">Save to Sheet</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  <datalist id="dlCdType"></datalist>
+  <datalist id="dlCdCredit"></datalist>
+  <datalist id="dlCdStage"></datalist>
+  <datalist id="dlCdCategories"></datalist>
+
   <div class="modal-backdrop" id="bulkModal">
     <div class="modal">
       <div class="card-title">
@@ -1580,7 +1602,7 @@
 
       $("cdHead").innerHTML = isActive
         ? `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Categories</th><th class="num">Monthly Value</th><th class="num">Margin</th><th>Credit</th><th>City / POC</th><th>PI Orders</th><th></th></tr>`
-        : `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Location</th><th>Categories</th><th>Terms</th><th>Stage</th><th>Instagram</th></tr>`;
+        : `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Location</th><th>Categories</th><th>Terms</th><th>Stage</th><th>Instagram</th><th></th></tr>`;
 
       const body = $("cdBody");
       if (!rows.length) {
@@ -1606,7 +1628,7 @@
             <td>${c.credit ? `<span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}</td>
             <td>${cityPoc || '<span class="muted">—</span>'}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
             <td>${orders.length ? `<a href="#" data-act="hist">${orders.length} order${orders.length > 1 ? "s" : ""}</a>` : '<span class="muted">—</span>'}</td>
-            <td><button class="btn btn-sm btn-primary" data-act="pi">New PI</button></td>`;
+            <td style="white-space:nowrap;"><button class="btn btn-sm btn-primary" data-act="pi">New PI</button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
           tr.querySelector('[data-act="pi"]').onclick = () => {
             switchTab("orders");
             $("cxSearch").value = normName(c.name) || c.name;
@@ -1625,11 +1647,110 @@
             <td>${escapeHtml(c.categories)}</td>
             <td>${escapeHtml(c.terms)}</td>
             <td>${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
-            <td>${instaLink(c.instagram)}</td>`;
+            <td>${instaLink(c.instagram)}</td>
+            <td style="white-space:nowrap;"><button class="btn btn-sm" data-act="edit">Edit</button></td>`;
         }
+        tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c);
         body.appendChild(tr);
       });
     }
+
+    const CD_FIELDS = {
+      active: [
+        ["name", "Customer Name *", "e.g. Sub Ko Coffee Private Limited"],
+        ["brand", "Brand Name", "e.g. Sub Ko"],
+        ["type", "Type", "Cafe, Hotel/Resorts...", "dlCdType"],
+        ["outlets", "Outlets", "e.g. 12", null, "number"],
+        ["categories", "Categories", "e.g. Protein bars, Whey Protein", "dlCdCategories", "text", true],
+        ["monthlyValue", "Monthly Value (₹)", "e.g. 50000", null, "number"],
+        ["margin", "Margin %", "e.g. 15", null, "number"],
+        ["credit", "Credit Period", "Advance, Pay Later...", "dlCdCredit"],
+        ["city", "City", "e.g. Mumbai"],
+        ["poc", "POC", "Contact person"],
+        ["contact", "Contact", "Phone or email"],
+        ["instagram", "Instagram Handle", "@handle"],
+        ["remarks", "Remarks", "", null, "text", true]
+      ],
+      potential: [
+        ["name", "Customer Name *", "e.g. Benne"],
+        ["brand", "Brand Name", ""],
+        ["type", "Type", "Cafe, Hotel/Resorts...", "dlCdType"],
+        ["outlets", "Outlets", "e.g. 4", null, "number"],
+        ["location", "Location", "e.g. Mumbai, NCR"],
+        ["categories", "Categories", "e.g. Whey Protein", "dlCdCategories"],
+        ["terms", "Terms", "Advance, Pay Later...", "dlCdCredit"],
+        ["stage", "Stage", "Samples aligned, Trials/Feedback Awaiting...", "dlCdStage"],
+        ["instagram", "Instagram Handle", "@handle", null, "text", true]
+      ]
+    };
+    let cdEditing = null; // client being edited, or null when adding
+
+    function fillDatalist(id, values) {
+      $(id).innerHTML = [...new Set(values.filter(Boolean))].sort().map((v) => `<option value="${escapeHtml(v)}"></option>`).join("");
+    }
+
+    function openCdForm(client) {
+      if (!cd.data) return;
+      if (!cd.data.canEdit) {
+        showToast("Saving to the sheet is not set up yet. Add CD_SHEET_WEBHOOK_URL and CD_SHEET_SECRET in Vercel (see apps-script/cd-clients.gs).");
+        return;
+      }
+      cdEditing = client || null;
+      const all = [...cd.data.active, ...cd.data.potential];
+      fillDatalist("dlCdType", all.map((c) => c.type));
+      fillDatalist("dlCdCredit", all.map((c) => c.credit || c.terms));
+      fillDatalist("dlCdStage", cd.data.potential.map((c) => c.stage));
+      fillDatalist("dlCdCategories", all.flatMap((c) => String(c.categories || "").split(",").map((x) => x.trim())));
+      const isActive = cd.view === "active";
+      $("cdModalTitle").textContent = `${client ? "Edit" : "Add"} ${isActive ? "Active Client" : "Potential Lead"}`;
+      $("cdModalTab").textContent = isActive ? "Active" : "Potential";
+      $("cdFormFields").innerHTML = CD_FIELDS[cd.view].map(([key, label, ph, list, type, wide]) => `
+        <div class="field" style="${wide ? "grid-column: 1 / -1;" : ""}">
+          <label for="cdf_${key}">${escapeHtml(label)}</label>
+          <input id="cdf_${key}" name="${key}" type="${type || "text"}" ${type === "number" ? 'step="any" min="0"' : ""} placeholder="${escapeHtml(ph)}" ${list ? `list="${list}"` : ""} value="${escapeHtml(client && client[key] != null ? client[key] : "")}" />
+        </div>`).join("");
+      openModal("cdModal");
+      $("cdf_name").focus();
+    }
+
+    $("btnCdAdd").onclick = () => openCdForm(null);
+
+    $("cdForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const client = {};
+      CD_FIELDS[cd.view].forEach(([key]) => { client[key] = $(`cdf_${key}`).value.trim(); });
+      if (!client.name) { showToast("Customer Name is required."); $("cdf_name").focus(); return; }
+      const list = cd.view === "active" ? cd.data.active : cd.data.potential;
+      const dupe = list.find((c) => c !== cdEditing && c.name.trim().toLowerCase() === client.name.toLowerCase());
+      if (dupe) { showToast(`"${client.name}" is already in this tab. Use Edit on that row instead.`); return; }
+      const btn = $("btnCdSave");
+      btn.disabled = true; btn.textContent = "Saving...";
+      try {
+        const res = await fetch("/api/cd-clients", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tab: cd.view === "active" ? "Active" : "Potential",
+            action: cdEditing ? "update" : "append",
+            matchName: cdEditing ? cdEditing.name : client.name,
+            client
+          })
+        });
+        const data = await res.json().catch(() => ({ ok: false, error: "Unexpected response from server." }));
+        if (!data.ok) { showToast(data.error || "Could not save."); return; }
+        // Show the change right away, then re-read the sheet.
+        const shown = { ...client, outlets: client.outlets === "" ? null : Number(client.outlets), monthlyValue: client.monthlyValue === "" ? null : Number(client.monthlyValue), margin: client.margin === "" ? null : Number(client.margin) };
+        if (cdEditing) Object.assign(cdEditing, shown); else list.push(shown);
+        renderCdClients();
+        closeModal("cdModal");
+        showToast(`${cdEditing ? "Updated" : "Added"} ${client.name} in the sheet (row ${data.row}).`);
+        setTimeout(() => loadCdClients(true), 1500);
+      } catch {
+        showToast("Could not reach the server.");
+      } finally {
+        btn.disabled = false; btn.textContent = "Save to Sheet";
+      }
+    };
 
     function setCdView(v) {
       cd.view = v;
