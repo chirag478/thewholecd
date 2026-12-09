@@ -1,78 +1,53 @@
-// Shared PI order history, kept in the "PI Orders" tab of the CD clients sheet.
-// GET  -> every order from everyone (grouped by Order ID).
+// Shared PI order history, stored in the Supabase table public.pi_orders (see supabase/pi_orders.sql).
+// GET  -> every order from everyone, newest first.
 // POST {action:"upsert", orders:[...]} -> saves orders as the signed-in user.
 // POST {action:"delete", id} -> deletes an order, only if the signed-in user placed it.
 import { requireUser } from "./_auth.js";
-import { callSheetScript } from "./_sheetscript.js";
+import { db } from "./_supabase.js";
 
-// Column order of the "PI Orders" tab. The Apps Script writes this header if the tab is new.
-export const ORDER_COLUMNS = [
-  "Order ID", "Placed On (IST)", "Placed By", "Customer Code", "Customer Name", "City",
-  "PO Number", "PO Date", "PO Expiry", "Line Id", "SKU", "MRP", "Qty", "Line Value",
-  "IMS PO", "IMS Sales Orders", "PI Value", "File", "Placed At (ISO)", "Updated At (ISO)"
-];
+const COLS = "id,placed_by,placed_at,updated_at,customer_code,customer_name,customer_city,po_number,po_date,filename,total_qty,total_value,ims,rows";
+const inList = (ids) => `(${ids.map((id) => `"${String(id).replace(/["\\]/g, "")}"`).join(",")})`;
+const txt = (v, max = 500) => (v == null ? null : String(v).slice(0, max));
 
-const s = (v) => (v == null ? "" : String(v));
-function istText(iso) {
-  const d = new Date(iso);
-  if (isNaN(d)) return "";
-  return d.toLocaleString("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).replace(",", "");
-}
-
-function orderToRows(o, email) {
-  const ims = o.ims || {};
-  const lines = Array.isArray(o.rows) && o.rows.length ? o.rows : [{}];
-  return lines.map((r) => [
-    s(o.id), istText(o.placed_at), email, s(o.customer_code || r.customer_code), s(o.customer_name), s(o.customer_city),
-    s(r.po_number || o.po_number), s(r.po_date || o.po_date), s(r.po_expiry_date), s(r.po_line_id), s(r.sku),
-    s(r.po_mrp), s(r.order_qty), String(Number(r.order_qty || 0) * Number(r.po_mrp || 0)),
-    (ims.po_numbers || []).join(", "), (ims.so_numbers || []).join(", "), ims.pi_value == null ? "" : s(ims.pi_value),
-    s(o.filename), s(o.placed_at), new Date().toISOString()
-  ]);
-}
-
-function rowsToOrders(values) {
-  if (!values || values.length < 2) return [];
-  const head = values[0].map((h) => String(h).trim());
-  const col = (name) => head.indexOf(name);
-  const C = Object.fromEntries(ORDER_COLUMNS.map((n) => [n, col(n)]));
-  const get = (row, name) => (C[name] >= 0 ? String(row[C[name]] ?? "").trim() : "");
-  const byId = new Map();
-  for (const row of values.slice(1)) {
-    const id = get(row, "Order ID");
-    if (!id) continue;
-    let o = byId.get(id);
-    if (!o) {
-      const imsSo = get(row, "IMS Sales Orders");
-      o = {
-        id, placed_at: get(row, "Placed At (ISO)"), updated_at: get(row, "Updated At (ISO)"),
-        placed_by: get(row, "Placed By").toLowerCase(),
-        customer_code: get(row, "Customer Code"), customer_name: get(row, "Customer Name"), customer_city: get(row, "City"),
-        po_number: get(row, "PO Number"), po_date: get(row, "PO Date"), filename: get(row, "File"), rows: [],
-        ims: imsSo ? {
-          so_numbers: imsSo.split(/,\s*/).filter(Boolean),
-          po_numbers: get(row, "IMS PO").split(/,\s*/).filter(Boolean),
-          pi_value: get(row, "PI Value") === "" ? null : Number(get(row, "PI Value"))
-        } : undefined
-      };
-      byId.set(id, o);
-    }
-    if (get(row, "SKU")) {
-      o.rows.push({
-        po_number: get(row, "PO Number"), po_date: get(row, "PO Date"), po_expiry_date: get(row, "PO Expiry"),
-        customer_code: get(row, "Customer Code"), po_line_id: get(row, "Line Id"), sku: get(row, "SKU"),
-        po_mrp: get(row, "MRP"), order_qty: Number(get(row, "Qty")) || 0, so_number: "", so_line_id: ""
-      });
-    }
-  }
-  const orders = [...byId.values()].map((o) => ({
-    ...o,
-    timestamp: o.placed_at,
-    total_qty: o.rows.reduce((t, r) => t + Number(r.order_qty || 0), 0),
-    total_value: o.rows.reduce((t, r) => t + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0)
+function cleanRows(rows) {
+  return (Array.isArray(rows) ? rows : []).slice(0, 500).map((r) => ({
+    po_number: txt(r.po_number, 60), po_date: txt(r.po_date, 20), po_expiry_date: txt(r.po_expiry_date, 20),
+    customer_code: txt(r.customer_code, 40), po_line_id: txt(r.po_line_id, 20), sku: txt(r.sku, 80),
+    po_mrp: txt(r.po_mrp, 20), order_qty: Number(r.order_qty) || 0, so_number: "", so_line_id: ""
   }));
-  orders.sort((a, b) => String(b.placed_at).localeCompare(String(a.placed_at)));
-  return orders;
+}
+
+function toRecord(o, email) {
+  const rows = cleanRows(o.rows);
+  const placed = new Date(o.placed_at);
+  return {
+    id: txt(o.id, 80),
+    placed_by: email,
+    placed_at: isNaN(placed) ? new Date().toISOString() : placed.toISOString(),
+    updated_at: new Date().toISOString(),
+    customer_code: txt(o.customer_code, 40), customer_name: txt(o.customer_name, 200), customer_city: txt(o.customer_city, 100),
+    po_number: txt(o.po_number, 60), po_date: txt(o.po_date, 20), filename: txt(o.filename, 200),
+    total_qty: rows.reduce((t, r) => t + Number(r.order_qty || 0), 0),
+    total_value: rows.reduce((t, r) => t + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0),
+    ims: o.ims && typeof o.ims === "object" ? {
+      po_numbers: (o.ims.po_numbers || []).map(String).slice(0, 20),
+      so_numbers: (o.ims.so_numbers || []).map(String).slice(0, 20),
+      so_ids: (o.ims.so_ids || []).map(String).slice(0, 20),
+      pi_value: o.ims.pi_value == null ? null : Number(o.ims.pi_value),
+      uploaded_at: txt(o.ims.uploaded_at, 40)
+    } : null,
+    rows
+  };
+}
+
+function fromRecord(r) {
+  return {
+    id: r.id, placed_by: r.placed_by, placed_at: r.placed_at, updated_at: r.updated_at, timestamp: r.placed_at,
+    customer_code: r.customer_code || "", customer_name: r.customer_name || "", customer_city: r.customer_city || "",
+    po_number: r.po_number || "", po_date: r.po_date || "", filename: r.filename || "",
+    total_qty: Number(r.total_qty) || 0, total_value: Number(r.total_value) || 0,
+    ims: r.ims || undefined, rows: r.rows || []
+  };
 }
 
 export default async function handler(req, res) {
@@ -80,25 +55,34 @@ export default async function handler(req, res) {
   if (!email) return;
   try {
     if (req.method === "GET") {
-      const data = await callSheetScript({ action: "ordersList", columns: ORDER_COLUMNS });
-      return res.status(200).json({ ok: true, me: email, orders: rowsToOrders(data.values) });
+      const data = await db(`pi_orders?select=${COLS}&order=placed_at.desc&limit=5000`);
+      return res.status(200).json({ ok: true, me: email, orders: (data || []).map(fromRecord) });
     }
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
     const b = req.body || {};
+
     if (b.action === "delete") {
       if (!b.id) return res.status(400).json({ ok: false, error: "Order ID missing." });
-      const data = await callSheetScript({ action: "ordersDelete", id: String(b.id), email, columns: ORDER_COLUMNS });
-      return res.status(200).json({ ok: true, deleted: data.deleted || 0, notYours: !!data.notYours });
+      const gone = await db(`pi_orders?id=eq.${encodeURIComponent(b.id)}&placed_by=eq.${encodeURIComponent(email)}`, { method: "DELETE", prefer: "return=representation" });
+      if (gone && gone.length) return res.status(200).json({ ok: true, deleted: gone.length });
+      const still = await db(`pi_orders?select=id&id=eq.${encodeURIComponent(b.id)}`);
+      return res.status(200).json({ ok: true, deleted: 0, notYours: !!(still && still.length) });
     }
+
     if (b.action === "upsert") {
       const orders = (Array.isArray(b.orders) ? b.orders : []).filter((o) => o && o.id).slice(0, 200);
       if (!orders.length) return res.status(200).json({ ok: true, saved: [], skipped: [] });
-      const payload = orders.map((o) => ({ id: String(o.id), rows: orderToRows(o, email) }));
-      const data = await callSheetScript({ action: "ordersUpsert", email, columns: ORDER_COLUMNS, orders: payload });
-      return res.status(200).json({ ok: true, saved: data.saved || [], skipped: data.skipped || [] });
+      // Never overwrite an order someone else placed.
+      const existing = await db(`pi_orders?select=id,placed_by&id=in.${encodeURIComponent(inList(orders.map((o) => o.id)))}`);
+      const theirs = new Set((existing || []).filter((r) => r.placed_by !== email).map((r) => r.id));
+      const mine = orders.filter((o) => !theirs.has(String(o.id)));
+      if (mine.length) {
+        await db("pi_orders?on_conflict=id", { method: "POST", body: mine.map((o) => toRecord(o, email)), prefer: "resolution=merge-duplicates,return=minimal" });
+      }
+      return res.status(200).json({ ok: true, saved: mine.map((o) => String(o.id)), skipped: [...theirs] });
     }
     return res.status(400).json({ ok: false, error: "Unknown action." });
   } catch (err) {
-    return res.status(err.status || 502).json({ ok: false, error: err.message || "Could not reach the order sheet." });
+    return res.status(err.status || 502).json({ ok: false, error: err.message || "Could not reach the order database." });
   }
 }

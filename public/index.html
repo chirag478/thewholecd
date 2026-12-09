@@ -1788,7 +1788,7 @@
       URL.revokeObjectURL(url);
     }
 
-    // ---------- Shared history: the team sheet is the source of truth; this browser keeps a copy ----------
+    // ---------- Shared history: the team database (Supabase) is the source of truth; this browser keeps a copy ----------
     const orderSync = { running: false, again: false, lastOk: 0, error: "" };
     async function syncOrders() {
       const me = appSession()?.email;
@@ -1796,7 +1796,7 @@
       if (orderSync.running) { orderSync.again = true; return null; }
       orderSync.running = true;
       try {
-        // 1. Send orders made on this device that the sheet doesn't have yet. Orders saved before
+        // 1. Send orders made on this device that the team history doesn't have yet. Orders saved before
         //    sign-in existed have no owner: they were made on this device, so they're saved as yours.
         let hist = getOrderHistory();
         const pending = hist.filter((h) => !h.synced && (!h.placed_by || h.placed_by === me));
@@ -1804,7 +1804,7 @@
           const batch = pending.slice(i, i + 50).map((h) => ({ ...h, placed_by: me }));
           const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upsert", orders: batch }) });
           const d = await r.json().catch(() => ({}));
-          if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't save orders to the team sheet (HTTP ${r.status}).`);
+          if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't save orders to the team history (HTTP ${r.status}).`);
           const done = new Set([...(d.saved || []), ...(d.skipped || [])]);
           hist = getOrderHistory().map((h) => done.has(h.id) ? { ...h, placed_by: h.placed_by || me, synced: true } : h);
           setOrderHistory(hist);
@@ -1812,7 +1812,7 @@
         // 2. Read everyone's orders and keep anything still waiting to be sent.
         const r = await fetch("/api/orders");
         const d = await r.json().catch(() => ({}));
-        if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't read the team order sheet (HTTP ${r.status}).`);
+        if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't load the team order history (HTTP ${r.status}).`);
         const server = (d.orders || []).map((o) => ({ ...o, synced: true }));
         const ids = new Set(server.map((o) => o.id));
         const waiting = getOrderHistory().filter((h) => !h.synced && !ids.has(h.id));
@@ -1865,7 +1865,7 @@
       const status = orderSync.running ? "syncing…" : orderSync.error ? `⚠ ${orderSync.error}` :
         orderSync.lastOk ? `team history · synced ${new Date(orderSync.lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "team history";
       $("histSummary").innerHTML = `${list.length} of ${all.length} orders · Total Qty ${sumQty.toLocaleString("en-IN")} · ${escapeHtml(status)}` +
-        (waiting ? `<span class="sync-pill" title="Saved on this device; sent to the team sheet when online">${waiting} waiting to sync</span>` : "");
+        (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "");
       if (!list.length) {
         body.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : orderSync.running ? "Loading team orders…" : "No orders yet. Orders appear here when anyone downloads, copies or uploads a PI."}</td></tr>`;
         return;
@@ -1876,7 +1876,7 @@
         const value = h.total_value ?? (h.rows || []).reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0);
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not on the team sheet yet">not synced</span>`}</td>
+          <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
           <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
           <td data-label="PO"><strong>${escapeHtml(h.ims && h.ims.po_numbers && h.ims.po_numbers.length ? h.ims.po_numbers.join(", ") : h.po_number)}</strong>${h.ims ? `<span class="ims-badge" title="Uploaded to IMS">IMS &middot; ${escapeHtml((h.ims.so_numbers || []).join(", "))}</span>` : ""}</td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
@@ -1897,7 +1897,7 @@
           if (h.synced) {
             const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
             const d = await r.json().catch(() => ({}));
-            if (!r.ok || !d.ok) { showToast(d.error || "Couldn't delete it from the team sheet.", "error"); return; }
+            if (!r.ok || !d.ok) { showToast(d.error || "Couldn't delete it from the team history.", "error"); return; }
             if (d.notYours) { showToast("Only the person who placed an order can delete it.", "error"); return; }
           }
           setOrderHistory(getOrderHistory().filter((x) => x.id !== h.id));

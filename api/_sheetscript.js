@@ -28,11 +28,6 @@ export async function callSheetScript(payload) {
     }
     throw new SheetScriptError(`The sheet script did not answer correctly (HTTP ${resp.status}${host ? ` from ${host}` : ""}: "${title}"). ${hint}`);
   }
-  if (!data.ok) {
-    const old = /Tab not found: PI Orders|Unknown action|Header row with 'Customer Name' not found/i.test(data.error || "") && /^orders/.test(payload.action || "");
-    throw new SheetScriptError(old
-      ? "The sheet script is the old version. Paste the new apps-script/cd-clients.gs into Apps Script and deploy a new version (Deploy → Manage deployments → Edit → New version)."
-      : (data.error || "The sheet refused the change."), 400);
-  }
+  if (!data.ok) throw new SheetScriptError(data.error || "The sheet refused the change.", 400);
   return data;
 }

@@ -9,23 +9,14 @@
  *      Execute as: Me.  Who has access: Anyone.  Deploy, then authorize.
  * 4. Copy the Web app URL into Vercel as CD_SHEET_WEBHOOK_URL.
  *
- * Updating: paste this whole file over the old code, Save, then Deploy → Manage deployments →
- * Edit (pencil) → Version: New version → Deploy. The Web app URL stays the same.
- *
- * CD clients:  { secret, tab, action: "append" | "update", matchName?, cells: [[colIndex, value], ...] }
- *              colIndex is 0-based (0 = column A).
- * PI orders (tab "PI Orders", created automatically):
- *   { secret, action: "ordersList", columns }
- *   { secret, action: "ordersUpsert", email, columns, orders: [{ id, rows: [[...], ...] }] }
- *   { secret, action: "ordersDelete", email, columns, id }
+ * Request body (JSON): { secret, tab, action: "append" | "update", matchName?, cells: [[colIndex, value], ...] }
+ * colIndex is 0-based (0 = column A).
  */
-var ORDERS_TAB = "PI Orders";
 function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
     var secret = PropertiesService.getScriptProperties().getProperty("SECRET");
     if (!secret || req.secret !== secret) return reply({ ok: false, error: "Not authorized." });
-    if (String(req.action || "").indexOf("orders") === 0) return reply(handleOrders(req));
 
     var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(req.tab);
     if (!sheet) return reply({ ok: false, error: "Tab not found: " + req.tab });
@@ -68,70 +59,6 @@ function doPost(e) {
     }
   } catch (err) {
     return reply({ ok: false, error: String(err) });
-  }
-}
-
-// ---------- PI order history ----------
-function ordersSheet(columns) {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var sh = ss.getSheetByName(ORDERS_TAB);
-  if (!sh) {
-    sh = ss.insertSheet(ORDERS_TAB);
-    sh.getRange(1, 1, 1, columns.length).setValues([columns]).setFontWeight("bold").setBackground("#f3e6ea");
-    sh.setFrozenRows(1);
-    sh.getRange(1, 1, sh.getMaxRows(), columns.length).setNumberFormat("@"); // keep everything as typed
-  }
-  return sh;
-}
-
-function handleOrders(req) {
-  var columns = req.columns || [];
-  var lock = LockService.getScriptLock();
-  lock.waitLock(25000);
-  try {
-    var sh = ordersSheet(columns);
-    var values = sh.getDataRange().getValues();
-    var head = values[0].map(function (h) { return String(h).trim(); });
-    var idCol = head.indexOf("Order ID"), byCol = head.indexOf("Placed By");
-    if (req.action === "ordersList") {
-      return { ok: true, values: values.map(function (r) { return r.map(function (c) { return c instanceof Date ? c.toISOString() : c; }); }) };
-    }
-    var email = String(req.email || "").toLowerCase();
-    // rows (1-based) of each order id, and who placed it
-    var rowsOf = {}, ownerOf = {};
-    for (var i = 1; i < values.length; i++) {
-      var id = String(values[i][idCol]).trim();
-      if (!id) continue;
-      (rowsOf[id] = rowsOf[id] || []).push(i + 1);
-      if (!ownerOf[id]) ownerOf[id] = String(values[i][byCol]).trim().toLowerCase();
-    }
-    if (req.action === "ordersDelete") {
-      var del = rowsOf[String(req.id)] || [];
-      if (del.length && ownerOf[String(req.id)] !== email) return { ok: true, deleted: 0, notYours: true };
-      del.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
-      return { ok: true, deleted: del.length };
-    }
-    if (req.action === "ordersUpsert") {
-      var saved = [], skipped = [], toDelete = [], toAppend = [];
-      (req.orders || []).forEach(function (o) {
-        var id = String(o.id);
-        if (rowsOf[id] && ownerOf[id] && ownerOf[id] !== email) { skipped.push(id); return; } // someone else's order
-        (rowsOf[id] || []).forEach(function (r) { toDelete.push(r); });
-        (o.rows || []).forEach(function (row) { toAppend.push(row); });
-        saved.push(id);
-      });
-      toDelete.sort(function (a, b) { return b - a; }).forEach(function (r) { sh.deleteRow(r); });
-      if (toAppend.length) {
-        var start = sh.getLastRow() + 1;
-        var rng = sh.getRange(start, 1, toAppend.length, toAppend[0].length);
-        rng.setNumberFormat("@");
-        rng.setValues(toAppend);
-      }
-      return { ok: true, saved: saved, skipped: skipped };
-    }
-    return { ok: false, error: "Unknown action: " + req.action };
-  } finally {
-    lock.releaseLock();
   }
 }
 
