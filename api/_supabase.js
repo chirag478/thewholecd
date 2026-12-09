@@ -4,10 +4,24 @@ export class DbError extends Error {
   constructor(message, status = 502) { super(message); this.status = status; }
 }
 
+// Vercel's Storage tab may add the variables with a prefix (e.g. STORAGE_SUPABASE_URL), so look
+// for the plain names first, then any variable ending in the same name.
+function findEnv(names) {
+  for (const n of names) if (process.env[n]) return { name: n, value: process.env[n] };
+  for (const n of names) {
+    const k = Object.keys(process.env).find((key) => key.endsWith("_" + n) && process.env[key]);
+    if (k) return { name: k, value: process.env[k] };
+  }
+  return { name: "", value: "" };
+}
 function config() {
-  const url = (process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || "").replace(/\/+$/, "");
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || "";
-  return { url, key };
+  const u = findEnv(["SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_URL"]);
+  const k = findEnv(["SUPABASE_SERVICE_ROLE_KEY", "SUPABASE_SECRET_KEY"]);
+  return { url: u.value.replace(/\/+$/, ""), key: k.value, urlVar: u.name, keyVar: k.name };
+}
+export function dbVarNames() {
+  const { urlVar, keyVar } = config();
+  return { urlVar, keyVar };
 }
 
 export function dbConfigured() {

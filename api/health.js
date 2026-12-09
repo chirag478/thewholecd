@@ -1,0 +1,14 @@
+// Setup check, safe to call without signing in: reports only whether things are configured
+// (variable NAMES, never values) and whether the order table answers.
+import { dbConfigured, dbVarNames, db } from "./_supabase.js";
+import { authConfigured } from "./_auth.js";
+
+export default async function handler(req, res) {
+  const out = { ok: true, signIn: authConfigured(), supabase: { configured: dbConfigured(), ...dbVarNames(), table: "unknown" } };
+  if (out.supabase.configured) {
+    try { await db("pi_orders?select=id&limit=1"); out.supabase.table = "ok"; }
+    catch (e) { out.supabase.table = e.message; }
+  }
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(200).json(out);
+}
