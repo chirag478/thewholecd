@@ -1,5 +1,5 @@
 /**
- * Lets the TWT Truth Desk app add and edit rows in the CD clients sheet.
+ * Lets THE WHOLE CD app add and edit rows in the CD clients sheet.
  *
  * Setup (once):
  * 1. In the CD clients Google Sheet: Extensions → Apps Script. Replace the code with this file. Save.

@@ -1,6 +1,6 @@
 // Pass-through to the IMS "Instant PI PO" API (cs.twtsc.org).
 //
-// The IMS API does not allow calls from other websites (no CORS), so Truth Desk talks to it
+// The IMS API does not allow calls from other websites (no CORS), so THE WHOLE CD talks to it
 // through this function. Nothing is stored here: the IMS session token comes from the user's own
 // OTP sign-in, is kept in their browser, and is sent along on each call. Only the Instant PI PO
 // endpoints and the OTP login are reachable through this proxy.
