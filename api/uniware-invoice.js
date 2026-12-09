@@ -1,6 +1,7 @@
 // Fetches invoice PDFs from Uniware by sale order, shipping package or invoice code,
 // optionally limited to one warehouse (facility). See ./_uniware.js for setup.
 import { BASE, getToken, uniwarePost, errorText, listFacilities, trace } from "./_uniware.js";
+import { requireUser } from "./_auth.js";
 
 // "PO0000749" -> try "PO0000749/SALE/001", "PO0000749/sale/001", then "PO0000749".
 export function saleOrderCandidates(input) {
@@ -97,6 +98,7 @@ function orderSummary(order) {
 }
 
 export default async function handler(req, res) {
+  if (!requireUser(req, res)) return;
   if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
   const query = String(req.body?.query ?? req.body?.po ?? "").trim();
   const type = req.body?.type || "saleorder";

@@ -5,6 +5,8 @@
 // OTP sign-in, is kept in their browser, and is sent along on each call. Only the Instant PI PO
 // endpoints and the OTP login are reachable through this proxy.
 
+import { authConfigured, signSession } from "./_auth.js";
+
 const IMS_BASE = process.env.IMS_BASE_URL || "https://cs.twtsc.org";
 
 const OPS = {
@@ -77,6 +79,12 @@ export default async function handler(req, res) {
     try { parsed = JSON.parse(text); } catch { /* not json */ }
     if (parsed === null) {
       return res.status(502).json({ error: `IMS sent an unexpected reply (HTTP ${r.status}).` });
+    }
+    // A confirmed email code also signs the user in to THE WHOLE CD itself.
+    if (b.op === "verify" && r.ok && parsed.token) {
+      if (!authConfigured()) return res.status(503).json({ error: "Sign-in isn't set up on the server (CD_SHEET_SECRET is missing in Vercel)." });
+      const app = signSession(b.email);
+      return res.status(200).json({ token: parsed.token, appToken: app.token, email: app.email, exp: app.exp });
     }
     if (r.status === 401 && op.auth !== false) {
       return res.status(401).json({ ...parsed, error: "Your IMS session has expired. Please sign in again.", expired: true });

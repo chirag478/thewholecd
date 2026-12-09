@@ -1,0 +1,54 @@
+// Sign-in passes for THE WHOLE CD.
+// After the IMS confirms a user's email code (api/ims.js "verify"), the server issues a signed
+// pass for that email. Every data request must carry it (header x-app-token), and orders are
+// stamped with the email inside the pass, so nobody can save orders under someone else's name.
+import crypto from "node:crypto";
+
+function secret() {
+  return process.env.APP_AUTH_SECRET || process.env.CD_SHEET_SECRET || "";
+}
+
+const b64u = (buf) => Buffer.from(buf).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+const unb64u = (s) => Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64");
+
+// Passes last until the end of the day in India, like the IMS session they come from.
+function endOfDayIST(now = Date.now()) {
+  const IST = 5.5 * 3600 * 1000;
+  const d = new Date(now + IST);
+  d.setUTCHours(23, 59, 59, 999);
+  return d.getTime() - IST;
+}
+
+export function authConfigured() {
+  return secret().length >= 8;
+}
+
+export function signSession(email) {
+  const payload = { email: String(email).trim().toLowerCase(), exp: endOfDayIST() };
+  const body = b64u(JSON.stringify(payload));
+  const sig = b64u(crypto.createHmac("sha256", secret()).update(body).digest());
+  return { token: `${body}.${sig}`, ...payload };
+}
+
+export function verifySession(token) {
+  if (!authConfigured() || !token || !String(token).includes(".")) return null;
+  const [body, sig] = String(token).split(".");
+  const want = b64u(crypto.createHmac("sha256", secret()).update(body).digest());
+  const a = Buffer.from(sig || ""), b = Buffer.from(want);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const p = JSON.parse(unb64u(body).toString("utf8"));
+    if (!p.email || !(p.exp > Date.now())) return null;
+    return p;
+  } catch {
+    return null;
+  }
+}
+
+// Returns the signed-in email, or answers 401 and returns null.
+export function requireUser(req, res) {
+  const s = verifySession(req.headers["x-app-token"]);
+  if (s) return s.email;
+  res.status(401).json({ ok: false, auth: true, error: "Please sign in again." });
+  return null;
+}

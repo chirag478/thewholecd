@@ -1,3 +1,4 @@
+import { requireUser } from "./_auth.js";
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
@@ -192,6 +193,7 @@ const COURIERS = [
 ];
 
 export default async function handler(req, res) {
+  if (!requireUser(req, res)) return;
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }

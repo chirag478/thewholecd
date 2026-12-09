@@ -1,6 +1,8 @@
 import { extractSpreadsheetId, fetchTabCsv, fetchExtraCustomerCsvs, listTabs, MAIN_SHEET_ID } from "./_sheets.js";
+import { requireUser } from "./_auth.js";
 
 export default async function handler(req, res) {
+  if (!requireUser(req, res)) return;
   if (req.method !== "POST") {
     return res.status(405).json({ ok: false, error: "Method not allowed" });
   }

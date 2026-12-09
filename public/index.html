@@ -242,6 +242,22 @@
     .ims-steps span.done { color: #1f7a4d; border-color: #9fd8b8; background: #eefaf3; }
     .ims-who { font-size: 12.5px; color: var(--mut); margin: -6px 0 12px; }
     .otp-card { max-width: 380px; margin: 8px auto 6px; text-align: center; }
+    #authScreen {
+      position: fixed; inset: 0; z-index: 900; overflow-y: auto; display: flex; align-items: center; justify-content: center;
+      padding: calc(20px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      background: radial-gradient(120% 70% at 50% 0%, #8a2a41 0%, #5a1828 45%, #2e0d17 100%);
+    }
+    .auth-box { width: 100%; max-width: 420px; background: #fff; border-radius: 22px; padding: 22px 20px 18px; box-shadow: 0 24px 60px rgba(0,0,0,.35); animation: pop .35s cubic-bezier(.2,.9,.3,1.2) both; }
+    .auth-brand { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 14px; border-bottom: 1px solid var(--line-2); }
+    .auth-brand img { height: 42px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 10px; }
+    .auth-brand strong { display: block; font-size: 17px; letter-spacing: .01em; }
+    .auth-brand span { font-size: 12px; color: var(--mut); }
+    .auth-note { background: #fff7e6; color: #7a5200; border: 1px solid #f1d9a6; border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 8px; }
+    .auth-foot { text-align: center; color: var(--mut); font-size: 12px; margin: 14px 0 0; }
+    .user-chip { font-weight: 700; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+    .by-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+    .by-dot { width: 22px; height: 22px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 11px; font-weight: 800; color: #fff; flex: 0 0 22px; }
+    .sync-pill { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #fff7e6; color: #8a5a00; border: 1px solid #f1d9a6; margin-left: 6px; white-space: nowrap; }
     .otp-step { display: grid; justify-items: stretch; gap: 0; }
     .otp-ico { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 16px; background: #fdf2f4; color: var(--brand); display: grid; place-items: center; }
     .otp-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -407,7 +423,7 @@
       #viewTrackAwb .card > div[style*="grid-template-columns"],
       #viewInvoices .card > div[style*="grid-template-columns"] { grid-template-columns: 1fr 1fr !important; }
       #viewHistory .card > div[style*="grid-template-columns"] > .field:first-child,
-      #viewHistory #btnHistExport { grid-column: 1 / -1; }
+      #viewHistory #btnHistExport, #histPersonField { grid-column: 1 / -1; }
 
       .footer-bar { flex-direction: column; align-items: stretch; }
       .footer-bar .actions { display: grid; grid-template-columns: 1fr 1fr; }
@@ -636,6 +652,7 @@
       <div class="actions">
         <button class="btn btn-top-ghost" id="btnDataSetup" title="Load Sheet / Excel"><span class="lbl-full">Load Sheet / Excel</span><span class="lbl-short">&#8679; Load</span></button>
         <button class="btn btn-top-ghost" id="btnSyncAll" type="button" title="Re-read your Google Sheets (customers, SKUs, CD clients)"><span class="sync-ico" aria-hidden="true">&#8635;</span> <span id="btnSyncAllText">Sync Now</span></button>
+        <button class="btn btn-top-ghost user-chip" id="btnUser" type="button" style="display:none;">&#128100; <span id="btnUserText"></span></button>
         <button class="btn btn-top-ghost" id="btnInstallTop" type="button" title="Install THE WHOLE CD as an app" aria-label="Install app" style="display:none;">
           <svg class="inst-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="lbl-full">Install app</span>
         </button>
@@ -811,10 +828,14 @@
           <span>PI Order History</span>
           <span class="muted-tag" id="histSummary"></span>
         </div>
-        <div style="display:grid; grid-template-columns: 1fr 160px 160px auto; gap:10px; align-items:end;">
+        <div style="display:grid; grid-template-columns: 1fr 190px 150px 150px auto; gap:10px; align-items:end;">
           <div class="field">
             <label for="histSearch">Search PO, Customer, Code or SKU</label>
             <input id="histSearch" type="text" placeholder="e.g. 749, Zepto, C0100928, WCU1000..." autocomplete="off" />
+          </div>
+          <div class="field" id="histPersonField">
+            <label for="histPerson">Placed by</label>
+            <select id="histPerson"><option value="">Everyone</option></select>
           </div>
           <div class="field">
             <label for="histFrom">From</label>
@@ -829,7 +850,7 @@
         <div class="table-wrap" style="margin-top:14px;">
           <table class="table-compact">
             <thead>
-              <tr><th>Placed On</th><th>PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
+              <tr><th>Placed On</th><th>Placed By</th><th>PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
             </thead>
             <tbody id="histBody" class="cards-on-mobile"></tbody>
           </table>
@@ -972,6 +993,54 @@
   <datalist id="dlCdStage"></datalist>
   <datalist id="dlCdCategories"></datalist>
 
+  <!-- Sign-in (IMS email code) -->
+  <div id="authScreen" style="display:none;" aria-modal="true" role="dialog">
+    <div class="auth-box">
+      <div class="auth-brand"><img src="/twt-logo.png" alt="The Whole Truth" /><div><strong>THE WHOLE CD</strong><span>PI Orders &middot; CD Clients &middot; Tracking</span></div></div>
+      <div class="auth-note" id="authNote" style="display:none;"></div>
+        <div class="otp-card">
+          <!-- Step 1: email -->
+          <form id="imsEmailStep" class="otp-step" autocomplete="on" novalidate>
+            <div class="otp-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
+            </div>
+            <h3 class="otp-h">Sign in</h3>
+            <p class="otp-sub">Use your IMS email. We'll send you a 6-digit code; you stay signed in for the rest of the day.</p>
+            <div class="field otp-field">
+              <label for="imsEmail">Your IMS email</label>
+              <input id="imsEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@thewholetruthfoods.com" />
+            </div>
+            <div class="otp-err" id="imsEmailErr" role="alert"></div>
+            <button class="btn btn-primary otp-btn" id="btnImsOtp" type="submit">Email me a code</button>
+          </form>
+
+          <!-- Step 2: code -->
+          <form id="imsCodeStep" class="otp-step" style="display:none;" novalidate>
+            <div class="otp-ico" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+            </div>
+            <h3 class="otp-h">Enter the code</h3>
+            <p class="otp-sub">Sent to <strong id="imsSentTo"></strong> &middot; <a href="#" id="imsChangeEmail">Change</a></p>
+            <div class="otp-boxes" id="imsOtpBoxes" role="group" aria-label="6-digit code">
+              <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Digit 1" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 2" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 3" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 4" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 5" />
+              <input inputmode="numeric" maxlength="1" aria-label="Digit 6" />
+            </div>
+            <div class="otp-err" id="imsCodeErr" role="alert"></div>
+            <button class="btn btn-primary otp-btn" id="btnImsVerify" type="submit">Verify &amp; continue</button>
+            <div class="otp-resend">
+              <span class="muted">Didn't get it? Check spam, or</span>
+              <button type="button" class="otp-link" id="btnImsResend" disabled>Resend code</button>
+            </div>
+          </form>
+        </div>
+      <p class="auth-foot">Only people with IMS access can sign in. Every order you place is saved with your name.</p>
+    </div>
+  </div>
+
   <!-- Mobile: bottom tab bar -->
   <nav class="bottom-nav" id="bottomNav" aria-label="Sections">
     <button type="button" data-tab="tabOrders" class="on">
@@ -997,6 +1066,7 @@
       <button type="button" class="menu-item" id="menuSound"><span class="mi-ico" id="menuSoundIco">&#128266;</span><span id="menuSoundText">Sounds on</span></button>
       <button type="button" class="menu-item" id="menuInstall"><span class="mi-ico">&#11015;</span>Install app on this phone</button>
       <button type="button" class="menu-item" id="menuData"><span class="mi-ico">&#9881;</span>Load a different customer sheet</button>
+      <button type="button" class="menu-item" id="menuSignOut"><span class="mi-ico">&#9211;</span><span id="menuSignOutText">Sign out</span></button>
       <button type="button" class="btn sheet-cancel" onclick="closeModal('moreModal')">Close</button>
     </div>
   </div>
@@ -1029,43 +1099,9 @@
 
       <div class="ims-stage" id="imsStageLogin">
         <div class="otp-card">
-          <!-- Step 1: email -->
-          <form id="imsEmailStep" class="otp-step" autocomplete="on" novalidate>
-            <div class="otp-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
-            </div>
-            <h3 class="otp-h">Sign in to IMS</h3>
-            <p class="otp-sub">We'll email you a 6-digit code. You stay signed in for the rest of the day.</p>
-            <div class="field otp-field">
-              <label for="imsEmail">Your IMS email</label>
-              <input id="imsEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@thewholetruthfoods.com" />
-            </div>
-            <div class="otp-err" id="imsEmailErr" role="alert"></div>
-            <button class="btn btn-primary otp-btn" id="btnImsOtp" type="submit">Email me a code</button>
-          </form>
-
-          <!-- Step 2: code -->
-          <form id="imsCodeStep" class="otp-step" style="display:none;" novalidate>
-            <div class="otp-ico" aria-hidden="true">
-              <svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
-            </div>
-            <h3 class="otp-h">Enter the code</h3>
-            <p class="otp-sub">Sent to <strong id="imsSentTo"></strong> &middot; <a href="#" id="imsChangeEmail">Change</a></p>
-            <div class="otp-boxes" id="imsOtpBoxes" role="group" aria-label="6-digit code">
-              <input inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="Digit 1" />
-              <input inputmode="numeric" maxlength="1" aria-label="Digit 2" />
-              <input inputmode="numeric" maxlength="1" aria-label="Digit 3" />
-              <input inputmode="numeric" maxlength="1" aria-label="Digit 4" />
-              <input inputmode="numeric" maxlength="1" aria-label="Digit 5" />
-              <input inputmode="numeric" maxlength="1" aria-label="Digit 6" />
-            </div>
-            <div class="otp-err" id="imsCodeErr" role="alert"></div>
-            <button class="btn btn-primary otp-btn" id="btnImsVerify" type="submit">Verify &amp; continue</button>
-            <div class="otp-resend">
-              <span class="muted">Didn't get it? Check spam, or</span>
-              <button type="button" class="otp-link" id="btnImsResend" disabled>Resend code</button>
-            </div>
-          </form>
+          <p class="otp-sub" style="margin-top:6px;">Your sign-in has expired.</p>
+          <button type="button" class="btn btn-primary otp-btn" onclick="closeModal('imsModal'); showAuth();">Sign in again</button>
+        </div>
         </div>
       </div>
 
@@ -1136,6 +1172,32 @@
   <div class="toast" id="toast"></div>
 
   <script>
+    // ---------- Sign-in: every /api call carries the signed pass; a rejected pass shows the sign-in ----------
+    const IMS_KEY = "twt_ims_session_v1";
+    function appSession() {
+      try {
+        const t = JSON.parse(localStorage.getItem(IMS_KEY) || "null");
+        if (t && t.appToken && t.exp > Date.now()) return t;
+      } catch {}
+      return null;
+    }
+    const nativeFetch = window.fetch.bind(window);
+    window.fetch = async (input, init = {}) => {
+      const url = typeof input === "string" ? input : (input && input.url) || "";
+      const guarded = url.startsWith("/api/") && !url.startsWith("/api/ims");
+      if (guarded) {
+        const headers = new Headers(init.headers || {});
+        const s = appSession();
+        if (s) headers.set("x-app-token", s.appToken);
+        init = { ...init, headers };
+      }
+      const r = await nativeFetch(input, init);
+      if (guarded && r.status === 401) {
+        try { const j = await r.clone().json(); if (j && j.auth) authExpired(); } catch {}
+      }
+      return r;
+    };
+
     const STORAGE_KEYS = {
       data: "twt_pi_sheet_data_v1",
       orders: "twt_pi_order_history_v1",
@@ -1675,14 +1737,17 @@
           filename,
           total_qty: rows.reduce((s, r) => s + Number(r.order_qty || 0), 0),
           total_value: rows.reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0),
-          rows
+          rows,
+          placed_by: appSession()?.email || "",
+          synced: false
         };
         const hist = getOrderHistory();
         const sig = (r) => (r || []).map((x) => `${x.sku}|${x.order_qty}|${x.po_mrp}|${x.po_line_id}`).sort().join(";");
         const entrySig = sig(rows);
         // Same customer, same PO and exactly the same lines = the same order exported again.
-        const dup = hist.findIndex((h) => h.po_number === entry.po_number && h.customer_code === entry.customer_code && sig(h.rows) === entrySig);
+        const dup = hist.findIndex((h) => h.po_number === entry.po_number && h.customer_code === entry.customer_code && sig(h.rows) === entrySig && (!h.placed_by || h.placed_by === entry.placed_by));
         if (dup >= 0) {
+          if (hist[dup].ims) entry.ims = hist[dup].ims;
           entry.id = hist[dup].id || entry.id;
           entry.placed_at = hist[dup].placed_at || entry.placed_at;
           entry.timestamp = hist[dup].timestamp || entry.timestamp;
@@ -1692,6 +1757,7 @@
         hist.unshift(entry);
         setOrderHistory(hist);
         if ($("viewHistory").style.display !== "none") renderOrderHistory();
+        syncOrders();
       } catch {
         showToast("Could not save this order to history (browser storage full?).");
       }
@@ -1722,28 +1788,86 @@
       URL.revokeObjectURL(url);
     }
 
+    // ---------- Shared history: the team sheet is the source of truth; this browser keeps a copy ----------
+    const orderSync = { running: false, again: false, lastOk: 0, error: "" };
+    async function syncOrders() {
+      const me = appSession()?.email;
+      if (!me) return null;
+      if (orderSync.running) { orderSync.again = true; return null; }
+      orderSync.running = true;
+      try {
+        // 1. Send orders made on this device that the sheet doesn't have yet. Orders saved before
+        //    sign-in existed have no owner: they were made on this device, so they're saved as yours.
+        let hist = getOrderHistory();
+        const pending = hist.filter((h) => !h.synced && (!h.placed_by || h.placed_by === me));
+        for (let i = 0; i < pending.length; i += 50) {
+          const batch = pending.slice(i, i + 50).map((h) => ({ ...h, placed_by: me }));
+          const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "upsert", orders: batch }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't save orders to the team sheet (HTTP ${r.status}).`);
+          const done = new Set([...(d.saved || []), ...(d.skipped || [])]);
+          hist = getOrderHistory().map((h) => done.has(h.id) ? { ...h, placed_by: h.placed_by || me, synced: true } : h);
+          setOrderHistory(hist);
+        }
+        // 2. Read everyone's orders and keep anything still waiting to be sent.
+        const r = await fetch("/api/orders");
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't read the team order sheet (HTTP ${r.status}).`);
+        const server = (d.orders || []).map((o) => ({ ...o, synced: true }));
+        const ids = new Set(server.map((o) => o.id));
+        const waiting = getOrderHistory().filter((h) => !h.synced && !ids.has(h.id));
+        const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
+        setOrderHistory(merged);
+        orderSync.lastOk = Date.now(); orderSync.error = "";
+        return true;
+      } catch (e) {
+        orderSync.error = e.message;
+        return false;
+      } finally {
+        orderSync.running = false;
+        if ($("viewHistory").style.display !== "none") renderOrderHistory();
+        if (orderSync.again) { orderSync.again = false; setTimeout(syncOrders, 300); }
+      }
+    }
+    window.addEventListener("online", () => syncOrders());
+
     function filteredOrderHistory() {
       const q = $("histSearch").value.trim().toLowerCase();
       const from = $("histFrom").value ? new Date($("histFrom").value + "T00:00:00") : null;
       const to = $("histTo").value ? new Date($("histTo").value + "T23:59:59") : null;
+      const who = $("histPerson").value;
       return getOrderHistory().filter((h) => {
+        if (who && (h.placed_by || "") !== who) return false;
         const d = historyDate(h);
         if (from && (!d || d < from)) return false;
         if (to && (!d || d > to)) return false;
         if (!q) return true;
-        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
+        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, h.placed_by, personName(h.placed_by), ...((h.ims && h.ims.so_numbers) || []), ...((h.ims && h.ims.po_numbers) || []), ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
         return hay.includes(q);
       });
     }
 
+    function renderPersonFilter(all) {
+      const sel = $("histPerson"), cur = sel.value, me = appSession()?.email || "";
+      const people = [...new Set(all.map((h) => h.placed_by).filter(Boolean))].filter((e) => e !== me).sort();
+      sel.innerHTML = `<option value="">Everyone</option>` + (me ? `<option value="${escapeHtml(me)}">Me (${escapeHtml(personName(me))})</option>` : "") +
+        people.map((e) => `<option value="${escapeHtml(e)}">${escapeHtml(personName(e))}</option>`).join("");
+      if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
+    }
     function renderOrderHistory() {
       const all = getOrderHistory();
+      renderPersonFilter(all);
       const list = filteredOrderHistory();
       const body = $("histBody");
+      const me = appSession()?.email || "";
       const sumQty = list.reduce((s, h) => s + Number(h.total_qty || 0), 0);
-      $("histSummary").textContent = `${list.length} of ${all.length} orders · Total Qty ${sumQty.toLocaleString("en-IN")} · saved in this browser`;
+      const waiting = all.filter((h) => !h.synced).length;
+      const status = orderSync.running ? "syncing…" : orderSync.error ? `⚠ ${orderSync.error}` :
+        orderSync.lastOk ? `team history · synced ${new Date(orderSync.lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "team history";
+      $("histSummary").innerHTML = `${list.length} of ${all.length} orders · Total Qty ${sumQty.toLocaleString("en-IN")} · ${escapeHtml(status)}` +
+        (waiting ? `<span class="sync-pill" title="Saved on this device; sent to the team sheet when online">${waiting} waiting to sync</span>` : "");
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="8" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : "No orders yet. Orders appear here when you download, save or copy a PI CSV."}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : orderSync.running ? "Loading team orders…" : "No orders yet. Orders appear here when anyone downloads, copies or uploads a PI."}</td></tr>`;
         return;
       }
       body.innerHTML = "";
@@ -1752,7 +1876,8 @@
         const value = h.total_value ?? (h.rows || []).reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0);
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}</td>
+          <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not on the team sheet yet">not synced</span>`}</td>
+          <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
           <td data-label="PO"><strong>${escapeHtml(h.ims && h.ims.po_numbers && h.ims.po_numbers.length ? h.ims.po_numbers.join(", ") : h.po_number)}</strong>${h.ims ? `<span class="ims-badge" title="Uploaded to IMS">IMS &middot; ${escapeHtml((h.ims.so_numbers || []).join(", "))}</span>` : ""}</td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
@@ -1762,27 +1887,36 @@
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
             <button class="btn btn-sm btn-primary" data-act="load">Load</button>
             <button class="btn btn-sm" data-act="csv">CSV</button>
-            <button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete from history">&times;</button>
+            ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : ""}
           </td>`;
         tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
-        tr.querySelector('[data-act="del"]').onclick = () => {
-          if (!confirm(`Delete PO #${h.po_number} (${h.customer_name || h.customer_code}) from history?`)) return;
-          setOrderHistory(getOrderHistory().filter((x) => !(h.id ? x.id === h.id : (x.timestamp === h.timestamp && x.po_number === h.po_number && x.customer_code === h.customer_code))));
+        const delBtn = tr.querySelector('[data-act="del"]');
+        if (delBtn) delBtn.onclick = async () => {
+          if (!confirm(`Delete PO #${h.po_number} (${h.customer_name || h.customer_code}) from the team history? Everyone will stop seeing it.`)) return;
+          if (h.synced) {
+            const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok || !d.ok) { showToast(d.error || "Couldn't delete it from the team sheet.", "error"); return; }
+            if (d.notYours) { showToast("Only the person who placed an order can delete it.", "error"); return; }
+          }
+          setOrderHistory(getOrderHistory().filter((x) => x.id !== h.id));
           renderOrderHistory();
+          showToast("Order deleted.", "success");
         };
         body.appendChild(tr);
       });
     }
-    ["histSearch", "histFrom", "histTo"].forEach((id) => $(id).addEventListener("input", renderOrderHistory));
+    ["histSearch", "histFrom", "histTo", "histPerson"].forEach((id) => $(id).addEventListener("input", renderOrderHistory));
 
     $("btnHistExport").onclick = () => {
       const list = filteredOrderHistory();
       if (!list.length) { showToast("No orders to export."); return; }
       const esc = (v) => { const t = String(v ?? ""); return /[,"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-      const lines = ["Placed On,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty"];
+      const lines = ["Placed On,Placed By,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty,IMS PO,IMS Sales Orders"];
       list.forEach((h) => (h.rows || []).forEach((r) => lines.push([
-        (historyDate(h) || "").toLocaleString?.() || h.timestamp, h.po_number, r.po_date, h.customer_code, h.customer_name, r.po_line_id, r.sku, r.po_mrp, r.order_qty
+        (historyDate(h) || "").toLocaleString?.() || h.timestamp, h.placed_by || "", h.po_number, r.po_date, h.customer_code, h.customer_name, r.po_line_id, r.sku, r.po_mrp, r.order_qty,
+        ((h.ims && h.ims.po_numbers) || []).join(" "), ((h.ims && h.ims.so_numbers) || []).join(" ")
       ].map(esc).join(","))));
       downloadText(lines.join("\n") + "\n", `PI_ORDER_HISTORY_${toIsoDate(new Date())}.csv`);
     };
@@ -1882,7 +2016,6 @@
 
 
     // ---------- Upload to IMS (Instant PI PO on cs.twtsc.org, through /api/ims) ----------
-    const IMS_KEY = "twt_ims_session_v1";
     const ims = { rows: [], csvRows: [], meta: null, pending: null };
 
     function imsSession() {
@@ -1892,12 +2025,13 @@
       } catch {}
       return null;
     }
-    function imsSaveSession(token, email) {
-      const d = new Date(); d.setHours(23, 59, 59, 999); // IMS OTP sessions end at end of day
-      localStorage.setItem(IMS_KEY, JSON.stringify({ token, email: email.toLowerCase(), exp: d.getTime() }));
+    function imsSaveSession(token, email, appToken, exp) {
+      const d = new Date(); d.setHours(23, 59, 59, 999); // sessions end at end of day
+      const end = Math.min(d.getTime(), exp || d.getTime());
+      localStorage.setItem(IMS_KEY, JSON.stringify({ token, appToken, email: email.toLowerCase(), exp: end }));
       localStorage.setItem("twt_ims_email", email.toLowerCase());
     }
-    function imsSignOut() { localStorage.removeItem(IMS_KEY); imsShow("login"); }
+    function imsSignOut() { signOut(); }
 
     async function imsCall(op, payload = {}) {
       const s = imsSession();
@@ -1909,8 +2043,8 @@
       try { data = await r.json(); } catch {}
       if (!data) throw new Error(`IMS sent an unexpected reply (HTTP ${r.status}).`);
       if (r.status === 401 && op !== "otp" && op !== "verify") {
-        localStorage.removeItem(IMS_KEY);
-        imsShow("login");
+        closeModal("imsModal");
+        authExpired();
         throw new Error(data.error || "Your IMS session has expired. Please sign in again.");
       }
       return { status: r.status, data };
@@ -1961,7 +2095,7 @@
       ims.pending = { rows, filename: `PI_ORDER_${$("poNumber").value.trim() || "PO"}_${state.selectedCustomer.code}.csv`, customer: state.selectedCustomer };
       ims.csvRows = imsCsvRows(rows);
       openModal("imsModal");
-      if (imsSession()) imsEnter(); else imsShow("login");
+      if (imsSession()) imsEnter(); else { closeModal("imsModal"); authExpired(); }
     };
 
     // ---- IMS sign-in: email -> 6-digit code (auto-verifies, paste-friendly, resend timer) ----
@@ -2071,9 +2205,9 @@
         if (status >= 400 || !data.token) throw new Error(/invalid|incorrect|wrong|expired/i.test(data.error || "") ? `${data.error}. Try again or resend the code.` : (data.error || "That code didn't work. Try again."));
         $("imsOtpBoxes").classList.add("good");
         clearInterval(resendTimer);
-        imsSaveSession(data.token, email);
+        imsSaveSession(data.token, email, data.appToken, data.exp);
         fx.success();
-        await imsEnter();
+        onSignedIn();
       } catch (e) {
         $("imsOtpBoxes").classList.remove("bad"); void $("imsOtpBoxes").offsetWidth; $("imsOtpBoxes").classList.add("bad");
         $("imsCodeErr").textContent = e.message;
@@ -2243,7 +2377,9 @@
           pi_value: r.totals ? r.totals.pi_value : null,
           uploaded_at: new Date().toISOString()
         };
+        hist[0].synced = false;
         setOrderHistory(hist);
+        syncOrders();
         if ($("viewHistory").style.display !== "none") renderOrderHistory();
       }
       ims.pending = null;
@@ -2310,7 +2446,7 @@
       if (phone) window.scrollTo(0, 0);
       // Don't pop the keyboard open on phones just for switching tabs.
       if (tab === "awb") { loadAwbHistory(); if (!phone) $("awbInput").focus(); }
-      if (tab === "history") { renderOrderHistory(); if (!phone) $("histSearch").focus(); }
+      if (tab === "history") { renderOrderHistory(); syncOrders(); if (!phone) $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
       if (tab === "invoices") { loadFacilities(); if (!phone) $("invPoInput").focus(); }
     }
@@ -2827,7 +2963,8 @@
       try {
         const [mainOk, cdOk] = await Promise.all([
           excelLoaded ? refreshSkusOnly().then((p) => !!p) : syncGoogleSheetUrl(sheetUrl, true),
-          loadCdClients(true, true)
+          loadCdClients(true, true),
+          syncOrders()
         ]);
         state.lastSync = Date.now();
         if (silent) return;
@@ -2897,6 +3034,7 @@
     });
     function showInstallPrompt(force) {
       if (isStandalone()) return;
+      if (!force && $("authScreen").style.display === "flex") return;
       if (!force && (localStorage.getItem(INSTALL_SEEN) || !isMobileDevice())) return;
       const share = `<span class="k"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v8h14v-8"/></svg></span>`;
       let body = "", goLabel = "Got it";
@@ -2936,7 +3074,7 @@
     };
     // First visit on a phone: offer it once the splash has gone.
     setTimeout(() => {
-      const busy = ["dataModal", "imsModal", "cdModal", "bulkModal", "moreModal"].some((id) => $(id).style.display === "flex");
+      const busy = $("authScreen").style.display === "flex" || ["dataModal", "imsModal", "cdModal", "bulkModal", "moreModal", "installModal"].some((id) => $(id).style.display === "flex");
       if (!busy) showInstallPrompt(false);
     }, 4000);
     if ("serviceWorker" in navigator) {
@@ -2944,8 +3082,62 @@
     }
     state.lastSync = Date.now();
 
+    // ---------- Sign-in screen, start-up, sign-out ----------
+    function showAuth(note) {
+      $("authNote").style.display = note ? "" : "none";
+      $("authNote").textContent = note || "";
+      $("authScreen").style.display = "flex";
+      document.body.classList.add("signed-out");
+      if ($("imsEmail").value === "") $("imsEmail").value = localStorage.getItem("twt_ims_email") || "";
+      imsLoginStep("email");
+    }
+    function authExpired() {
+      if ($("authScreen").style.display === "flex") return;
+      localStorage.removeItem(IMS_KEY);
+      showAuth("Your sign-in has expired. Please sign in again.");
+    }
+    function onSignedIn() {
+      $("authScreen").style.display = "none";
+      document.body.classList.remove("signed-out");
+      renderUser();
+      if (!state.started) startApp();
+      else { syncAll(true); syncOrders(); }
+      const s = appSession();
+      showToast(`Signed in as ${s ? s.email : ""}`, "success");
+      setTimeout(() => showInstallPrompt(false), 1500);
+    }
+    function signOut() {
+      if (!confirm("Sign out of THE WHOLE CD on this device?")) return;
+      localStorage.removeItem(IMS_KEY);
+      closeModal("moreModal"); closeModal("imsModal");
+      showAuth();
+      renderUser();
+    }
+    function personName(email) {
+      const local = String(email || "").split("@")[0].replace(/[._-]+/g, " ").trim();
+      return local ? local.replace(/\b\w/g, (c) => c.toUpperCase()) : "Unknown";
+    }
+    function personColor(email) {
+      let h = 0; for (const c of String(email || "")) h = (h * 31 + c.charCodeAt(0)) % 360;
+      return `hsl(${h}, 45%, 42%)`;
+    }
+    function renderUser() {
+      const s = appSession();
+      $("btnUser").style.display = s ? "" : "none";
+      if (s) { $("btnUserText").textContent = personName(s.email); $("btnUser").title = `Signed in as ${s.email} — click to sign out`; }
+      $("menuSignOutText").textContent = s ? `Sign out (${s.email})` : "Sign out";
+    }
+    $("btnUser").onclick = signOut;
+    $("menuSignOut").onclick = signOut;
+    function startApp() {
+      state.started = true;
+      loadSavedData();
+      syncOrders();
+    }
+
     initDates();
-    loadSavedData();
+    renderUser();
+    if (appSession()) startApp(); else showAuth();
   </script>
 </body>
 </html>

@@ -1,6 +1,8 @@
 // Curated Distribution (CD) client tracker, read live from Google Sheets.
 // Tabs: "Active" (current clients) and "Potential" (leads).
 import { fetchTabCsv } from "./_sheets.js";
+import { callSheetScript } from "./_sheetscript.js";
+import { requireUser } from "./_auth.js";
 
 export const CD_SHEET_ID = "1vOCpRWOcfxjZGk6b04aKCPGs2S6M8Jrzckjfm54_A1A";
 
@@ -106,14 +108,6 @@ function toCell(field, value) {
 }
 
 async function writeToSheet(req, res) {
-  const url = process.env.CD_SHEET_WEBHOOK_URL;
-  const secret = process.env.CD_SHEET_SECRET;
-  if (!url || !secret) {
-    return res.status(503).json({
-      ok: false,
-      error: "Saving to the sheet is not set up yet. Add CD_SHEET_WEBHOOK_URL and CD_SHEET_SECRET in Vercel → Settings → Environment Variables (see apps-script/cd-clients.gs), then redeploy.",
-    });
-  }
   const { tab, action, matchName, client } = req.body || {};
   const cols = COLUMNS[tab];
   if (!cols) return res.status(400).json({ ok: false, error: "Unknown tab." });
@@ -123,31 +117,16 @@ async function writeToSheet(req, res) {
   const cells = Object.entries(cols)
     .filter(([field]) => field in client)
     .map(([field, col]) => [col, toCell(field, client[field])]);
-
-  const resp = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ secret, tab, action, matchName: matchName || client.name, cells }),
-    redirect: "follow",
-  });
-  const text = await resp.text();
-  let data;
-  try { data = JSON.parse(text); } catch {
-    const title = (text.match(/<title>([^<]*)<\/title>/i) || [])[1] || text.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
-    const host = (() => { try { return new URL(resp.url).host; } catch { return ""; } })();
-    let hint = "Check the Apps Script deployment: type Web app, Execute as Me, Who has access Anyone, and use the Web app URL ending in /exec.";
-    if (/sign in|accounts\.google/i.test(text) || host === "accounts.google.com") {
-      hint = "Google asked for a sign-in, so the script is not open to 'Anyone'. Edit the deployment (Deploy → Manage deployments) and set Who has access to Anyone. If 'Anyone' is not offered, your Google Workspace admin blocks it.";
-    } else if (resp.status === 404 || /not found|unable to open the file/i.test(text)) {
-      hint = "Google could not find the script. Re-copy the Web app URL from Deploy → Manage deployments (it ends in /exec).";
-    }
-    return res.status(502).json({ ok: false, error: `The sheet script did not answer correctly (HTTP ${resp.status}${host ? ` from ${host}` : ""}: "${title}"). ${hint}` });
+  try {
+    const data = await callSheetScript({ tab, action, matchName: matchName || client.name, cells });
+    return res.status(200).json({ ok: true, row: data.row });
+  } catch (err) {
+    return res.status(err.status || 502).json({ ok: false, error: err.message });
   }
-  if (!data.ok) return res.status(400).json({ ok: false, error: data.error || "The sheet refused the change." });
-  return res.status(200).json({ ok: true, row: data.row });
 }
 
 export default async function handler(req, res) {
+  if (!requireUser(req, res)) return;
   if (req.method === "POST") {
     try { return await writeToSheet(req, res); }
     catch (err) { return res.status(502).json({ ok: false, error: err?.message || "Could not save to the sheet." }); }

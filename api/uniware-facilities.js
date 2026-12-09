@@ -1,6 +1,8 @@
 import { getToken, listFacilities, trace } from "./_uniware.js";
+import { requireUser } from "./_auth.js";
 
 export default async function handler(req, res) {
+  if (!requireUser(req, res)) return;
   trace.length = 0;
   try {
     const token = await getToken();
