@@ -235,6 +235,33 @@
       max-width: 620px; width: 100%; padding: 22px; box-shadow: 0 18px 44px rgba(24, 32, 44, 0.22);
     }
     .muted { color: var(--mut); font-size: 12.5px; }
+    .ims-modal { max-width: 980px; max-height: 92vh; overflow: auto; }
+    .ims-steps { display: flex; gap: 6px; margin: -4px 0 14px; flex-wrap: wrap; }
+    .ims-steps span { font-size: 12px; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: var(--card-2); color: var(--mut); border: 1px solid var(--line); }
+    .ims-steps span.on { background: var(--brand, #732034); color: #fff; border-color: transparent; }
+    .ims-steps span.done { color: #1f7a4d; border-color: #9fd8b8; background: #eefaf3; }
+    .ims-who { font-size: 12.5px; color: var(--mut); margin: -6px 0 12px; }
+    .ims-who a { color: inherit; font-weight: 700; cursor: pointer; text-decoration: underline; }
+    .ims-row { display: flex; gap: 8px; align-items: center; }
+    .ims-row input, .ims-row select { flex: 1; }
+    .ims-summary { font-weight: 700; margin-bottom: 8px; }
+    .ims-alert { padding: 10px 12px; border-radius: 10px; font-size: 13px; margin: 8px 0; white-space: pre-wrap; }
+    .ims-alert.err { background: #fdecee; color: #8a1c2b; border: 1px solid #f3c2c9; }
+    .ims-alert.warn { background: #fff7e6; color: #7a5200; border: 1px solid #f1d9a6; }
+    .ims-table { max-height: 46vh; overflow: auto; }
+    .ims-table td, .ims-table th { font-size: 12.5px; }
+    .ims-table tr.row-err td { background: #fdecee; }
+    .ims-table tr.row-warn td { background: #fff7e6; }
+    .ims-note-err { color: #b02a37; display: block; }
+    .ims-note-warn { color: #8a6100; display: block; }
+    .ims-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+    .ims-tot { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--card-2); }
+    .ims-tot.hero { background: var(--brand, #732034); color: #fff; border-color: transparent; }
+    .ims-tot .lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; opacity: .8; font-weight: 700; }
+    .ims-tot .val { font-size: 19px; font-weight: 800; margin-top: 2px; }
+    .ims-done-mark { width: 56px; height: 56px; border-radius: 50%; background: #1f9d60; color: #fff; font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 4px auto 10px; animation: pop .35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+    .ims-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #eefaf3; color: #1f7a4d; border: 1px solid #9fd8b8; margin-left: 6px; white-space: nowrap; }
+    @media (max-width: 720px) { .ims-row { flex-direction: column; align-items: stretch; } }
     .nav-tabs { display: flex; gap: 8px; margin-bottom: 4px; }
     .nav-tab {
       font: inherit; height: 36px; padding: 0 16px; border-radius: 10px; border: 1.5px solid var(--line);
@@ -562,7 +589,8 @@
           <div class="actions">
             <button class="btn" id="btnCopyCsv">Copy CSV</button>
             <button class="btn" id="btnSaveAsCsv">Save As...</button>
-            <button class="btn btn-success" id="btnDownloadCsv">Download CSV for IMS</button>
+            <button class="btn" id="btnDownloadCsv">Download CSV</button>
+            <button class="btn btn-success" id="btnImsUpload">Upload to IMS &#8593;</button>
           </div>
         </div>
       </section>
@@ -768,6 +796,79 @@
   <datalist id="dlCdCredit"></datalist>
   <datalist id="dlCdStage"></datalist>
   <datalist id="dlCdCategories"></datalist>
+
+  <!-- Upload to IMS (Instant PI PO) -->
+  <div class="modal-backdrop" id="imsModal">
+    <div class="modal ims-modal">
+      <div class="card-title">
+        <span>Upload to IMS &middot; Instant PI PO</span>
+        <button class="btn btn-danger-ghost" onclick="closeModal('imsModal')">Close</button>
+      </div>
+      <div class="ims-steps" id="imsSteps">
+        <span data-step="login">Sign in</span><span data-step="validate">Check</span><span data-step="preview">Preview PI</span><span data-step="result">Done</span>
+      </div>
+      <div class="ims-who" id="imsWho" style="display:none;"></div>
+
+      <div class="ims-stage" id="imsStageLogin">
+        <p class="muted" style="margin-top:0;">Sign in with your IMS email. A one-time code is emailed to you (same as the IMS portal). You stay signed in until the end of the day.</p>
+        <div class="ims-row">
+          <input id="imsEmail" type="email" placeholder="you@thewholetruthfoods.com" autocomplete="email" />
+          <button class="btn btn-primary" id="btnImsOtp" type="button">Send code</button>
+        </div>
+        <div class="ims-row" id="imsOtpRow" style="display:none; margin-top:10px;">
+          <input id="imsOtp" type="text" inputmode="numeric" placeholder="Enter the code from your email" autocomplete="one-time-code" />
+          <button class="btn btn-primary" id="btnImsVerify" type="button">Verify &amp; continue</button>
+        </div>
+      </div>
+
+      <div class="ims-stage" id="imsStageValidate" style="display:none;">
+        <div id="imsValSummary" class="ims-summary"></div>
+        <div id="imsValErrors" class="ims-alert err" style="display:none;"></div>
+        <div class="ims-row" style="margin:10px 0;">
+          <label class="muted" for="imsDepot" style="white-space:nowrap; font-weight:700;">Service Depot</label>
+          <select id="imsDepot"></select>
+        </div>
+        <div class="table-wrap ims-table"><table>
+          <thead><tr><th>SKU</th><th>Product</th><th>MRP</th><th>Qty</th><th>Unicom Code</th><th>Notes</th></tr></thead>
+          <tbody id="imsValBody"></tbody>
+        </table></div>
+        <div class="actions" style="justify-content:flex-end; margin-top:12px;">
+          <button class="btn" onclick="closeModal('imsModal')">Cancel</button>
+          <button class="btn btn-primary" id="btnImsPreview">Preview PI &rarr;</button>
+        </div>
+      </div>
+
+      <div class="ims-stage" id="imsStagePreview" style="display:none;">
+        <div id="imsPrevSummary" class="ims-summary"></div>
+        <div class="ims-totals" id="imsPrevTotals"></div>
+        <div id="imsPrevBanner" class="ims-alert warn" style="display:none;"></div>
+        <div class="table-wrap ims-table"><table>
+          <thead><tr><th>SKU / Batch</th><th>Qty</th><th>MRP</th><th>Discount</th><th>Base</th><th>Tax</th><th>Unit</th><th>Line Value</th></tr></thead>
+          <tbody id="imsPrevBody"></tbody>
+        </table></div>
+        <div class="actions" style="justify-content:space-between; margin-top:12px;">
+          <button class="btn" id="btnImsBack">&larr; Back</button>
+          <button class="btn btn-success" id="btnImsCreate">Create PI Order in IMS</button>
+        </div>
+      </div>
+
+      <div class="ims-stage" id="imsStageResult" style="display:none;">
+        <div class="ims-done-mark">&#10003;</div>
+        <div id="imsResSummary" class="ims-summary" style="text-align:center;"></div>
+        <div class="ims-totals" id="imsResTotals"></div>
+        <div id="imsResPoMap" class="muted" style="text-align:center; margin:6px 0;"></div>
+        <div class="table-wrap ims-table"><table>
+          <thead><tr><th>Sales Order</th><th>PO</th><th>Customer</th><th>Qty</th><th>PI Value</th><th></th></tr></thead>
+          <tbody id="imsResBody"></tbody>
+        </table></div>
+        <div id="imsResRejected" class="ims-alert err" style="display:none;"></div>
+        <div class="actions" style="justify-content:flex-end; margin-top:12px;">
+          <a class="btn" href="https://cs.twtsc.org/app/instantpipo.html" target="_blank" rel="noopener">Open IMS &#8599;</a>
+          <button class="btn btn-primary" onclick="closeModal('imsModal')">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="modal-backdrop" id="bulkModal">
     <div class="modal">
@@ -1344,7 +1445,7 @@
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}</td>
-          <td data-label="PO"><strong>${escapeHtml(h.po_number)}</strong></td>
+          <td data-label="PO"><strong>${escapeHtml(h.ims && h.ims.po_numbers && h.ims.po_numbers.length ? h.ims.po_numbers.join(", ") : h.po_number)}</strong>${h.ims ? `<span class="ims-badge" title="Uploaded to IMS">IMS &middot; ${escapeHtml((h.ims.so_numbers || []).join(", "))}</span>` : ""}</td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
           <td data-label="SKUs">${(h.rows || []).length}</td>
@@ -1471,6 +1572,305 @@
     };
 
 
+
+    // ---------- Upload to IMS (Instant PI PO on cs.twtsc.org, through /api/ims) ----------
+    const IMS_KEY = "twt_ims_session_v1";
+    const ims = { rows: [], csvRows: [], meta: null, pending: null };
+
+    function imsSession() {
+      try {
+        const t = JSON.parse(localStorage.getItem(IMS_KEY) || "null");
+        if (t && t.token && t.exp > Date.now()) return t;
+      } catch {}
+      return null;
+    }
+    function imsSaveSession(token, email) {
+      const d = new Date(); d.setHours(23, 59, 59, 999); // IMS OTP sessions end at end of day
+      localStorage.setItem(IMS_KEY, JSON.stringify({ token, email: email.toLowerCase(), exp: d.getTime() }));
+      localStorage.setItem("twt_ims_email", email.toLowerCase());
+    }
+    function imsSignOut() { localStorage.removeItem(IMS_KEY); imsShow("login"); }
+
+    async function imsCall(op, payload = {}) {
+      const s = imsSession();
+      const headers = { "Content-Type": "application/json" };
+      if (s) headers["x-ims-token"] = s.token;
+      const email = payload.email || s?.email || "";
+      const r = await fetch("/api/ims", { method: "POST", headers, body: JSON.stringify({ op, ...payload, email }) });
+      let data = null;
+      try { data = await r.json(); } catch {}
+      if (!data) throw new Error(`IMS sent an unexpected reply (HTTP ${r.status}).`);
+      if (r.status === 401 && op !== "otp" && op !== "verify") {
+        localStorage.removeItem(IMS_KEY);
+        imsShow("login");
+        throw new Error(data.error || "Your IMS session has expired. Please sign in again.");
+      }
+      return { status: r.status, data };
+    }
+
+    const IMS_STEPS = ["login", "validate", "preview", "result"];
+    function imsShow(step) {
+      IMS_STEPS.forEach((st) => {
+        $("imsStage" + st[0].toUpperCase() + st.slice(1)).style.display = st === step ? "" : "none";
+      });
+      const idx = IMS_STEPS.indexOf(step);
+      document.querySelectorAll("#imsSteps span").forEach((el) => {
+        const i = IMS_STEPS.indexOf(el.dataset.step);
+        el.className = i === idx ? "on" : (i < idx ? "done" : "");
+      });
+      const s = imsSession();
+      $("imsWho").style.display = s ? "" : "none";
+      if (s) {
+        $("imsWho").innerHTML = `Signed in to IMS as <strong>${escapeHtml(s.email)}</strong> &middot; <a id="imsSignOut">Sign out</a>`;
+        $("imsSignOut").onclick = imsSignOut;
+      }
+      if (step === "login") {
+        $("imsEmail").value = $("imsEmail").value || localStorage.getItem("twt_ims_email") || "";
+        $("imsOtpRow").style.display = "none";
+        $("imsOtp").value = "";
+      }
+    }
+
+    function imsBusy(btn, on, label) {
+      if (!btn) return;
+      if (on) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || "Working…"; }
+      else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+    }
+
+    const rupee = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—"
+      : "₹" + Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    // IMS template column order (positional): PO Number, PO Date, PO Expiry Date, Customer Code,
+    // PO Line Id, SKU, PO MRP, Order Qty, SO Line Id
+    function imsCsvRows(rows) {
+      return rows.map((r) => [r.po_number, r.po_date, r.po_expiry_date, r.customer_code, r.po_line_id,
+        r.sku, String(r.po_mrp ?? ""), String(r.order_qty ?? ""), ""].map((v) => String(v ?? "")));
+    }
+
+    $("btnImsUpload").onclick = () => {
+      if (!state.selectedCustomer) { showToast("Please select a Customer first."); return; }
+      if (!state.items.length) { showToast("Please add at least one SKU."); return; }
+      const rows = buildExportRows();
+      ims.pending = { rows, filename: `PI_ORDER_${$("poNumber").value.trim() || "PO"}_${state.selectedCustomer.code}.csv`, customer: state.selectedCustomer };
+      ims.csvRows = imsCsvRows(rows);
+      openModal("imsModal");
+      if (imsSession()) imsEnter(); else imsShow("login");
+    };
+
+    $("btnImsOtp").onclick = async () => {
+      const email = $("imsEmail").value.trim();
+      if (!/^\S+@\S+\.\S+$/.test(email)) { showToast("Enter your IMS email address.", "error"); return; }
+      imsBusy($("btnImsOtp"), true, "Sending…");
+      try {
+        const { status, data } = await imsCall("otp", { email });
+        if (status >= 400) throw new Error(data.error || `Could not send the code (HTTP ${status}).`);
+        $("imsOtpRow").style.display = "";
+        $("imsOtp").focus();
+        showToast(data.message || "Code sent — check your email.", "success");
+      } catch (e) { showToast(e.message, "error"); }
+      finally { imsBusy($("btnImsOtp"), false); }
+    };
+
+    async function imsVerify() {
+      const email = $("imsEmail").value.trim();
+      const otp = $("imsOtp").value.trim();
+      if (!otp) { showToast("Enter the code from your email.", "error"); return; }
+      imsBusy($("btnImsVerify"), true, "Verifying…");
+      try {
+        const { status, data } = await imsCall("verify", { email, otp });
+        if (status >= 400 || !data.token) throw new Error(data.error || "That code didn't work. Try again.");
+        imsSaveSession(data.token, email);
+        await imsEnter();
+      } catch (e) { showToast(e.message, "error"); }
+      finally { imsBusy($("btnImsVerify"), false); }
+    }
+    $("btnImsVerify").onclick = imsVerify;
+    $("imsOtp").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); imsVerify(); } });
+    $("imsEmail").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("btnImsOtp").click(); } });
+
+    // Signed in: check role + warehouses, then validate the order straight away.
+    async function imsEnter() {
+      imsShow("validate");
+      $("imsValSummary").textContent = "Checking your order with IMS…";
+      $("imsValErrors").style.display = "none";
+      $("imsValBody").innerHTML = "";
+      $("btnImsPreview").disabled = true;
+      try {
+        if (!ims.meta) {
+          const m = await imsCall("meta");
+          if (m.status >= 400) throw new Error(m.data.error || "Your IMS account doesn't have access to Instant PI PO.");
+          ims.meta = m.data;
+        }
+        const v = await imsCall("validate", { csvRows: ims.csvRows });
+        if (v.status >= 400) throw new Error(v.data.error || `IMS could not check this order (HTTP ${v.status}).`);
+        ims.rows = v.data.rows || [];
+        imsRenderValidation(v.data);
+      } catch (e) {
+        if (!imsSession()) return; // sent back to sign-in
+        $("imsValSummary").textContent = "IMS couldn't check this order.";
+        $("imsValErrors").style.display = "";
+        $("imsValErrors").textContent = e.message;
+        fx.error && fx.error();
+      }
+    }
+
+    function imsRenderValidation(out) {
+      const rows = ims.rows;
+      const bad = rows.filter((r) => r.errors && r.errors.length).length;
+      const warn = rows.filter((r) => r.warnings && r.warnings.length).length;
+      $("imsValSummary").innerHTML = `${rows.length} line(s) &middot; ` + (bad
+        ? `<span style="color:#b02a37">${bad} line(s) with errors — this PO will be skipped by IMS until they're fixed</span>`
+        : `<span style="color:#1f7a4d">all lines valid</span>`) + (warn ? ` &middot; <span style="color:#8a6100">${warn} warning(s)</span>` : "");
+      if (out.errors && out.errors.length) { $("imsValErrors").style.display = ""; $("imsValErrors").textContent = out.errors.join("\n"); }
+      const whs = (ims.meta && ims.meta.warehouses) || [];
+      const current = (rows.find((r) => r.service_wh) || {}).service_wh || (rows.find((r) => r.default_wh) || {}).default_wh || "";
+      $("imsDepot").innerHTML = `<option value="">— pick a depot —</option>` +
+        whs.map((w) => `<option value="${escapeHtml(w)}"${w === current ? " selected" : ""}>${escapeHtml(w)}</option>`).join("");
+      if (current && !whs.includes(current)) $("imsDepot").insertAdjacentHTML("beforeend", `<option value="${escapeHtml(current)}" selected>${escapeHtml(current)}</option>`);
+      $("imsValBody").innerHTML = rows.map((r) => {
+        const cls = r.errors && r.errors.length ? "row-err" : (r.warnings && r.warnings.length ? "row-warn" : "");
+        const notes = (r.errors || []).map((x) => `<span class="ims-note-err">✕ ${escapeHtml(x)}</span>`).join("") +
+          (r.warnings || []).map((x) => `<span class="ims-note-warn">⚠ ${escapeHtml(x)}</span>`).join("");
+        return `<tr class="${cls}"><td><strong>${escapeHtml(r.sku)}</strong></td><td>${escapeHtml(r.sku_name || "")}</td>
+          <td>${r.po_mrp == null ? "" : escapeHtml(r.po_mrp)}</td><td>${escapeHtml(r.order_qty)}</td>
+          <td>${r.unicom_code ? escapeHtml(r.unicom_code) : '<span style="color:#b02a37">—</span>'}</td><td>${notes}</td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="muted" style="text-align:center;">IMS returned no lines.</td></tr>`;
+      $("btnImsPreview").disabled = !rows.length || bad === rows.length;
+      if (bad) fx.error && fx.error(); else fx.success && fx.success();
+    }
+
+    $("btnImsPreview").onclick = async () => {
+      const depot = $("imsDepot").value;
+      if (!depot) { showToast("Pick a Service Depot first.", "error"); return; }
+      ims.rows.forEach((r) => { r.service_wh = depot; });
+      imsBusy($("btnImsPreview"), true, "Pricing…");
+      try {
+        const { status, data } = await imsCall("preview", { rows: ims.rows });
+        if (data.error) throw new Error(data.error);
+        if (status >= 400) throw new Error(`IMS could not preview this PI (HTTP ${status}).`);
+        $("imsPrevSummary").textContent = data.message || "";
+        $("imsPrevTotals").innerHTML = imsTotalsHtml(data.totals, data.gstPct);
+        imsBanner($("imsPrevBanner"), data.totals);
+        $("imsPrevBody").innerHTML = imsAllocRows(data.allocations || []);
+        imsShow("preview");
+      } catch (e) { showToast(e.message, "error"); }
+      finally { imsBusy($("btnImsPreview"), false); }
+    };
+    $("btnImsBack").onclick = () => imsShow("validate");
+
+    function imsTotalsHtml(t, gst) {
+      if (!t) return "";
+      return `<div class="ims-tot hero"><div class="lbl">PI Value</div><div class="val">${rupee(t.pi_value)}</div></div>
+        <div class="ims-tot"><div class="lbl">Taxable Value</div><div class="val">${rupee(t.base_value)}</div></div>
+        <div class="ims-tot"><div class="lbl">Tax${gst != null ? ` @ ${escapeHtml(gst)}%` : ""}</div><div class="val">${rupee(t.tax_value)}</div></div>
+        <div class="ims-tot"><div class="lbl">Allocated Qty</div><div class="val">${escapeHtml(t.qty ?? "—")} <span class="muted">${escapeHtml(t.lines ?? "")} line(s)</span></div></div>`;
+    }
+    function imsBanner(el, t) {
+      const parts = [];
+      if (t && t.unpriced_lines) parts.push(`✕ ${t.unpriced_lines} line(s) could not be priced and are left out of the PI Value (no margin rule or Unicom code for that SKU/MRP).`);
+      if (t && t.warned_lines) parts.push(`⚠ ${t.warned_lines} line(s) fell back to the CATALOG rate — check them before invoicing.`);
+      el.style.display = parts.length ? "" : "none";
+      el.textContent = parts.join("\n");
+    }
+    function imsAllocRows(rows) {
+      if (!rows.length) return `<tr><td colspan="8" class="muted" style="text-align:center;">No stock could be hard-allocated — the order would still be created, just unallocated.</td></tr>`;
+      return rows.map((a) => {
+        const unpriced = a.discount_pct == null;
+        const tax = unpriced ? "—" : (Number(a.igst) > 0 ? `IGST ${rupee(a.igst)}` : `CGST ${rupee(a.cgst)}<br>SGST ${rupee(a.sgst)}`);
+        return `<tr class="${unpriced ? "row-err" : (a.pricing_warning ? "row-warn" : "")}">
+          <td><strong>${escapeHtml(a.sku)}</strong><br><span class="muted">${escapeHtml(a.batch || "")}</span></td>
+          <td>${escapeHtml(a.qty)}</td><td>${rupee(a.mrp)}</td>
+          <td>${unpriced ? `<span class="ims-note-err" title="${escapeHtml(a.pricing_note || "")}">not priced</span>` : `${escapeHtml(a.discount_pct)}% <span class="muted">${escapeHtml(a.discount_basis || "")}</span>`}</td>
+          <td>${rupee(a.base_price)}</td><td>${tax}</td><td>${rupee(a.unit_price)}</td><td><strong>${rupee(a.line_value)}</strong></td></tr>`;
+      }).join("");
+    }
+
+    async function imsCreate(confirmDuplicate) {
+      imsBusy($("btnImsCreate"), true, "Creating…");
+      try {
+        const { data } = await imsCall("create", { rows: ims.rows, confirmDuplicate: confirmDuplicate === true });
+        if (data.duplicate) {
+          const e = data.earlier || {};
+          const msg = `${data.error || "This exact order was uploaded before."}` +
+            (e.so_numbers && e.so_numbers.length ? `\n\nOrders created then: ${e.so_numbers.join(", ")}` : "") +
+            `\n\nCreating it again will duplicate the order AND allocate the stock a second time.\nCreate anyway?`;
+          imsBusy($("btnImsCreate"), false);
+          if (confirm(msg)) return imsCreate(true);
+          return;
+        }
+        if (data.error && !data.rejected) throw new Error(data.error);
+        imsRenderResult(data);
+      } catch (e) { showToast(e.message, "error"); }
+      finally { imsBusy($("btnImsCreate"), false); }
+    }
+    $("btnImsCreate").onclick = () => imsCreate(false);
+
+    function imsRenderResult(r) {
+      const placed = r.placed || [];
+      const byNum = {};
+      (r.bySo || []).forEach((b) => { byNum[b.so_number] = b; });
+      $("imsResSummary").textContent = r.message || (placed.length ? "PI order created in IMS." : "No Sales Orders were created.");
+      $("imsResTotals").innerHTML = imsTotalsHtml(r.totals, r.gstPct);
+      const pm = r.poMap ? Object.entries(r.poMap) : [];
+      $("imsResPoMap").innerHTML = pm.map(([k, v]) => `Your PO ${escapeHtml(k)} → IMS PO <strong>${escapeHtml(v)}</strong>`).join("<br>");
+      $("imsResBody").innerHTML = placed.map((p, i) => {
+        const b = byNum[p.so_number] || {};
+        return `<tr><td><strong>${escapeHtml(p.so_number)}</strong></td><td>${escapeHtml(p.po_number)}</td><td>${escapeHtml(p.customer_code)}</td>
+          <td>${escapeHtml(b.qty ?? "")}</td><td><strong>${rupee(b.pi_value)}</strong></td>
+          <td style="text-align:right;"><button class="btn btn-sm btn-primary" data-pdf="${i}">PI PDF</button></td></tr>`;
+      }).join("") || `<tr><td colspan="6" class="muted" style="text-align:center;">No Sales Orders were created.</td></tr>`;
+      $("imsResBody").querySelectorAll("[data-pdf]").forEach((btn) => {
+        const p = placed[Number(btn.dataset.pdf)];
+        btn.onclick = () => imsDownloadPdf(p, btn);
+      });
+      const rej = r.rejected || [];
+      $("imsResRejected").style.display = rej.length ? "" : "none";
+      $("imsResRejected").textContent = rej.length ? `${rej.length} line(s) were rejected:\n` + rej.map((x) => `${x.sku || ""}: ${[].concat(x.errors || []).join("; ")}`).join("\n") : "";
+      imsShow("result");
+      if (placed.length && ims.pending) {
+        imsRecordHistory(placed, r);
+        fx.success && fx.success();
+      }
+    }
+
+    function imsRecordHistory(placed, r) {
+      const { rows, filename } = ims.pending;
+      recordOrderHistory(rows, filename);
+      const hist = getOrderHistory();
+      if (hist[0]) {
+        hist[0].ims = {
+          so_numbers: placed.map((p) => p.so_number),
+          so_ids: placed.map((p) => p.so_id),
+          po_numbers: [...new Set(placed.map((p) => p.po_number))],
+          pi_value: r.totals ? r.totals.pi_value : null,
+          uploaded_at: new Date().toISOString()
+        };
+        setOrderHistory(hist);
+        if ($("viewHistory").style.display !== "none") renderOrderHistory();
+      }
+      ims.pending = null;
+    }
+
+    async function imsDownloadPdf(p, btn) {
+      const s = imsSession();
+      if (!s) { showToast("Please sign in to IMS again.", "error"); return; }
+      imsBusy(btn, true, "Preparing…");
+      try {
+        const r = await fetch(`/api/ims?op=pdf&soId=${encodeURIComponent(p.so_id)}&email=${encodeURIComponent(s.email)}`, { headers: { "x-ims-token": s.token } });
+        if (!r.ok || !(r.headers.get("content-type") || "").includes("application/pdf")) {
+          const j = await r.json().catch(() => ({}));
+          throw new Error(j.error || `PI download failed (HTTP ${r.status})`);
+        }
+        const cd = r.headers.get("content-disposition") || "";
+        const m = cd.match(/filename="?([^"]+)"?/);
+        const url = URL.createObjectURL(await r.blob());
+        const a = document.createElement("a");
+        a.href = url; a.download = m ? m[1] : `PI_${p.so_number}.pdf`;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+      } catch (e) { showToast(e.message, "error"); }
+      finally { imsBusy(btn, false); }
+    }
 
     $("btnBulkPaste").onclick = () => openModal("bulkModal");
     $("btnApplyBulk").onclick = () => {
