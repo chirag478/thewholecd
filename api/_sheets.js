@@ -1,0 +1,50 @@
+const UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
+
+// Second customer sheet (Unicom customer masters), always merged into the customer list.
+export const EXTRA_CUSTOMER_SHEET_ID = "1qHjtLHHe3thCuU27zp49eAD8YvZLzqJcdtGqHY7K61E";
+export const EXTRA_CUSTOMER_TABS = [
+  "Unicom_Master_CD",
+  "Unicom_Master_Retail",
+  "Unicom_Master_MarketPlace",
+  "Unicom_International",
+];
+
+export function extractSpreadsheetId(input) {
+  const m = String(input || "").match(/\/d\/([a-zA-Z0-9-_]+)/);
+  return m ? m[1] : String(input || "").trim();
+}
+
+export async function fetchTabCsv(spreadsheetId, sheetName) {
+  // headers=1 forces row 1 to be the header row; without it Google drops
+  // header names of numeric columns (e.g. "Shipping Address Pincode*").
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
+    spreadsheetId
+  )}/gviz/tq?tqx=out:csv&headers=1&sheet=${encodeURIComponent(sheetName)}`;
+  const resp = await fetch(url, {
+    headers: { "User-Agent": UA },
+    redirect: "follow",
+  });
+  if (!resp.ok) {
+    throw new Error(`HTTP ${resp.status} for tab "${sheetName}"`);
+  }
+  const text = await resp.text();
+  if (text.trim().startsWith("<!DOCTYPE") || text.includes("accounts.google.com")) {
+    throw new Error(
+      'Sheet is private. Set sharing to "Anyone with the link (Viewer)" or upload the Excel file instead.'
+    );
+  }
+  return text;
+}
+
+// Never throws: a failing extra tab is skipped so the main sync still works.
+export async function fetchExtraCustomerCsvs() {
+  const results = await Promise.all(
+    EXTRA_CUSTOMER_TABS.map((tab) =>
+      fetchTabCsv(EXTRA_CUSTOMER_SHEET_ID, tab)
+        .then((csv) => ({ tab, csv }))
+        .catch(() => null)
+    )
+  );
+  return results.filter(Boolean);
+}

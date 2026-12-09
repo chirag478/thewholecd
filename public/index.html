@@ -555,6 +555,29 @@
       return out;
     }
 
+    // Adds customers from the extra Unicom sheet. Main CX Sheet wins on duplicate codes.
+    function mergeExtraCustomers(customers, extraCsvs) {
+      const seen = new Set(customers.map((c) => c.code.toLowerCase()).filter(Boolean));
+      const merged = customers.slice();
+      for (const { csv } of extraCsvs || []) {
+        for (const c of parseCxRows(csvTextToRows(csv))) {
+          const key = c.code.toLowerCase();
+          if (key && seen.has(key)) continue;
+          if (key) seen.add(key);
+          merged.push(c);
+        }
+      }
+      return merged;
+    }
+
+    async function fetchExtraCustomerCsvs() {
+      try {
+        const res = await fetch("/api/extra-customers");
+        const data = await res.json();
+        return data.extraCustomerCsvs || [];
+      } catch { return []; }
+    }
+
     function csvTextToRows(text) {
       if (!text) return [];
       const wb = XLSX.read(text, { type: "string" });
@@ -610,7 +633,7 @@
           if (!silent) showToast(data.error || "Could not sync sheet.");
           return false;
         }
-        const customers = parseCxRows(csvTextToRows(data.cxCsv));
+        const customers = mergeExtraCustomers(parseCxRows(csvTextToRows(data.cxCsv)), data.extraCustomerCsvs);
         const products = parseMasterRows(csvTextToRows(data.masterCsv));
         const myCustomers = parseMyCustomersRows(csvTextToRows(data.myCustomersCsv));
         applyLoadedData(
@@ -678,9 +701,9 @@
         const match = wb.SheetNames.find((s) => s.toLowerCase() === name.toLowerCase());
         return match ? XLSX.utils.sheet_to_json(wb.Sheets[match], { header: 1, defval: "" }) : [];
       };
-      const customers = parseCxRows(getSheetRows("CX Sheet"));
       const products = parseMasterRows(getSheetRows("Master"));
       const myCustomers = parseMyCustomersRows(getSheetRows("My Customers"));
+      const customers = mergeExtraCustomers(parseCxRows(getSheetRows("CX Sheet")), await fetchExtraCustomerCsvs());
       if (!customers.length && !products.length) {
         showToast('Could not find "CX Sheet" or "Master" tabs in this Excel file.');
         return;
