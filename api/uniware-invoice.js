@@ -14,7 +14,9 @@ async function getToken() {
   const username = process.env.UNIWARE_USERNAME;
   const password = process.env.UNIWARE_PASSWORD;
   if (!username || !password) {
-    throw new Error("Uniware login is not set up. Add UNIWARE_USERNAME and UNIWARE_PASSWORD in Vercel → Settings → Environment Variables, then redeploy.");
+    const missing = [!username && "UNIWARE_USERNAME", !password && "UNIWARE_PASSWORD"].filter(Boolean).join(" and ");
+    const env = process.env.VERCEL_ENV ? ` (${process.env.VERCEL_ENV} deployment)` : "";
+    throw new Error(`Uniware login is not set up: ${missing} missing${env}. Add it in Vercel → Settings → Environment Variables for this environment, then redeploy.`);
   }
   const qs = new URLSearchParams({
     grant_type: "password",
