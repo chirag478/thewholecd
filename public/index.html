@@ -1020,7 +1020,8 @@
       if (!rows || !rows.length) return [];
       const headers = rows[0].map((h) => String(h || "").trim().toLowerCase());
       const skuIdx = Math.max(0, headers.indexOf("sku"));
-      const mrpIdx = Math.max(1, headers.indexOf("mrp"));
+      // Imported (IMPORTRANGE) tabs can come through with a blank MRP header: fall back to the column after SKU.
+      const mrpIdx = headers.indexOf("mrp") >= 0 ? headers.indexOf("mrp") : skuIdx + 1;
       const out = [];
       for (let i = 1; i < rows.length; i++) {
         const sku = String(rows[i][skuIdx] ?? "").trim();
