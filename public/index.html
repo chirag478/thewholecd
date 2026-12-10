@@ -306,6 +306,30 @@
     .del-ph { visibility: hidden; }
     .so-main .so-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #1f7a4d; background: #eefaf3; border: 1px solid #9fd8b8; border-radius: 6px; padding: 1px 5px; }
     .po-sub { font-size: 11.5px; color: var(--mut); }
+    .pay-tabs { display: flex; gap: 6px; margin-top: 14px; flex-wrap: wrap; }
+    .pay-tabs button { font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--mut); cursor: pointer; }
+    .pay-tabs button .n { font-size: 11.5px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--card-2, #f3f4f6); color: var(--ink); text-align: center; }
+    .pay-tabs button.on { background: #732034; border-color: #732034; color: #fff; }
+    .pay-tabs button.on .n { background: rgba(255,255,255,.2); color: #fff; }
+    .pay-tabs .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .pay-tabs .dot.pending { background: #e0a100; } .pay-tabs .dot.paid { background: #1f9d55; }
+    /* Narrower laptops: let history headers wrap and stack the row buttons so the Payment column fits */
+    @media (min-width: 761px) and (max-width: 1240px) {
+      #viewHistory .table-compact th { white-space: normal; line-height: 1.25; }
+      #viewHistory .table-compact td.cell-actions { white-space: normal; width: 1%; }
+      #viewHistory .table-compact td.cell-actions .btn { display: flex; width: 64px; justify-content: center; margin: 3px 0 3px auto; }
+      #viewHistory .table-compact td.cell-actions .btn-danger-ghost { width: 64px; height: 22px; }
+    }
+    .pay-setup { margin-top: 10px; font-size: 12.5px; color: #8a6100; background: #fff8e6; border: 1px solid #f0c36d; border-radius: 10px; padding: 8px 12px; }
+    .pay-pill, .pay-select { font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; white-space: nowrap; border: 1px solid; }
+    .pay-pill { display: inline-block; padding: 3px 10px; }
+    .pay-select { height: 30px; padding: 0 26px 0 10px; cursor: pointer; width: auto; min-width: 0; appearance: none; -webkit-appearance: none;
+      background-repeat: no-repeat; background-position: right 9px center; background-size: 10px; }
+    .pay-pill.pending, .pay-select.pending { background-color: #fff6e0; color: #8a5a00; border-color: #f0c36d; }
+    .pay-pill.paid, .pay-select.paid { background-color: #e9f8ef; color: #1f7a4d; border-color: #9fd8b8; }
+    .pay-select.pending { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a5a00' stroke-width='1.6'/%3E%3C/svg%3E"); }
+    .pay-select.paid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231f7a4d' stroke-width='1.6'/%3E%3C/svg%3E"); }
+    .pay-select:disabled { opacity: .6; cursor: progress; }
     .no-so { font-size: 12.5px; color: var(--mut); white-space: nowrap; }
     .add-so { font: inherit; font-size: 12px; font-weight: 700; color: #732034; background: none; border: 1px dashed #c9a3ad; border-radius: 7px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
     .add-so:hover { background: #fbf3f5; }
@@ -474,6 +498,11 @@
       }
       tbody.cards-on-mobile td.m-hide { display: none; }
       tbody.cards-on-mobile td.po-cell { grid-column: 1 / -1; }
+      tbody.cards-on-mobile td.pay-cell { grid-column: 1 / -1; }
+      tbody.cards-on-mobile td.pay-cell .pay-select { height: 38px; font-size: 13.5px; min-width: 190px; }
+      tbody.cards-on-mobile td.pay-cell .pay-pill { font-size: 12.5px; padding: 5px 12px; }
+      .pay-tabs { display: grid; grid-template-columns: auto 1fr 1.4fr; }
+      .pay-tabs button { justify-content: center; padding: 8px 8px; font-size: 12.5px; }
       tbody.cards-on-mobile td.po-cell .po-stack { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
       tbody.cards-on-mobile td.m-title { grid-column: 1 / -1; font-size: 15px; padding-right: 40px; order: -1; }
       tbody.cards-on-mobile td[data-label="Line Id"] { order: 5; }
@@ -919,10 +948,16 @@
           </div>
           <button class="btn" id="btnHistExport" style="height:40px;">Export All (CSV)</button>
         </div>
-        <div class="table-wrap" style="margin-top:14px;">
+        <div class="pay-tabs" id="payTabs" role="tablist" aria-label="Payment status">
+          <button type="button" role="tab" data-pay="" class="on">All <span class="n" id="payCountAll">0</span></button>
+          <button type="button" role="tab" data-pay="pending"><span class="dot pending"></span>Pending <span class="n" id="payCountPending">0</span></button>
+          <button type="button" role="tab" data-pay="paid"><span class="dot paid"></span>Paid &amp; Approved <span class="n" id="payCountPaid">0</span></button>
+        </div>
+        <div class="pay-setup" id="paySetup" style="display:none;">Payment status needs a one-time setup: run <code>supabase/pi_orders_payment.sql</code> in the Supabase SQL Editor.</div>
+        <div class="table-wrap" style="margin-top:12px;">
           <table class="table-compact">
             <thead>
-              <tr><th>Placed On</th><th>Placed By</th><th>SO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
+              <tr><th>Placed On</th><th>Placed By</th><th>SO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th>Payment</th><th></th></tr>
             </thead>
             <tbody id="histBody" class="cards-on-mobile"></tbody>
           </table>
@@ -1983,6 +2018,7 @@
         // A local copy that is still waiting to be sent (e.g. IMS numbers added mid-sync) wins over the server's.
         const waiting = getOrderHistory().filter((h) => !h.synced && (!h.placed_by || h.placed_by === me));
         const waitingIds = new Set(waiting.map((h) => h.id));
+        if (typeof d.paymentReady === "boolean") orderSync.paymentReady = d.paymentReady;
         const server = (d.orders || []).filter((o) => !waitingIds.has(o.id)).map((o) => ({ ...o, synced: true }));
         const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
         setOrderHistory(merged);
@@ -1999,6 +2035,54 @@
     }
     window.addEventListener("online", () => syncOrders());
 
+    // ---- Payment status (Pending / Paid & Approved). Only the person who created the PI can change it. ----
+    const PAY_LABEL = { pending: "Pending", paid: "Paid & Approved" };
+    let payFilter = "";
+    const payStatus = (h) => (h.payment_status === "paid" ? "paid" : "pending");
+    function payCellHtml(h, me) {
+      const st = payStatus(h);
+      const when = h.payment_updated_at ? new Date(h.payment_updated_at).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      const tip = h.payment_updated_by ? `${PAY_LABEL[st]} · set by ${personName(h.payment_updated_by)}${when ? " on " + when : ""}` : PAY_LABEL[st];
+      const mine = !h.placed_by || h.placed_by === me;
+      if (!mine) return `<span class="pay-pill ${st}" title="${escapeHtml(tip)} · only ${escapeHtml(personName(h.placed_by))} can change this">${PAY_LABEL[st]}</span>`;
+      return `<select class="pay-select ${st}" data-pay-select title="${escapeHtml(tip)}" aria-label="Payment status">
+          <option value="pending"${st === "pending" ? " selected" : ""}>Pending</option>
+          <option value="paid"${st === "paid" ? " selected" : ""}>Paid &amp; Approved</option>
+        </select>`;
+    }
+    function renderPayTabs() {
+      const all = getOrderHistory();
+      const paid = all.filter((h) => payStatus(h) === "paid").length;
+      $("payCountAll").textContent = all.length;
+      $("payCountPaid").textContent = paid;
+      $("payCountPending").textContent = all.length - paid;
+      document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { const on = b.dataset.pay === payFilter; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+      $("paySetup").style.display = orderSync.paymentReady === false ? "" : "none";
+    }
+    document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { b.onclick = () => { payFilter = b.dataset.pay; fx.tap && fx.tap(); renderOrderHistory(); }; });
+    async function setPaymentStatus(h, status, sel) {
+      const prev = payStatus(h);
+      if (status === prev) return;
+      if (!h.synced) { sel.value = prev; showToast("This order is still syncing to the team history. Try again in a moment.", "error"); syncOrders(); return; }
+      sel.disabled = true;
+      sel.className = `pay-select ${status}`;
+      try {
+        const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "status", id: h.id, status }) });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          if (d.setup) orderSync.paymentReady = false;
+          throw new Error(d.error || `Couldn't update the payment status (HTTP ${r.status}).`);
+        }
+        const o = d.order || {};
+        setOrderHistory(getOrderHistory().map((x) => x.id === h.id ? { ...x, payment_status: o.payment_status || status, payment_updated_at: o.payment_updated_at || new Date().toISOString(), payment_updated_by: o.payment_updated_by || appSession()?.email } : x));
+        showToast(status === "paid" ? `Marked as Paid & Approved${(h.ims && h.ims.so_numbers && h.ims.so_numbers[0]) ? " · " + h.ims.so_numbers[0] : ""}` : "Marked as Pending", "success");
+      } catch (e) {
+        showToast(e.message, "error");
+      } finally {
+        renderOrderHistory();
+      }
+    }
+
     function filteredOrderHistory() {
       const q = $("histSearch").value.trim().toLowerCase();
       const from = $("histFrom").value ? new Date($("histFrom").value + "T00:00:00") : null;
@@ -2006,6 +2090,7 @@
       const who = $("histPerson").value;
       return getOrderHistory().filter((h) => {
         if (who && (h.placed_by || "") !== who) return false;
+        if (payFilter && payStatus(h) !== payFilter) return false;
         const d = historyDate(h);
         if (from && (!d || d < from)) return false;
         if (to && (!d || d > to)) return false;
@@ -2025,6 +2110,7 @@
     function renderOrderHistory() {
       const all = getOrderHistory();
       renderPersonFilter(all);
+      renderPayTabs();
       const list = filteredOrderHistory();
       const body = $("histBody");
       const me = appSession()?.email || "";
@@ -2035,7 +2121,7 @@
       $("histSummary").innerHTML = `${list.length} of ${all.length} orders · Total Qty ${sumQty.toLocaleString("en-IN")} · ${escapeHtml(status)}` +
         (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "");
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="9" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : orderSync.running ? "Loading team orders…" : "No orders yet. Orders appear here when anyone downloads, copies or uploads a PI."}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : orderSync.running ? "Loading team orders…" : "No orders yet. Orders appear here when anyone downloads, copies or uploads a PI."}</td></tr>`;
         return;
       }
       body.innerHTML = "";
@@ -2058,11 +2144,14 @@
           <td data-label="SKUs">${(h.rows || []).length}</td>
           <td data-label="Total Qty">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
           <td data-label="Est. Value">&#8377;${Number(value || 0).toLocaleString("en-IN")}</td>
+          <td data-label="Payment" class="pay-cell">${payCellHtml(h, me)}</td>
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
             <button class="btn btn-sm btn-primary" data-act="load">Load</button>
             <button class="btn btn-sm" data-act="csv">CSV</button>
             ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : `<button class="btn btn-sm btn-danger-ghost del-ph" type="button" tabindex="-1" aria-hidden="true" disabled>&times;</button>`}
           </td>`;
+        const paySel = tr.querySelector("[data-pay-select]");
+        if (paySel) paySel.onchange = () => setPaymentStatus(h, paySel.value, paySel);
         const addSo = tr.querySelector("[data-add-so]");
         if (addSo) addSo.onclick = (e) => { e.stopPropagation(); openAddSo(addSo, h); };
         tr.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
@@ -2090,10 +2179,11 @@
       const list = filteredOrderHistory();
       if (!list.length) { showToast("No orders to export."); return; }
       const esc = (v) => { const t = String(v ?? ""); return /[,"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-      const lines = ["Placed On,Placed By,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty,IMS PO,IMS Sales Orders"];
+      const lines = ["Placed On,Placed By,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty,IMS PO,IMS Sales Orders,Payment Status,Payment Updated"];
       list.forEach((h) => (h.rows || []).forEach((r) => lines.push([
         (historyDate(h) || "").toLocaleString?.() || h.timestamp, h.placed_by || "", h.po_number, r.po_date, h.customer_code, h.customer_name, r.po_line_id, r.sku, r.po_mrp, r.order_qty,
-        ((h.ims && h.ims.po_numbers) || []).join(" "), ((h.ims && h.ims.so_numbers) || []).join(" ")
+        ((h.ims && h.ims.po_numbers) || []).join(" "), ((h.ims && h.ims.so_numbers) || []).join(" "),
+        PAY_LABEL[payStatus(h)], h.payment_updated_at ? new Date(h.payment_updated_at).toLocaleString() : ""
       ].map(esc).join(","))));
       downloadText(lines.join("\n") + "\n", `PI_ORDER_HISTORY_${toIsoDate(new Date())}.csv`);
     };

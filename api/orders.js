@@ -2,10 +2,16 @@
 // GET  -> every order from everyone, newest first.
 // POST {action:"upsert", orders:[...]} -> saves orders as the signed-in user.
 // POST {action:"delete", id} -> deletes an order, only if the signed-in user placed it.
+// POST {action:"status", id, status} -> sets the payment status ("pending" | "paid"), only if the signed-in user placed it.
 import { requireUser } from "./_auth.js";
 import { db } from "./_supabase.js";
 
 const COLS = "id,placed_by,placed_at,updated_at,customer_code,customer_name,customer_city,po_number,po_date,filename,total_qty,total_value,ims,rows";
+// Payment status columns come from supabase/pi_orders_payment.sql; until that's run the app works without them.
+const PAY_COLS = ",payment_status,payment_updated_at,payment_updated_by";
+const PAY_STATUSES = ["pending", "paid"];
+const isMissingPayCols = (e) => /payment_(status|updated)/i.test(String(e && e.message));
+const PAY_SETUP = "Payment status isn't set up yet. Run supabase/pi_orders_payment.sql once in the Supabase SQL Editor.";
 const inList = (ids) => `(${ids.map((id) => `"${String(id).replace(/["\\]/g, "")}"`).join(",")})`;
 const txt = (v, max = 500) => (v == null ? null : String(v).slice(0, max));
 
@@ -46,7 +52,9 @@ function fromRecord(r) {
     customer_code: r.customer_code || "", customer_name: r.customer_name || "", customer_city: r.customer_city || "",
     po_number: r.po_number || "", po_date: r.po_date || "", filename: r.filename || "",
     total_qty: Number(r.total_qty) || 0, total_value: Number(r.total_value) || 0,
-    ims: r.ims || undefined, rows: r.rows || []
+    ims: r.ims || undefined, rows: r.rows || [],
+    payment_status: PAY_STATUSES.includes(r.payment_status) ? r.payment_status : "pending",
+    payment_updated_at: r.payment_updated_at || null, payment_updated_by: r.payment_updated_by || null
   };
 }
 
@@ -55,8 +63,14 @@ export default async function handler(req, res) {
   if (!email) return;
   try {
     if (req.method === "GET") {
-      const data = await db(`pi_orders?select=${COLS}&order=placed_at.desc&limit=5000`);
-      return res.status(200).json({ ok: true, me: email, orders: (data || []).map(fromRecord) });
+      let data, paymentReady = true;
+      try { data = await db(`pi_orders?select=${COLS}${PAY_COLS}&order=placed_at.desc&limit=5000`); }
+      catch (e) {
+        if (!isMissingPayCols(e)) throw e;
+        paymentReady = false;
+        data = await db(`pi_orders?select=${COLS}&order=placed_at.desc&limit=5000`);
+      }
+      return res.status(200).json({ ok: true, me: email, paymentReady, orders: (data || []).map(fromRecord) });
     }
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
     const b = req.body || {};
@@ -67,6 +81,26 @@ export default async function handler(req, res) {
       if (gone && gone.length) return res.status(200).json({ ok: true, deleted: gone.length });
       const still = await db(`pi_orders?select=id&id=eq.${encodeURIComponent(b.id)}`);
       return res.status(200).json({ ok: true, deleted: 0, notYours: !!(still && still.length) });
+    }
+
+    if (b.action === "status") {
+      if (!b.id) return res.status(400).json({ ok: false, error: "Order ID missing." });
+      const status = String(b.status || "");
+      if (!PAY_STATUSES.includes(status)) return res.status(400).json({ ok: false, error: "Unknown payment status." });
+      let updated;
+      try {
+        updated = await db(`pi_orders?id=eq.${encodeURIComponent(b.id)}&placed_by=eq.${encodeURIComponent(email)}`, {
+          method: "PATCH", prefer: "return=representation",
+          body: { payment_status: status, payment_updated_at: new Date().toISOString(), payment_updated_by: email }
+        });
+      } catch (e) {
+        if (isMissingPayCols(e)) return res.status(503).json({ ok: false, setup: true, error: PAY_SETUP });
+        throw e;
+      }
+      if (updated && updated.length) return res.status(200).json({ ok: true, order: fromRecord(updated[0]) });
+      const still = await db(`pi_orders?select=id&id=eq.${encodeURIComponent(b.id)}`);
+      if (still && still.length) return res.status(403).json({ ok: false, notYours: true, error: "Only the person who created this PI can change its payment status." });
+      return res.status(404).json({ ok: false, error: "This order isn't in the team history yet. Wait for it to sync, then try again." });
     }
 
     if (b.action === "upsert") {
