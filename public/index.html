@@ -304,6 +304,9 @@
     .po-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
     .copy-num { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; line-height: 1.2; }
     .del-ph { visibility: hidden; }
+    .so-main .so-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #1f7a4d; background: #eefaf3; border: 1px solid #9fd8b8; border-radius: 6px; padding: 1px 5px; }
+    .po-sub { font-size: 11.5px; color: var(--mut); }
+    .copy-num strong { font-variant-numeric: tabular-nums; }
     .ims-badge.so-badge { border-radius: 9px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-left: 0; padding: 1px 4px 1px 8px; white-space: normal; max-width: 100%; }
     .so-badge .so-lbl { font-weight: 800; letter-spacing: .03em; }
     .so-badge .so-num { display: inline-flex; align-items: center; white-space: nowrap; }
@@ -905,7 +908,7 @@
         <div class="table-wrap" style="margin-top:14px;">
           <table class="table-compact">
             <thead>
-              <tr><th>Placed On</th><th>Placed By</th><th>PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
+              <tr><th>Placed On</th><th>Placed By</th><th>SO / PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
             </thead>
             <tbody id="histBody" class="cards-on-mobile"></tbody>
           </table>
@@ -2000,11 +2003,13 @@
         tr.innerHTML = `
           <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
           <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
-          <td data-label="PO" class="po-cell"><div class="po-stack">${h.ims && h.ims.po_numbers && h.ims.po_numbers.length
-            ? h.ims.po_numbers.map((n) => `<span class="copy-num"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "IMS PO number")}</span>`).join("")
-            : `<span class="copy-num"><strong>${escapeHtml(h.po_number)}</strong>${copyBtnHtml(h.po_number, "PO number")}</span>`}${h.ims && (h.ims.so_numbers || []).length
-            ? `<span class="ims-badge so-badge" title="Uploaded to IMS"><span class="so-lbl">IMS</span>${h.ims.so_numbers.map((n) => `<span class="so-num">${escapeHtml(n)}${copyBtnHtml(n, "sales order number", true)}</span>`).join("")}</span>`
-            : (h.ims ? `<span class="ims-badge so-badge"><span class="so-lbl">IMS</span></span>` : "")}</div></td>
+          <td data-label="SO / PO" class="po-cell"><div class="po-stack">${(() => {
+            const so = (h.ims && h.ims.so_numbers) || [], pos = (h.ims && h.ims.po_numbers) || [];
+            if (so.length) return so.map((n) => `<span class="copy-num so-main"><span class="so-tag">SO</span><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("")
+              + `<span class="po-sub">PO ${escapeHtml(pos.length ? pos.join(", ") : h.po_number)}</span>`;
+            return `<span class="copy-num"><strong>${escapeHtml(h.po_number)}</strong>${copyBtnHtml(h.po_number, "PO number")}</span>`
+              + (h.ims ? `<span class="po-sub">Uploaded to IMS</span>` : "");
+          })()}</div></td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
           <td data-label="SKUs">${(h.rows || []).length}</td>
