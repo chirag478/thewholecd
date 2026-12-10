@@ -301,7 +301,12 @@
     .ims-tot .lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; opacity: .8; font-weight: 700; }
     .ims-tot .val { font-size: 19px; font-weight: 800; margin-top: 2px; }
     .ims-done-mark { width: 56px; height: 56px; border-radius: 50%; background: #1f9d60; color: #fff; font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 4px auto 10px; animation: pop .35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
-    .copy-num { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .po-stack { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .copy-num { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; line-height: 1.2; }
+    .del-ph { visibility: hidden; }
+    .ims-badge.so-badge { border-radius: 9px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-left: 0; padding: 1px 4px 1px 8px; white-space: normal; max-width: 100%; }
+    .so-badge .so-lbl { font-weight: 800; letter-spacing: .03em; }
+    .so-badge .so-num { display: inline-flex; align-items: center; white-space: nowrap; }
     .copy-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--mut); cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
     .copy-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .copy-btn:hover { color: #732034; border-color: #c9a3ad; background: #fbf3f5; }
@@ -453,12 +458,15 @@
         text-transform: uppercase; color: var(--mut); margin-bottom: 2px;
       }
       tbody.cards-on-mobile td.m-hide { display: none; }
+      tbody.cards-on-mobile td.po-cell { grid-column: 1 / -1; }
+      tbody.cards-on-mobile td.po-cell .po-stack { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
       tbody.cards-on-mobile td.m-title { grid-column: 1 / -1; font-size: 15px; padding-right: 40px; order: -1; }
       tbody.cards-on-mobile td[data-label="Line Id"] { order: 5; }
       tbody.cards-on-mobile tr.row-new td { animation: none; }
       tbody.cards-on-mobile tr.row-new { animation: rowFlash 1.4s ease-out; }
       tbody.cards-on-mobile td.m-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: stretch; margin-top: 4px; }
       tbody.cards-on-mobile td.m-actions .btn { flex: 1; height: 38px; }
+      tbody.cards-on-mobile td.m-actions .del-ph { display: none; }
       tbody.cards-on-mobile td.m-corner { position: absolute; top: 6px; right: 6px; }
       tbody.cards-on-mobile td input { width: 100% !important; }
       tbody.cards-on-mobile tr:hover { background: var(--card); }
@@ -1992,11 +2000,11 @@
         tr.innerHTML = `
           <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
           <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
-          <td data-label="PO">${h.ims && h.ims.po_numbers && h.ims.po_numbers.length
-            ? h.ims.po_numbers.map((n) => `<span class="copy-num"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "IMS PO number")}</span>`).join(" ")
+          <td data-label="PO" class="po-cell"><div class="po-stack">${h.ims && h.ims.po_numbers && h.ims.po_numbers.length
+            ? h.ims.po_numbers.map((n) => `<span class="copy-num"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "IMS PO number")}</span>`).join("")
             : `<span class="copy-num"><strong>${escapeHtml(h.po_number)}</strong>${copyBtnHtml(h.po_number, "PO number")}</span>`}${h.ims && (h.ims.so_numbers || []).length
-            ? `<span class="ims-badge" title="Uploaded to IMS">IMS &middot; ${h.ims.so_numbers.map((n) => `${escapeHtml(n)}${copyBtnHtml(n, "sales order number", true)}`).join(", ")}</span>`
-            : (h.ims ? `<span class="ims-badge">IMS</span>` : "")}</td>
+            ? `<span class="ims-badge so-badge" title="Uploaded to IMS"><span class="so-lbl">IMS</span>${h.ims.so_numbers.map((n) => `<span class="so-num">${escapeHtml(n)}${copyBtnHtml(n, "sales order number", true)}</span>`).join("")}</span>`
+            : (h.ims ? `<span class="ims-badge so-badge"><span class="so-lbl">IMS</span></span>` : "")}</div></td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
           <td data-label="SKUs">${(h.rows || []).length}</td>
@@ -2005,7 +2013,7 @@
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
             <button class="btn btn-sm btn-primary" data-act="load">Load</button>
             <button class="btn btn-sm" data-act="csv">CSV</button>
-            ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : ""}
+            ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : `<button class="btn btn-sm btn-danger-ghost del-ph" type="button" tabindex="-1" aria-hidden="true" disabled>&times;</button>`}
           </td>`;
         tr.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
         tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
