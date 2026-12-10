@@ -306,6 +306,17 @@
     .del-ph { visibility: hidden; }
     .so-main .so-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #1f7a4d; background: #eefaf3; border: 1px solid #9fd8b8; border-radius: 6px; padding: 1px 5px; }
     .po-sub { font-size: 11.5px; color: var(--mut); }
+    .add-so { font: inherit; font-size: 12px; font-weight: 700; color: #732034; background: none; border: 1px dashed #c9a3ad; border-radius: 7px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
+    .add-so:hover { background: #fbf3f5; }
+    .add-so-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .add-so-form input { width: 130px; height: 32px; padding: 0 9px; font-size: 13px; text-transform: uppercase; }
+    .add-so-form input.bad { border-color: var(--bad); }
+    .add-so-form .btn { height: 32px; }
+    /* "New version" bar */
+    #updateBar { position: fixed; left: 20px; bottom: 20px; width: max-content; z-index: 60; display: none; align-items: center; gap: 12px;
+      background: #1c2430; color: #fff; padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.28); font-size: 13.5px; font-weight: 600; max-width: calc(100vw - 24px); }
+    #updateBar .btn { height: 34px; background: #ffd34d; border-color: #ffd34d; color: #4a1020; font-weight: 800; }
+    @media (max-width: 760px) { #updateBar { left: 10px; right: 10px; bottom: auto; width: auto; top: calc(8px + env(safe-area-inset-top)); justify-content: space-between; } }
     .copy-num strong { font-variant-numeric: tabular-nums; }
     .ims-badge.so-badge { border-radius: 9px; display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-left: 0; padding: 1px 4px 1px 8px; white-space: normal; max-width: 100%; }
     .so-badge .so-lbl { font-weight: 800; letter-spacing: .03em; }
@@ -470,6 +481,8 @@
       tbody.cards-on-mobile td.m-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: stretch; margin-top: 4px; }
       tbody.cards-on-mobile td.m-actions .btn { flex: 1; height: 38px; }
       tbody.cards-on-mobile td.m-actions .del-ph { display: none; }
+      tbody.cards-on-mobile .add-so-form input { flex: 1; min-width: 0; width: auto; height: 38px; }
+      tbody.cards-on-mobile .add-so-form .btn { height: 38px; }
       tbody.cards-on-mobile td.m-corner { position: absolute; top: 6px; right: 6px; }
       tbody.cards-on-mobile td input { width: 100% !important; }
       tbody.cards-on-mobile tr:hover { background: var(--card); }
@@ -1116,6 +1129,8 @@
   </nav>
 
   <!-- Mobile: More menu -->
+  <div id="updateBar" role="status"><span>A new version of THE WHOLE CD is ready.</span><button type="button" class="btn btn-sm" onclick="location.reload()">Refresh</button></div>
+
   <div class="modal-backdrop" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
     <div class="modal ask-box" id="askBox">
       <div class="ask-ico" id="askIco"></div>
@@ -1843,6 +1858,33 @@
       } catch { showToast("Couldn't copy on this browser.", "error"); }
     }
 
+    // Type in the SO number from the PI PDF for an order that doesn't have one (e.g. placed before IMS numbers were saved).
+    function openAddSo(btn, h) {
+      const box = document.createElement("form");
+      box.className = "add-so-form";
+      box.innerHTML = `<input type="text" inputmode="text" autocomplete="off" spellcheck="false" placeholder="SO0013809" aria-label="SO number" maxlength="30" />
+        <button type="submit" class="btn btn-sm btn-primary">Save</button><button type="button" class="btn btn-sm" data-cancel>Cancel</button>`;
+      btn.replaceWith(box);
+      const inp = box.querySelector("input");
+      inp.focus();
+      box.onclick = (e) => e.stopPropagation();
+      box.querySelector("[data-cancel]").onclick = () => renderOrderHistory();
+      box.onsubmit = (e) => {
+        e.preventDefault();
+        const so = inp.value.trim().toUpperCase().replace(/\s+/g, "");
+        if (!/^[A-Z]{1,6}[-/]?\d{3,}$/.test(so)) { inp.classList.add("bad"); showToast("That doesn't look like an SO number (e.g. SO0013809).", "error"); inp.focus(); return; }
+        const hist = getOrderHistory(), i = hist.findIndex((x) => x.id === h.id);
+        if (i < 0) return;
+        const prev = hist[i].ims || {};
+        hist[i] = { ...hist[i], ims: { ...prev, so_numbers: [so], po_numbers: prev.po_numbers || [], so_ids: prev.so_ids || [], uploaded_at: prev.uploaded_at || new Date().toISOString(), manual: true },
+          synced: false, rev: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` };
+        setOrderHistory(hist);
+        renderOrderHistory();
+        syncOrders();
+        showToast(`Saved ${so} on PO ${h.po_number}`, "success");
+      };
+    }
+
     function recordOrderHistory(rows, filename, extra) {
       try {
         const now = new Date();
@@ -2008,7 +2050,7 @@
             if (so.length) return so.map((n) => `<span class="copy-num so-main"><span class="so-tag">SO</span><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("")
               + `<span class="po-sub">PO ${escapeHtml(pos.length ? pos.join(", ") : h.po_number)}</span>`;
             return `<span class="copy-num"><strong>${escapeHtml(h.po_number)}</strong>${copyBtnHtml(h.po_number, "PO number")}</span>`
-              + (h.ims ? `<span class="po-sub">Uploaded to IMS</span>` : "");
+              + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add SO number</button>` : (h.ims ? `<span class="po-sub">Uploaded to IMS</span>` : ""));
           })()}</div></td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
@@ -2020,6 +2062,8 @@
             <button class="btn btn-sm" data-act="csv">CSV</button>
             ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : `<button class="btn btn-sm btn-danger-ghost del-ph" type="button" tabindex="-1" aria-hidden="true" disabled>&times;</button>`}
           </td>`;
+        const addSo = tr.querySelector("[data-add-so]");
+        if (addSo) addSo.onclick = (e) => { e.stopPropagation(); openAddSo(addSo, h); };
         tr.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
         tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
@@ -3315,6 +3359,23 @@
 
     initDates();
     renderUser();
+    // Tell people when a newer version is deployed, so nobody keeps working on an old page.
+    (function watchForUpdates() {
+      let first = null;
+      const check = async () => {
+        try {
+          const r = await fetch("/", { method: "HEAD", cache: "no-store" });
+          const tag = r.headers.get("etag") || r.headers.get("last-modified");
+          if (!tag) return;
+          if (first == null) first = tag;
+          else if (tag !== first) $("updateBar").style.display = "flex";
+        } catch {}
+      };
+      check();
+      document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(); });
+      setInterval(check, 10 * 60 * 1000);
+    })();
+
     if (appSession()) startApp(); else showAuth();
   </script>
 </body>
