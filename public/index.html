@@ -466,6 +466,18 @@
       #cdFormFields { grid-template-columns: 1fr !important; }
       .toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
     }
+    /* Themed confirm dialog (replaces the browser's confirm box) */
+    #askModal { z-index: 1000; }
+    #askModal .modal.ask-box { max-width: 420px; padding: 24px 22px 20px; text-align: center; }
+    .ask-ico { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: rgba(115, 32, 52, 0.1); color: #732034; }
+    .ask-ico svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+    .ask-box.danger .ask-ico { background: rgba(176, 42, 55, 0.1); color: var(--bad); }
+    .ask-title { font-size: 18px; font-weight: 800; color: var(--ink); margin: 0 0 6px; }
+    .ask-msg { font-size: 14px; line-height: 1.5; color: var(--mut); margin: 0; white-space: pre-line; }
+    .ask-msg strong { color: var(--ink); }
+    .ask-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+    .ask-actions .btn { height: 46px; font-size: 15px; font-weight: 700; justify-content: center; }
+    .ask-box.danger #askOk { background: var(--bad); border-color: var(--bad); color: #fff; }
     @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 
     /* ===== Mobile app shell ===== */
@@ -1067,6 +1079,18 @@
   </nav>
 
   <!-- Mobile: More menu -->
+  <div class="modal-backdrop" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
+    <div class="modal ask-box" id="askBox">
+      <div class="ask-ico" id="askIco"></div>
+      <h3 class="ask-title" id="askTitle"></h3>
+      <p class="ask-msg" id="askMsg"></p>
+      <div class="ask-actions">
+        <button type="button" class="btn" id="askCancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="askOk">OK</button>
+      </div>
+    </div>
+  </div>
+
   <div class="modal-backdrop" id="moreModal">
     <div class="modal sheet-menu">
       <div class="sheet-head"><img src="/twt-logo.png" alt="" /><div><strong>THE WHOLE CD</strong><span id="moreSync" class="muted"></span></div></div>
@@ -1267,6 +1291,43 @@
 
     function openModal(id) { $(id).style.display = "flex"; }
     function closeModal(id) { $(id).style.display = "none"; }
+
+    // Themed yes/no dialog. Resolves true (OK) or false (Cancel, Esc, tap outside).
+    const ASK_ICONS = {
+      out: '<svg viewBox="0 0 24 24"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 17l5-5-5-5M20 12H9"/></svg>',
+      trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
+      warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>',
+    };
+    function askConfirm({ title = "Are you sure?", message = "", okText = "OK", cancelText = "Cancel", danger = false, icon = "warn" } = {}) {
+      return new Promise((resolve) => {
+        const m = $("askModal");
+        $("askBox").classList.toggle("danger", !!danger);
+        $("askIco").innerHTML = ASK_ICONS[icon] || ASK_ICONS.warn;
+        $("askTitle").textContent = title;
+        $("askMsg").textContent = message;
+        $("askMsg").style.display = message ? "" : "none";
+        $("askOk").textContent = okText;
+        $("askCancel").textContent = cancelText;
+        const prevFocus = document.activeElement;
+        const done = (v) => {
+          m.style.display = "none";
+          m.onclick = null; $("askOk").onclick = null; $("askCancel").onclick = null;
+          document.removeEventListener("keydown", onKey, true);
+          if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (_) {}
+          resolve(v);
+        };
+        const onKey = (e) => {
+          if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
+          else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); done(true); }
+        };
+        $("askOk").onclick = () => done(true);
+        $("askCancel").onclick = () => done(false);
+        m.onclick = (e) => { if (e.target === m) done(false); };
+        document.addEventListener("keydown", onKey, true);
+        m.style.display = "flex";
+        setTimeout(() => (danger ? $("askCancel") : $("askOk")).focus(), 30);
+      });
+    }
 
     function toIsoDate(d) {
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -1901,7 +1962,7 @@
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
         const delBtn = tr.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = async () => {
-          if (!confirm(`Delete PO #${h.po_number} (${h.customer_name || h.customer_code}) from the team history? Everyone will stop seeing it.`)) return;
+          if (!(await askConfirm({ title: `Delete PO #${h.po_number}?`, message: `${h.customer_name || h.customer_code}\n\nThis removes it from the team history for everyone.`, okText: "Delete", danger: true, icon: "trash" }))) return;
           if (h.synced) {
             const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
             const d = await r.json().catch(() => ({}));
@@ -2333,9 +2394,9 @@
           const e = data.earlier || {};
           const msg = `${data.error || "This exact order was uploaded before."}` +
             (e.so_numbers && e.so_numbers.length ? `\n\nOrders created then: ${e.so_numbers.join(", ")}` : "") +
-            `\n\nCreating it again will duplicate the order AND allocate the stock a second time.\nCreate anyway?`;
+            `\n\nCreating it again will duplicate the order and allocate the stock a second time.`;
           imsBusy($("btnImsCreate"), false);
-          if (confirm(msg)) return imsCreate(true);
+          if (await askConfirm({ title: "Already uploaded", message: msg, okText: "Create anyway", cancelText: "Don't create", danger: true, icon: "warn" })) return imsCreate(true);
           return;
         }
         if (data.error && !data.rejected) throw new Error(data.error);
@@ -3115,8 +3176,8 @@
       showToast(`Signed in as ${s ? s.email : ""}`, "success");
       setTimeout(() => showInstallPrompt(false), 1500);
     }
-    function signOut() {
-      if (!confirm("Sign out of THE WHOLE CD on this device?")) return;
+    async function signOut() {
+      if (!(await askConfirm({ title: "Sign out?", message: "You'll need your IMS email code to sign in again on this device.", okText: "Sign out", icon: "out" }))) return;
       localStorage.removeItem(IMS_KEY);
       closeModal("moreModal"); closeModal("imsModal");
       showAuth();
