@@ -301,6 +301,13 @@
     .ims-tot .lbl { font-size: 11.5px; text-transform: uppercase; letter-spacing: .04em; opacity: .8; font-weight: 700; }
     .ims-tot .val { font-size: 19px; font-weight: 800; margin-top: 2px; }
     .ims-done-mark { width: 56px; height: 56px; border-radius: 50%; background: #1f9d60; color: #fff; font-size: 30px; display: flex; align-items: center; justify-content: center; margin: 4px auto 10px; animation: pop .35s cubic-bezier(0.2, 0.9, 0.3, 1.4) both; }
+    .copy-num { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .copy-btn { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 7px; background: #fff; color: var(--mut); cursor: pointer; vertical-align: middle; transition: background .15s, color .15s, border-color .15s; }
+    .copy-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .copy-btn:hover { color: #732034; border-color: #c9a3ad; background: #fbf3f5; }
+    .copy-btn.done { color: #1f7a4d; border-color: #9fd8b8; background: #eefaf3; }
+    .copy-btn.sm { width: 20px; height: 20px; border: 0; background: transparent; color: #1f7a4d; margin-left: 2px; }
+    .copy-btn.sm svg { width: 12px; height: 12px; }
     .ims-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #eefaf3; color: #1f7a4d; border: 1px solid #9fd8b8; margin-left: 6px; white-space: nowrap; }
     @media (max-width: 720px) { .ims-row { flex-direction: column; align-items: stretch; } .ims-row input, .ims-row select { flex: none; } }
     .nav-tabs { display: flex; gap: 8px; margin-bottom: 4px; }
@@ -1812,7 +1819,20 @@
 
     // Saves the order every time a CSV is downloaded, saved or copied.
     // Exporting the same PO for the same customer again updates that entry instead of duplicating it.
-    function recordOrderHistory(rows, filename) {
+    function copyBtnHtml(value, what, small) {
+      if (!value) return "";
+      return `<button type="button" class="copy-btn${small ? " sm" : ""}" data-copy="${escapeHtml(value)}" title="Copy ${escapeHtml(what)}" aria-label="Copy ${escapeHtml(what)} ${escapeHtml(value)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>`;
+    }
+    async function copyNumber(value, btn) {
+      try {
+        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
+        else { const t = document.createElement("textarea"); t.value = value; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+        btn.classList.add("done"); setTimeout(() => btn.classList.remove("done"), 1200);
+        showToast(`Copied ${value}`, "success");
+      } catch { showToast("Couldn't copy on this browser.", "error"); }
+    }
+
+    function recordOrderHistory(rows, filename, extra) {
       try {
         const now = new Date();
         const entry = {
@@ -1829,7 +1849,8 @@
           total_value: rows.reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0),
           rows,
           placed_by: appSession()?.email || "",
-          synced: false
+          synced: false,
+          rev: `${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`
         };
         const hist = getOrderHistory();
         const sig = (r) => (r || []).map((x) => `${x.sku}|${x.order_qty}|${x.po_mrp}|${x.po_line_id}`).sort().join(";");
@@ -1844,6 +1865,7 @@
           entry.updated_at = now.toISOString();
           hist.splice(dup, 1);
         }
+        if (extra) Object.assign(entry, extra);
         hist.unshift(entry);
         setOrderHistory(hist);
         if ($("viewHistory").style.display !== "none") renderOrderHistory();
@@ -1896,16 +1918,18 @@
           const d = await r.json().catch(() => ({}));
           if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't save orders to the team history (HTTP ${r.status}).`);
           const done = new Set([...(d.saved || []), ...(d.skipped || [])]);
-          hist = getOrderHistory().map((h) => done.has(h.id) ? { ...h, placed_by: h.placed_by || me, synced: true } : h);
+          const sentRev = {}; batch.forEach((b) => { sentRev[b.id] = b.rev || ""; });
+          hist = getOrderHistory().map((h) => done.has(h.id) && (h.rev || "") === sentRev[h.id] ? { ...h, placed_by: h.placed_by || me, synced: true } : h);
           setOrderHistory(hist);
         }
         // 2. Read everyone's orders and keep anything still waiting to be sent.
         const r = await fetch("/api/orders");
         const d = await r.json().catch(() => ({}));
         if (!r.ok || !d.ok) throw new Error(d.error || `Couldn't load the team order history (HTTP ${r.status}).`);
-        const server = (d.orders || []).map((o) => ({ ...o, synced: true }));
-        const ids = new Set(server.map((o) => o.id));
-        const waiting = getOrderHistory().filter((h) => !h.synced && !ids.has(h.id));
+        // A local copy that is still waiting to be sent (e.g. IMS numbers added mid-sync) wins over the server's.
+        const waiting = getOrderHistory().filter((h) => !h.synced && (!h.placed_by || h.placed_by === me));
+        const waitingIds = new Set(waiting.map((h) => h.id));
+        const server = (d.orders || []).filter((o) => !waitingIds.has(o.id)).map((o) => ({ ...o, synced: true }));
         const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
         setOrderHistory(merged);
         orderSync.lastOk = Date.now(); orderSync.error = "";
@@ -1968,7 +1992,11 @@
         tr.innerHTML = `
           <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
           <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
-          <td data-label="PO"><strong>${escapeHtml(h.ims && h.ims.po_numbers && h.ims.po_numbers.length ? h.ims.po_numbers.join(", ") : h.po_number)}</strong>${h.ims ? `<span class="ims-badge" title="Uploaded to IMS">IMS &middot; ${escapeHtml((h.ims.so_numbers || []).join(", "))}</span>` : ""}</td>
+          <td data-label="PO">${h.ims && h.ims.po_numbers && h.ims.po_numbers.length
+            ? h.ims.po_numbers.map((n) => `<span class="copy-num"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "IMS PO number")}</span>`).join(" ")
+            : `<span class="copy-num"><strong>${escapeHtml(h.po_number)}</strong>${copyBtnHtml(h.po_number, "PO number")}</span>`}${h.ims && (h.ims.so_numbers || []).length
+            ? `<span class="ims-badge" title="Uploaded to IMS">IMS &middot; ${h.ims.so_numbers.map((n) => `${escapeHtml(n)}${copyBtnHtml(n, "sales order number", true)}`).join(", ")}</span>`
+            : (h.ims ? `<span class="ims-badge">IMS</span>` : "")}</td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
           <td data-label="SKUs">${(h.rows || []).length}</td>
@@ -1979,6 +2007,7 @@
             <button class="btn btn-sm" data-act="csv">CSV</button>
             ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : ""}
           </td>`;
+        tr.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
         tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
         const delBtn = tr.querySelector('[data-act="del"]');
@@ -2509,21 +2538,14 @@
 
     function imsRecordHistory(placed, r) {
       const { rows, filename } = ims.pending;
-      recordOrderHistory(rows, filename);
-      const hist = getOrderHistory();
-      if (hist[0]) {
-        hist[0].ims = {
-          so_numbers: placed.map((p) => p.so_number),
-          so_ids: placed.map((p) => p.so_id),
-          po_numbers: [...new Set(placed.map((p) => p.po_number))],
-          pi_value: r.totals ? r.totals.pi_value : null,
-          uploaded_at: new Date().toISOString()
-        };
-        hist[0].synced = false;
-        setOrderHistory(hist);
-        syncOrders();
-        if ($("viewHistory").style.display !== "none") renderOrderHistory();
-      }
+      // Save the IMS numbers together with the order, so the first sync already carries them.
+      recordOrderHistory(rows, filename, { ims: {
+        so_numbers: placed.map((p) => p.so_number),
+        so_ids: placed.map((p) => p.so_id),
+        po_numbers: [...new Set(placed.map((p) => p.po_number))],
+        pi_value: r.totals ? r.totals.pi_value : null,
+        uploaded_at: new Date().toISOString()
+      } });
       ims.pending = null;
     }
 
