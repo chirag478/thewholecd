@@ -306,6 +306,7 @@
     .del-ph { visibility: hidden; }
     .so-main .so-tag { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: #1f7a4d; background: #eefaf3; border: 1px solid #9fd8b8; border-radius: 6px; padding: 1px 5px; }
     .po-sub { font-size: 11.5px; color: var(--mut); }
+    .no-so { font-size: 12.5px; color: var(--mut); white-space: nowrap; }
     .add-so { font: inherit; font-size: 12px; font-weight: 700; color: #732034; background: none; border: 1px dashed #c9a3ad; border-radius: 7px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
     .add-so:hover { background: #fbf3f5; }
     .add-so-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -901,8 +902,8 @@
         </div>
         <div style="display:grid; grid-template-columns: 1fr 190px 150px 150px auto; gap:10px; align-items:end;">
           <div class="field">
-            <label for="histSearch">Search PO, Customer, Code or SKU</label>
-            <input id="histSearch" type="text" placeholder="e.g. 749, Zepto, C0100928, WCU1000..." autocomplete="off" />
+            <label for="histSearch">Search SO, Customer, Code or SKU</label>
+            <input id="histSearch" type="text" placeholder="e.g. SO0013809, Zepto, C0100928, WCU1000..." autocomplete="off" />
           </div>
           <div class="field" id="histPersonField">
             <label for="histPerson">Placed by</label>
@@ -921,7 +922,7 @@
         <div class="table-wrap" style="margin-top:14px;">
           <table class="table-compact">
             <thead>
-              <tr><th>Placed On</th><th>Placed By</th><th>SO / PO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
+              <tr><th>Placed On</th><th>Placed By</th><th>SO Number</th><th>Customer</th><th>Code</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th></th></tr>
             </thead>
             <tbody id="histBody" class="cards-on-mobile"></tbody>
           </table>
@@ -1881,7 +1882,7 @@
         setOrderHistory(hist);
         renderOrderHistory();
         syncOrders();
-        showToast(`Saved ${so} on PO ${h.po_number}`, "success");
+        showToast(`Saved ${so} for ${h.customer_name || h.customer_code}`, "success");
       };
     }
 
@@ -2045,12 +2046,12 @@
         tr.innerHTML = `
           <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
           <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
-          <td data-label="SO / PO" class="po-cell"><div class="po-stack">${(() => {
-            const so = (h.ims && h.ims.so_numbers) || [], pos = (h.ims && h.ims.po_numbers) || [];
-            if (so.length) return so.map((n) => `<span class="copy-num so-main"><span class="so-tag">SO</span><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("")
-              + `<span class="po-sub">PO ${escapeHtml(pos.length ? pos.join(", ") : h.po_number)}</span>`;
-            return `<span class="copy-num"><strong>${escapeHtml(h.po_number)}</strong>${copyBtnHtml(h.po_number, "PO number")}</span>`
-              + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add SO number</button>` : (h.ims ? `<span class="po-sub">Uploaded to IMS</span>` : ""));
+          <td data-label="SO Number" class="po-cell"><div class="po-stack">${(() => {
+            // Only the Sales Order number (as printed on the PI PDF); it's filled in automatically when the PI is created.
+            const so = (h.ims && h.ims.so_numbers) || [];
+            if (so.length) return so.map((n) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("");
+            return `<span class="no-so">No SO yet</span>`
+              + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}</td>
           <td data-label="Code"><span class="code-pill">${escapeHtml(h.customer_code || "")}</span></td>
@@ -2069,7 +2070,7 @@
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
         const delBtn = tr.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = async () => {
-          if (!(await askConfirm({ title: `Delete PO #${h.po_number}?`, message: `${h.customer_name || h.customer_code}\n\nThis removes it from the team history for everyone.`, okText: "Delete", danger: true, icon: "trash" }))) return;
+          if (!(await askConfirm({ title: `Delete ${((h.ims && h.ims.so_numbers) || [])[0] || "this order"}?`, message: `${h.customer_name || h.customer_code}\n\nThis removes it from the team history for everyone.`, okText: "Delete", danger: true, icon: "trash" }))) return;
           if (h.synced) {
             const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
             const d = await r.json().catch(() => ({}));
