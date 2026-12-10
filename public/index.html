@@ -466,6 +466,25 @@
       #cdFormFields { grid-template-columns: 1fr !important; }
       .toast { left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); max-width: none; }
     }
+    /* Items IMS can't fully allocate from stock */
+    .ims-short { border: 1px solid #f0c36d; background: #fff8e6; border-radius: 12px; padding: 12px 14px; margin: 10px 0 12px; }
+    .ims-short-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .ims-short-title { font-weight: 800; color: #7a4a00; font-size: 14px; }
+    .ims-short-sub { font-size: 12.5px; color: #8a6100; margin-top: 2px; }
+    .ims-short table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; background: #fff; border-radius: 9px; overflow: hidden; }
+    .ims-short th { text-align: left; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: #8a6100; background: #fff1cc; padding: 7px 10px; }
+    .ims-short td { padding: 8px 10px; border-top: 1px solid #f6e3b4; vertical-align: top; }
+    .ims-short td.num, .ims-short th.num { text-align: right; white-space: nowrap; }
+    .ims-short .chip { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+    .ims-short td.zero { color: #b02a37; font-weight: 800; }
+    .ims-short .chip.none { background: #fde2e4; color: #b02a37; }
+    .ims-short .chip.part { background: #ffe9b3; color: #7a4a00; }
+    .ims-short.ok { border-color: #9fd8b8; background: #eefaf3; }
+    .ims-short.ok .ims-short-title { color: #1f7a4d; }
+    @media (max-width: 760px) {
+      .ims-short th.hide-m, .ims-short td.hide-m { display: none; }
+      .ims-short td, .ims-short th { padding: 7px 8px; }
+    }
     /* Themed confirm dialog (replaces the browser's confirm box) */
     #askModal { z-index: 1000; }
     #askModal .modal.ask-box { max-width: 420px; padding: 24px 22px 20px; text-align: center; }
@@ -1157,6 +1176,7 @@
       <div class="ims-stage" id="imsStagePreview" style="display:none;">
         <div id="imsPrevSummary" class="ims-summary"></div>
         <div class="ims-totals" id="imsPrevTotals"></div>
+        <div id="imsPrevShort" class="ims-short" style="display:none;"></div>
         <div id="imsPrevBanner" class="ims-alert warn" style="display:none;"></div>
         <div class="table-wrap ims-table"><table>
           <thead><tr><th>SKU / Batch</th><th>Qty</th><th>MRP</th><th>Discount</th><th>Base</th><th>Tax</th><th>Unit</th><th>Line Value</th></tr></thead>
@@ -1173,6 +1193,7 @@
         <div id="imsResSummary" class="ims-summary" style="text-align:center;"></div>
         <div class="ims-totals" id="imsResTotals"></div>
         <div id="imsResPoMap" class="muted" style="text-align:center; margin:6px 0;"></div>
+        <div id="imsResShort" class="ims-short" style="display:none;"></div>
         <div class="table-wrap ims-table"><table>
           <thead><tr><th>Sales Order</th><th>PO</th><th>Customer</th><th>Qty</th><th>PI Value</th><th></th></tr></thead>
           <tbody id="imsResBody"></tbody>
@@ -2352,12 +2373,62 @@
         $("imsPrevSummary").textContent = data.message || "";
         $("imsPrevTotals").innerHTML = imsTotalsHtml(data.totals, data.gstPct);
         imsBanner($("imsPrevBanner"), data.totals);
+        ims.short = imsShortfalls(data.allocations || []);
+        imsRenderShort($("imsPrevShort"), ims.short, false);
         $("imsPrevBody").innerHTML = imsAllocRows(data.allocations || []);
         imsShow("preview");
       } catch (e) { showToast(e.message, "error"); }
       finally { imsBusy($("btnImsPreview"), false); }
     };
     $("btnImsBack").onclick = () => imsShow("validate");
+
+    // Compare what was ordered with what IMS can hard-allocate from stock, per SKU.
+    function imsShortfalls(allocations) {
+      const got = {};
+      (allocations || []).forEach((a) => { const k = String(a.sku || "").trim().toUpperCase(); got[k] = (got[k] || 0) + (Number(a.qty) || 0); });
+      const want = {}, order = [];
+      (ims.rows || []).forEach((r) => {
+        if (r.errors && r.errors.length) return; // IMS skips these anyway; shown on the Check step
+        const k = String(r.sku || "").trim().toUpperCase();
+        if (!want[k]) { want[k] = { sku: r.sku, name: r.sku_name || "", ordered: 0 }; order.push(k); }
+        want[k].ordered += Number(r.order_qty) || 0;
+      });
+      return order.map((k) => {
+        const w = want[k], allocated = Math.min(got[k] || 0, w.ordered);
+        return { ...w, allocated, short: w.ordered - allocated };
+      }).filter((x) => x.short > 0);
+    }
+    function imsShortHtml(list, afterCreate) {
+      if (!list.length) return "";
+      const none = list.filter((x) => !x.allocated).length, part = list.length - none;
+      const units = list.reduce((n, x) => n + x.short, 0);
+      const bits = [];
+      if (none) bits.push(`${none} not in stock`);
+      if (part) bits.push(`${part} only partly in stock`);
+      return `<div class="ims-short-head"><div>
+          <div class="ims-short-title">⚠ ${list.length} item(s) can't be fully placed on the PI — ${bits.join(", ")}</div>
+          <div class="ims-short-sub">${units} unit(s) short. ${afterCreate ? "These quantities are not on the PI right now." : "If you create the order now, these quantities won't be on the PI."}</div>
+        </div><button type="button" class="btn btn-sm" data-copy-short>Copy list</button></div>
+        <table><thead><tr><th>SKU</th><th class="hide-m">Product</th><th class="num">Ordered</th><th class="num">In stock</th><th class="num">Short</th><th class="hide-m"></th></tr></thead><tbody>
+        ${list.map((x) => `<tr><td><strong>${escapeHtml(x.sku)}</strong></td><td class="hide-m">${escapeHtml(x.name)}</td>
+          <td class="num">${x.ordered}</td><td class="num${x.allocated ? "" : " zero"}">${x.allocated}</td><td class="num"><strong>${x.short}</strong></td>
+          <td class="hide-m">${x.allocated ? '<span class="chip part">Partly</span>' : '<span class="chip none">Not in stock</span>'}</td></tr>`).join("")}
+        </tbody></table>`;
+    }
+    function imsRenderShort(el, list, afterCreate) {
+      el.className = "ims-short";
+      el.style.display = list.length ? "" : "none";
+      el.innerHTML = imsShortHtml(list, afterCreate);
+      const btn = el.querySelector("[data-copy-short]");
+      if (btn) btn.onclick = () => {
+        const sc = state.selectedCustomer;
+        const c = sc ? `${sc.name} (${sc.code})` : ((ims.rows[0] || {}).customer_code || "");
+        const text = `Items short of stock — ${c}\n` + list.map((x) => `• ${x.sku}${x.name ? " – " + x.name : ""}: ordered ${x.ordered}, in stock ${x.allocated}, short ${x.short}`).join("\n");
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+          () => showToast("Short items copied — paste it anywhere", "success"),
+          () => showToast("Couldn't copy on this browser.", "error"));
+      };
+    }
 
     function imsTotalsHtml(t, gst) {
       if (!t) return "";
@@ -2413,6 +2484,8 @@
       $("imsResSummary").textContent = r.message || (placed.length ? "PI order created in IMS." : "No Sales Orders were created.");
       $("imsResTotals").innerHTML = imsTotalsHtml(r.totals, r.gstPct);
       const pm = r.poMap ? Object.entries(r.poMap) : [];
+      // After create, IMS re-reads the committed allocation; fall back to the preview's list if it doesn't send one.
+      imsRenderShort($("imsResShort"), r.allocations && r.allocations.length ? imsShortfalls(r.allocations) : (ims.short || []), true);
       $("imsResPoMap").innerHTML = pm.map(([k, v]) => `Your PO ${escapeHtml(k)} → IMS PO <strong>${escapeHtml(v)}</strong>`).join("<br>");
       $("imsResBody").innerHTML = placed.map((p, i) => {
         const b = byNum[p.so_number] || {};
