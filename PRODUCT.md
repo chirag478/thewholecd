@@ -18,6 +18,16 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ### Now (1.6)
 - **Check order status with real IMS data** after 1.5.1 goes live (built against the IMS page's own calls; not yet tried with a real session).
 
+### Proposed 1.6 — "The Whole Truth look & feel" (from a review of thewholetruthfoods.com)
+Brand cues: huge bold condensed headlines, typewriter (mono) body text, handwritten maroon notes with doodles (sparkles, arrows, underlines), outlined pill buttons, pastel blocks (pink, butter yellow, lavender), cheeky honest copy and asides ("short story looong", "(and we didn't even have to pay for it)", "no hidden * marks either").
+- **Brand voice everywhere it's cheap:** empty states, loading, errors, toasts and dialogs rewritten in TWT voice. *S*
+- **Handwritten notes and doodles** on headings and key numbers (e.g. "← copy me!" next to SO numbers, a scribbled underline on totals). *S*
+- **PI "receipt" moment:** after creating a PI, a pack-style card that lists the order like an ingredients panel (SKU % of the order, "100%"), with a celebration and a punchy line. *M*
+- **Order tracking as a dotted-path journey** (like the careers "hiring process"): Received → Packed → Dispatched with doodle icons. *S*
+- **Sign-in / splash with a manifesto line** in big type plus a typewriter tagline. *S*
+- **Team "Love wall" / weekly scoreboard:** PIs and value this week, top customer, streaks; press-marquee-style ticker of recent wins. *M*
+- **Pastel colour-blocking per tab** and new fonts (free look-alikes, or the brand fonts if design shares the licence). *M*
+
 ### Next (1.7 — "Payments & follow-up")
 1. **Payment follow-up view:** sort/filter Pending PIs by age ("pending for 7+ days"), so overdue payments stand out. Uses data we already have. *S*
 2. **Payment note / reference** when marking *Paid & Approved* (UTR or finance approver), visible to the team. Saves digging through email later. *M* (one more DB column)
