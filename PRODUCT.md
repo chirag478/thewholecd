@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.5.2 (2026-12-11) — *Smoother Track and faster Sync: Clear button, server-side sheet caching, version + What's new.* (1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** nothing yet. Next planned: 1.6.
+- **Unreleased:** Design preview with six switchable brand ideas (off on the live site). Owner is reviewing on the preview; approved ones ship as 1.6.
 
 ## Release policy
 
@@ -18,7 +18,10 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ### Now (1.6)
 - **Check order status with real IMS data** after 1.5.1 goes live (built against the IMS page's own calls; not yet tried with a real session).
 
-### Proposed 1.6 — "The Whole Truth look & feel" (from a review of thewholetruthfoods.com)
+### 1.6 — "Team-made, team-proud" (built as switchable previews, awaiting the owner's pick)
+Built: friendly copy & 7-day nudge · "PI done" card + confetti + WhatsApp summary · Team this week board + ticker · dotted-path tracking · brand styling · did-you-know tips. Note: with brand styling on, the 800px-wide layout scrolls a bit more in Order History; tune if approved.
+
+### Original brand review notes (thewholetruthfoods.com)
 Brand cues: huge bold condensed headlines, typewriter (mono) body text, handwritten maroon notes with doodles (sparkles, arrows, underlines), outlined pill buttons, pastel blocks (pink, butter yellow, lavender), cheeky honest copy and asides ("short story looong", "(and we didn't even have to pay for it)", "no hidden * marks either").
 - **Brand voice everywhere it's cheap:** empty states, loading, errors, toasts and dialogs rewritten in TWT voice. *S*
 - **Handwritten notes and doodles** on headings and key numbers (e.g. "← copy me!" next to SO numbers, a scribbled underline on totals). *S*

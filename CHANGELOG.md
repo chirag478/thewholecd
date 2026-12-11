@@ -7,7 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-*Nothing yet.*
+- **Design preview (preview site only, off on the live site).** Six brand ideas you can switch on and off from a *Design preview* button: friendly copy & a 7-day payment nudge, a "PI done" card with celebration and *Copy summary for WhatsApp*, a *Team this week* board with a wins ticker, dotted-path order tracking, brand styling (condensed titles, doodle underlines, typewriter numbers, pastel tab colours, "← copy me!"), and did-you-know tips. Approved ones get switched on for everyone in the next release; the rest get removed.
 
 ## 1.5.2 — 2026-12-11
 

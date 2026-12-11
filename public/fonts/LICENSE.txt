@@ -1,0 +1,5 @@
+Fonts in this folder (self-hosted, from Fontsource):
+- Barlow Condensed (ExtraBold) — The Barlow Project Authors — SIL Open Font License 1.1
+- Gochi Hand — Huerta Tipográfica — SIL Open Font License 1.1
+- IBM Plex Mono — IBM Corp. — SIL Open Font License 1.1
+Full licence text: https://openfontlicense.org

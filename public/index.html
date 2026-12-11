@@ -431,6 +431,113 @@
       .ord-skus th { letter-spacing: 0; font-size: 10px; }
       .ord-detail { padding: 12px 10px; }
     }
+
+    /* ===== Design preview ("lab") features. Each is switched on by a body class lab-<key>; all off on the live site. ===== */
+    @font-face { font-family: "TWT Head"; src: url("/fonts/barlow-condensed-latin-800-normal.woff2") format("woff2"); font-weight: 800; font-display: swap; }
+    @font-face { font-family: "TWT Hand"; src: url("/fonts/gochi-hand-latin-400-normal.woff2") format("woff2"); font-display: swap; }
+    @font-face { font-family: "TWT Mono"; src: url("/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+    @font-face { font-family: "TWT Mono"; src: url("/fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+    .lab-only { display: none !important; }
+    .hand { font-family: "TWT Hand", "Comic Sans MS", cursive; color: #ab406c; font-weight: 400; }
+    /* Lab panel */
+    #labBtn { position: fixed; right: 16px; bottom: 76px; z-index: 70; display: none; align-items: center; gap: 8px; font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: #1c2430; border: 0; border-radius: 999px; padding: 10px 14px; box-shadow: 0 10px 26px rgba(0,0,0,.25); cursor: pointer; }
+    #labBtn .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 3px rgba(255,211,77,.3); }
+    #labPanel { position: fixed; right: 16px; bottom: 124px; z-index: 71; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 160px); overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px rgba(24,32,44,.25); padding: 14px; display: none; }
+    #labPanel h4 { margin: 0; font-size: 15px; font-weight: 800; }
+    #labPanel .sub { font-size: 12px; color: var(--mut); margin: 3px 0 10px; }
+    .lab-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line-2); }
+    .lab-row b { font-size: 13.5px; }
+    .lab-row small { grid-column: 1; font-size: 12px; color: var(--mut); line-height: 1.35; }
+    .lab-row .sw { grid-row: 1 / span 2; grid-column: 2; position: relative; width: 42px; height: 24px; border-radius: 99px; background: #d6dae0; border: 0; cursor: pointer; transition: background .15s; }
+    .lab-row .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
+    .lab-row .sw.on { background: #1f9d55; } .lab-row .sw.on::after { transform: translateX(18px); }
+    .lab-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .lab-actions .btn { flex: 1; height: 34px; }
+    @media (max-width: 760px) { #labBtn { bottom: calc(80px + env(safe-area-inset-bottom)); right: 10px; padding: 9px 12px; } #labPanel { right: 12px; bottom: calc(128px + env(safe-area-inset-bottom)); } }
+
+    /* 1 · Friendly copy & nudges */
+    body.lab-copy #payNudge.show { display: flex !important; }
+    #payNudge { margin-top: 10px; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 13px; color: #6b3a00; background: #fff6e0; border: 1px solid #f0c36d; border-radius: 12px; padding: 9px 12px; }
+    #payNudge .btn { height: 32px; }
+    .stale-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; background: #fff6e0; border: 1px solid #f0c36d; color: #8a5a00; border-radius: 999px; padding: 3px 10px; margin-left: 8px; }
+    .stale-chip button { font: inherit; border: 0; background: none; color: #8a5a00; cursor: pointer; padding: 0; font-weight: 800; }
+
+    /* 2 · "PI done" card */
+    .done-card { position: relative; border-radius: 16px; padding: 18px 18px 16px; margin-bottom: 14px; background: linear-gradient(135deg, #fff0f8 0%, #fff8e6 55%, #f3ecff 100%); border: 1.5px solid #ab406c; overflow: hidden; }
+    .done-card .hi { font-family: "TWT Hand", cursive; font-size: 30px; color: #ab406c; line-height: 1.1; }
+    .done-card .sub { font-size: 13px; color: #5a4a52; margin-top: 2px; }
+    .done-card .sos { display: flex; flex-wrap: wrap; gap: 8px 16px; margin-top: 12px; }
+    .done-card .so { display: inline-flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #e7c6d6; border-radius: 12px; padding: 8px 10px 8px 12px; }
+    .done-card .so .k { font-size: 10.5px; font-weight: 800; letter-spacing: .06em; color: #ab406c; }
+    .done-card .so strong { font-family: "TWT Mono", ui-monospace, monospace; font-size: 18px; }
+    .done-card .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .done-card .chip { font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,.8); border: 1px solid #ead7e0; border-radius: 999px; padding: 4px 10px; }
+    .done-card .chip.good { color: #1f7a4d; border-color: #9fd8b8; background: #eefaf3; }
+    .done-card .chip.warn { color: #8a5a00; border-color: #f0c36d; background: #fff6e0; }
+    .done-card .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .done-card .doodle { position: absolute; right: 14px; top: 10px; font-size: 22px; color: #ab406c; opacity: .7; font-family: "TWT Hand", cursive; transform: rotate(8deg); }
+    body.lab-pidone .ims-done-mark.has-card { display: none; }
+    .confetti { position: fixed; z-index: 2000; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; will-change: transform, opacity; }
+
+    /* 3 · Team board */
+    body.lab-board #teamBoard { display: block !important; }
+    #teamBoard { padding: 16px 18px; }
+    .board-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .board-head h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--ink); }
+    .board-head .hand { font-size: 18px; }
+    .board-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+    .bk { border-radius: 14px; padding: 12px 14px; border: 1px solid rgba(0,0,0,.05); }
+    .bk:nth-child(1) { background: #ffe3f3; } .bk:nth-child(2) { background: #fff1cc; } .bk:nth-child(3) { background: #ece0fb; } .bk:nth-child(4) { background: #ddf5e7; }
+    .bk .v { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; color: #1c1c1c; line-height: 1.1; }
+    .bk .l { font-size: 12px; font-weight: 700; color: #4a4a4a; margin-top: 3px; }
+    .bk .s { font-size: 11.5px; color: #6b6b6b; margin-top: 1px; }
+    .ticker { margin-top: 12px; overflow: hidden; border-top: 1px dashed var(--line); padding-top: 10px; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+    .ticker-track { display: inline-flex; gap: 28px; white-space: nowrap; animation: tick 40s linear infinite; font-size: 13px; color: var(--ink); }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+    .ticker-track span b { color: #ab406c; }
+    @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+    @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
+    @media (max-width: 760px) { .board-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .bk { padding: 10px 12px; } .bk .v { font-size: 20px; } #teamBoard { padding: 14px; } }
+
+    /* 4 · Tracking as a dotted path */
+    body.lab-path .ord-tl .n::before { height: 0; border-top: 3px dashed #d9c3cc; background: none !important; top: 14px; }
+    body.lab-path .ord-tl .n.done::before, body.lab-path .ord-tl .n.cur::before { border-top-color: #ab406c; }
+    body.lab-path .ord-tl .n { padding-top: 38px; }
+    body.lab-path .ord-tl .n .d { width: 31px; height: 31px; font-size: 0; background: #fff; border: 2px dashed #d9c3cc; }
+    body.lab-path .ord-tl .n .d::after { content: attr(data-ico); font-size: 15px; filter: grayscale(1); opacity: .45; }
+    body.lab-path .ord-tl .n.done .d { background: #fff0f6; border: 2px solid #ab406c; }
+    body.lab-path .ord-tl .n.done .d::after, body.lab-path .ord-tl .n.cur .d::after { filter: none; opacity: 1; }
+    body.lab-path .ord-tl .n.cur .d { background: #ffd34d; border: 2px solid #ab406c; box-shadow: 0 0 0 5px rgba(171,64,108,.15); animation: bob 1.6s ease-in-out infinite; }
+    body.lab-path .ord-tl .n .l { font-family: "TWT Head", "Arial Narrow", sans-serif; font-weight: 800; font-size: 14px; text-transform: uppercase; letter-spacing: .02em; }
+    body.lab-path .ord-tl .n.cur .l::after { content: " ← here"; font-family: "TWT Hand", cursive; text-transform: none; color: #ab406c; font-size: 15px; letter-spacing: 0; }
+    @keyframes bob { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(-3px); } }
+    @media (max-width: 760px) {
+      body.lab-path .ord-tl .n { padding: 0 0 14px 42px; min-height: 42px; }
+      body.lab-path .ord-tl .n::before { top: -14px; left: 14px; width: 0; height: 28px; border-top: 0; border-left: 3px dashed #d9c3cc; }
+      body.lab-path .ord-tl .n.done::before, body.lab-path .ord-tl .n.cur::before { border-left-color: #ab406c; }
+      @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+    }
+
+    /* 5 · Light brand styling */
+    body.lab-style .card-title { font-family: "TWT Head", "Arial Narrow", sans-serif; font-size: 1.05rem; letter-spacing: .03em; color: #1c1c1c; }
+    body.lab-style .card-title > span:first-child { position: relative; padding-bottom: 3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5 C 20 1, 40 8, 60 4 S 100 2, 118 5' fill='none' stroke='%23ab406c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom / 100% 6px no-repeat; }
+    body.lab-style .card-title .muted-tag { font-family: "TWT Mono", ui-monospace, monospace; text-transform: none; letter-spacing: 0; font-size: 11.5px; }
+    body.lab-style .copy-num strong, body.lab-style .ord-nums, body.lab-style .kpi-value, body.lab-style .code-pill, body.lab-style .bk .v, body.lab-style .ims-tot .val { font-family: "TWT Mono", ui-monospace, monospace; letter-spacing: -.01em; }
+    body.lab-style #viewOrders > .card, body.lab-style #viewOrders > section.card { border-top: 4px solid #ffcaf1; }
+    body.lab-style #viewHistory > .card, body.lab-style #viewHistory > section.card { border-top: 4px solid #ffd987; }
+    body.lab-style #viewClients > .card, body.lab-style #viewClients > section.card { border-top: 4px solid #e2ccf7; }
+    body.lab-style #viewTrackAwb > .card, body.lab-style #viewTrackAwb > section.card { border-top: 4px solid #bfe8d0; }
+    body.lab-style .hist-title::after { content: " ✦ ✧"; color: #ab406c; font-size: .85em; }
+    .copy-me { font-family: "TWT Hand", cursive; color: #ab406c; font-size: 15px; white-space: nowrap; transform: rotate(-3deg); display: none; }
+    body.lab-style .copy-me { display: inline-block; }
+
+    /* 6 · Tips */
+    body.lab-tips #tipBar.show { display: flex !important; }
+    #tipBar { align-items: center; gap: 10px; padding: 10px 14px; border-radius: 12px; background: #fffaf0; border: 1px dashed #e0b96a; font-size: 13px; color: var(--ink); }
+    #tipBar .hand { font-size: 18px; white-space: nowrap; }
+    #tipBar .t { flex: 1; min-width: 0; }
+    #tipBar button { font: inherit; font-size: 12.5px; font-weight: 700; background: none; border: 0; color: #ab406c; cursor: pointer; white-space: nowrap; padding: 4px 6px; }
+    @media (max-width: 760px) { #tipBar { flex-wrap: wrap; } #tipBar .t { flex-basis: 100%; order: 3; } }
     /* "New version" bar */
     #updateBar { position: fixed; left: 20px; bottom: 20px; width: max-content; z-index: 60; display: none; align-items: center; gap: 12px;
       background: #1c2430; color: #fff; padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.28); font-size: 13.5px; font-weight: 600; max-width: calc(100vw - 24px); }
@@ -872,6 +979,8 @@
     </div>
 
     <div id="viewOrders" style="display:grid; gap:16px;">
+      <section class="card lab-only" id="teamBoard" aria-label="Team this week"></section>
+      <div class="lab-only" id="tipBar" role="note"></div>
       <div id="sourceStatusBar" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); font-size:13px;">
         <span id="sourceStatusText" class="muted">Checking data source...</span>
       </div>
@@ -1037,7 +1146,7 @@
     <div id="viewHistory" style="display:none; gap:16px;">
       <section class="card">
         <div class="card-title">
-          <span>PI Order History</span>
+          <span class="hist-title">PI Order History</span>
           <span class="muted-tag" id="histSummary"></span>
         </div>
         <div style="display:grid; grid-template-columns: 1fr 190px 150px 150px auto; gap:10px; align-items:end;">
@@ -1064,6 +1173,7 @@
           <button type="button" role="tab" data-pay="pending"><span class="dot pending"></span>Pending <span class="n" id="payCountPending">0</span></button>
           <button type="button" role="tab" data-pay="paid"><span class="dot paid"></span>Paid &amp; Approved <span class="n" id="payCountPaid">0</span></button>
         </div>
+        <div id="payNudge" style="display:none;"></div>
         <div class="pay-setup" id="paySetup" style="display:none;">Payment status needs a one-time setup: run <code>supabase/pi_orders_payment.sql</code> in the Supabase SQL Editor.</div>
         <div class="table-wrap" style="margin-top:12px;">
           <table class="table-compact">
@@ -1276,6 +1386,8 @@
   </nav>
 
   <!-- Mobile: More menu -->
+  <button type="button" id="labBtn" aria-expanded="false"><span class="dot"></span>Design preview</button>
+  <div id="labPanel" role="dialog" aria-label="Design preview switches"></div>
   <div id="updateBar" role="status"><span>A new version of THE WHOLE CD is ready.</span><button type="button" class="btn btn-sm" onclick="location.reload()">Refresh</button></div>
 
   <div class="modal-backdrop" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
@@ -1382,6 +1494,7 @@
       </div>
 
       <div class="ims-stage" id="imsStageResult" style="display:none;">
+        <div id="imsDoneCard"></div>
         <div class="ims-done-mark">&#10003;</div>
         <div id="imsResSummary" class="ims-summary" style="text-align:center;"></div>
         <div class="ims-totals" id="imsResTotals"></div>
@@ -2009,12 +2122,14 @@
       if (!value) return "";
       return `<button type="button" class="copy-btn${small ? " sm" : ""}" data-copy="${escapeHtml(value)}" title="Copy ${escapeHtml(what)}" aria-label="Copy ${escapeHtml(what)} ${escapeHtml(value)}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button>`;
     }
-    async function copyNumber(value, btn) {
+    async function copyNumber(value, btn, label) {
+      const fallback = () => { const t = document.createElement("textarea"); t.value = value; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); const ok = document.execCommand("copy"); t.remove(); if (!ok) throw new Error("copy failed"); };
       try {
-        if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(value);
-        else { const t = document.createElement("textarea"); t.value = value; t.style.position = "fixed"; t.style.opacity = "0"; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
+        if (navigator.clipboard && window.isSecureContext) { try { await navigator.clipboard.writeText(value); } catch { fallback(); } }
+        else fallback();
         btn.classList.add("done"); setTimeout(() => btn.classList.remove("done"), 1200);
-        showToast(`Copied ${value}`, "success");
+        const what = label || value;
+        showToast(say(`Copied ${what}`, `Copied ${what} ✓ Go get 'em.`), "success");
       } catch { showToast("Couldn't copy on this browser.", "error"); }
     }
 
@@ -2147,6 +2262,7 @@
         const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
         setOrderHistory(merged);
         orderSync.lastOk = Date.now(); orderSync.error = "";
+        renderBoard();
         return true;
       } catch (e) {
         orderSync.error = e.message;
@@ -2215,6 +2331,7 @@
       return getOrderHistory().filter((h) => {
         if (who && (h.placed_by || "") !== who) return false;
         if (payFilter && payStatus(h) !== payFilter) return false;
+        if (staleOnly && !isStalePending(h)) return false;
         const d = historyDate(h);
         if (from && (!d || d < from)) return false;
         if (to && (!d || d > to)) return false;
@@ -2235,6 +2352,7 @@
       const all = getOrderHistory();
       renderPersonFilter(all);
       renderPayTabs();
+      renderPayNudge();
       const list = filteredOrderHistory();
       const body = $("histBody");
       const me = appSession()?.email || "";
@@ -2245,7 +2363,7 @@
       $("histSummary").innerHTML = `${list.length} of ${all.length} orders · Total Qty ${sumQty.toLocaleString("en-IN")} · ${escapeHtml(status)}` +
         (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "");
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${all.length ? "No orders match these filters." : orderSync.running ? "Loading team orders…" : "No orders yet. Orders appear here when anyone downloads, copies or uploads a PI."}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
         return;
       }
       body.innerHTML = "";
@@ -2259,7 +2377,7 @@
           <td data-label="SO Number" class="po-cell"><div class="po-stack">${(() => {
             // Only the Sales Order number (as printed on the PI PDF); it's filled in automatically when the PI is created.
             const so = (h.ims && h.ims.so_numbers) || [];
-            if (so.length) return so.map((n) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>${ordBadgeHtml(n)}`).join("");
+            if (so.length) return so.map((n, k) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}${k === 0 && isFreshMine(h) ? '<span class="copy-me">← copy me!</span>' : ""}</span>${ordBadgeHtml(n)}`).join("");
             return `<span class="no-so">No SO yet</span>`
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
@@ -2317,7 +2435,7 @@
       const tbody = $("orderBody");
       const rows = buildExportRows();
       if (!rows.length) {
-        tbody.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">No items added yet. Pick a customer and add SKUs above.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${say("No items added yet. Pick a customer and add SKUs above.", "Empty cart, full potential. Pick a customer and add SKUs above 👆")}</td></tr>`;
         $("orderStats").innerHTML = `<strong>0</strong> line items &middot; Total Qty: <strong>0</strong> &middot; Est. MRP Value: <strong>&#8377;0</strong>`;
         return;
       }
@@ -2802,6 +2920,7 @@
       const rej = r.rejected || [];
       $("imsResRejected").style.display = rej.length ? "" : "none";
       $("imsResRejected").textContent = rej.length ? `${rej.length} line(s) were rejected:\n` + rej.map((x) => `${x.sku || ""}: ${[].concat(x.errors || []).join("; ")}`).join("\n") : "";
+      renderDoneCard(placed, r);
       imsShow("result");
       if (placed.length && ims.pending) {
         imsRecordHistory(placed, r);
@@ -2904,6 +3023,7 @@
       ["picking", "Picking"], ["on_table", "Packing"], ["in_reserve", "On Hold"], ["dispatched", "Dispatched"]
     ];
     const ORD_LABEL = Object.fromEntries([...ORD_STAGES, ["cancelled", "Cancelled"]]);
+    const ORD_ICONS = { received: "📥", soft_reserved: "🗂️", hard_allocated: "🔒", picking: "🧺", on_table: "📦", in_reserve: "⏸️", dispatched: "🚚" };
     const ord = { list: [], openKey: null, statuses: {}, statusAt: 0, statusLoading: false };
 
     function ordDate(v, withTime) {
@@ -2934,7 +3054,7 @@
           if (k === "in_reserve" && !o.reserveAt) { cls = "skip"; mark = "–"; t = "Skipped"; }
           else { cls = "done"; mark = "✓"; t = when[k]; }
         }
-        return `<div class="n ${cls}"><span class="d">${mark}</span><div class="l">${escapeHtml(label)}</div><div class="t">${escapeHtml(t)}</div></div>`;
+        return `<div class="n ${cls}"><span class="d" data-ico="${ORD_ICONS[k] || ""}">${mark}</span><div class="l">${escapeHtml(label)}</div><div class="t">${escapeHtml(t)}</div></div>`;
       }).join("");
     }
     function ordDetailHtml(o) {
@@ -3013,7 +3133,7 @@
         msg.className = "ord-msg";
         msg.innerHTML = ord.list.length
           ? `${data.total > ord.list.length ? `Showing ${ord.list.length} of ${data.total} orders — type more to narrow down.` : `${ord.list.length} order${ord.list.length > 1 ? "s" : ""} found.`}${asOf && !isNaN(asOf) ? ` <span class="ord-asof">IMS data as of ${escapeHtml(asOf.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`
-          : `No open or recent orders match “${escapeHtml(q)}”. IMS keeps dispatched and cancelled orders here for 45 days.`;
+          : say(`No open or recent orders match “${escapeHtml(q)}”. IMS keeps dispatched and cancelled orders here for 45 days.`, `Couldn't find “${escapeHtml(q)}” in IMS. Either it's older than 45 days, or there's a typo hiding somewhere 🔍`);
         renderOrderResults();
       } catch (e) {
         ord.list = []; renderOrderResults();
@@ -3082,7 +3202,7 @@
       const box = $("awbHistoryList");
       const items = getAwbHistory();
       if (!items.length) {
-        box.innerHTML = `<div class="result-item"><span class="muted">No AWBs searched yet.</span></div>`;
+        box.innerHTML = `<div class="result-item"><span class="muted">${say("No AWBs searched yet.", "No AWBs yet. Paste one above and we'll chase the courier for you 🚚")}</span></div>`;
         return;
       }
       box.innerHTML = "";
@@ -3719,7 +3839,7 @@
       setTimeout(() => showInstallPrompt(false), 1500);
     }
     async function signOut() {
-      if (!(await askConfirm({ title: "Sign out?", message: "You'll need your IMS email code to sign in again on this device.", okText: "Sign out", icon: "out" }))) return;
+      if (!(await askConfirm({ title: say("Sign out?", "Leaving already?"), message: say("You'll need your IMS email code to sign in again on this device.", "Your orders are safe with the team. You'll need a fresh IMS code to get back in on this device."), okText: "Sign out", icon: "out" }))) return;
       localStorage.removeItem(IMS_KEY);
       closeModal("moreModal"); closeModal("imsModal");
       showAuth();
@@ -3746,6 +3866,184 @@
       loadSavedData();
       syncOrders();
       showWhatsNewOnce();
+      renderBoard(); renderTip();
+    }
+
+
+    // ---------- Design preview ("lab"): new looks the owner can switch on/off before they go live ----------
+    // Only the preview site shows the switches; on the live site every lab feature stays off.
+    const LAB_FEATURES = [
+      ["copy", "Friendly copy & nudges", "Plain-spoken, cheeky messages in empty screens, toasts and dialogs, plus a nudge when your PIs sit in Pending for 7+ days."],
+      ["pidone", "“PI done” card", "After creating a PI in IMS: a celebration plus a summary card with SO numbers, value, units and stock, and Copy summary for WhatsApp."],
+      ["board", "Team this week", "A small scoreboard on the Orders screen: PIs, value, payments approved, dispatched — and a ticker of recent team wins."],
+      ["path", "Dotted-path tracking", "Order Status timeline drawn as a dotted path with stage icons and a “← here” marker."],
+      ["style", "Brand styling", "Bold condensed titles with a doodle underline, typewriter numbers, a pastel colour per tab, and handwritten notes like “← copy me!”."],
+      ["tips", "Did-you-know tips", "One rotating tip about the app on the Orders screen; hide it for the day with one tap."]
+    ];
+    var LIVE_HOST = "thewholecd.vercel.app"; // var: say()/lab() can run before this line on first load
+    var labAvailable = location.hostname !== LIVE_HOST;
+    function labFlags() { try { return JSON.parse(localStorage.getItem("twt_lab_v1") || "{}"); } catch { return {}; } }
+    function lab(key) { return labAvailable && labFlags()[key] !== false; }
+    function say(plain, fun) { return lab("copy") ? fun : plain; }
+    function applyLab() {
+      LAB_FEATURES.forEach(([k]) => document.body.classList.toggle("lab-" + k, lab(k)));
+    }
+    function renderLabPanel() {
+      const f = labFlags();
+      $("labPanel").innerHTML = `<h4>Design preview</h4><div class="sub">Only on this preview. Switch each idea on or off and use the app normally.</div>` +
+        LAB_FEATURES.map(([k, name, desc]) => `<div class="lab-row"><b>${escapeHtml(name)}</b><button type="button" class="sw${f[k] !== false ? " on" : ""}" data-lab="${k}" role="switch" aria-checked="${f[k] !== false}" aria-label="${escapeHtml(name)}"></button><small>${escapeHtml(desc)}</small></div>`).join("") +
+        `<div class="lab-actions"><button type="button" class="btn btn-sm" data-lab-all="1">All on</button><button type="button" class="btn btn-sm" data-lab-all="0">All off</button></div>`;
+      $("labPanel").querySelectorAll("[data-lab]").forEach((b) => b.onclick = () => { const g = labFlags(); g[b.dataset.lab] = g[b.dataset.lab] === false; localStorage.setItem("twt_lab_v1", JSON.stringify(g)); labChanged(); });
+      $("labPanel").querySelectorAll("[data-lab-all]").forEach((b) => b.onclick = () => { const on = b.dataset.labAll === "1"; localStorage.setItem("twt_lab_v1", JSON.stringify(Object.fromEntries(LAB_FEATURES.map(([k]) => [k, on])))); labChanged(); });
+    }
+    function labChanged() {
+      applyLab(); renderLabPanel(); renderBoard(); renderTip();
+      if ($("viewHistory").style.display !== "none") renderOrderHistory();
+      if (ord.list.length) renderOrderResults();
+      if (typeof renderTable === "function") renderTable();
+    }
+    if (labAvailable) {
+      $("labBtn").style.display = "inline-flex";
+      $("labBtn").onclick = () => { const open = $("labPanel").style.display !== "block"; $("labPanel").style.display = open ? "block" : "none"; $("labBtn").setAttribute("aria-expanded", open); if (open) renderLabPanel(); };
+    }
+    applyLab();
+
+    // 1 · Nudge for your own PIs pending payment 7+ days
+    var staleOnly = false;
+    var DAY = 86400000;
+    function isStalePending(h) {
+      const me = appSession()?.email || "";
+      const d = historyDate(h);
+      return h.placed_by === me && payStatus(h) === "pending" && ((h.ims && h.ims.so_numbers) || []).length > 0 && d && Date.now() - d.getTime() > 7 * DAY;
+    }
+    function renderPayNudge() {
+      const box = $("payNudge");
+      const n = getOrderHistory().filter(isStalePending).length;
+      if (!lab("copy") || (!n && !staleOnly)) { box.className = ""; box.innerHTML = ""; staleOnly = staleOnly && lab("copy"); return; }
+      box.className = "show";
+      box.innerHTML = staleOnly
+        ? `<span>Showing your PIs pending 7+ days (${n}).</span><button type="button" class="btn btn-sm" data-stale="0">Show all</button>`
+        : `<span>⏳ <b>${n} of your PIs ${n > 1 ? "have" : "has"}</b> been Pending for 7+ days. Worth a nudge to the client or finance?</span><button type="button" class="btn btn-sm" data-stale="1">Show ${n > 1 ? "them" : "it"}</button>`;
+      box.querySelector("[data-stale]").onclick = (e) => { staleOnly = e.target.dataset.stale === "1"; if (staleOnly) payFilter = ""; renderOrderHistory(); };
+    }
+
+    // 2 · "PI done" card + confetti
+    function confetti(n = 70) {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const colors = ["#ab406c", "#ffcaf1", "#ffd987", "#e2ccf7", "#1f9d55", "#732034"];
+      const cx = innerWidth / 2, cy = Math.min(innerHeight * 0.35, 260);
+      for (let i = 0; i < n; i++) {
+        const el = document.createElement("i");
+        el.className = "confetti";
+        el.style.background = colors[i % colors.length];
+        el.style.left = cx + "px"; el.style.top = cy + "px";
+        document.body.appendChild(el);
+        const a = Math.random() * Math.PI * 2, v = 140 + Math.random() * 260;
+        const dx = Math.cos(a) * v, dy = Math.sin(a) * v - 160;
+        el.animate([
+          { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
+          { transform: `translate(${dx}px, ${dy + 420}px) rotate(${Math.random() * 720 - 360}deg)`, opacity: 0 }
+        ], { duration: 1300 + Math.random() * 700, easing: "cubic-bezier(.15,.7,.4,1)" }).onfinish = () => el.remove();
+      }
+    }
+    function renderDoneCard(placed, r) {
+      const box = $("imsDoneCard"), mark = document.querySelector("#imsStageResult .ims-done-mark");
+      if (!lab("pidone") || !placed.length) { box.innerHTML = ""; mark.classList.remove("has-card"); return; }
+      mark.classList.add("has-card");
+      const t = r.totals || {};
+      const sos = placed.map((p) => p.so_number).filter(Boolean);
+      const short = (r.allocations && r.allocations.length ? imsShortfalls(r.allocations) : (ims.short || []));
+      const code = placed[0].customer_code || (ims.rows[0] && ims.rows[0].customer_code) || "";
+      const sc = state.selectedCustomer;
+      const cust = (sc && (!code || sc.code === code) && sc.name) || (state.customers.find((c) => c.code === code) || {}).name || code;
+      const name = personName(appSession()?.email || "").split(" ")[0];
+      const lines = ["Nice one", "Boom", "That's a wrap", "Order in"];
+      const summary = [`PI created ✅`, `SO: ${sos.join(", ")}`, cust ? `Customer: ${cust}` : "", t.pi_value != null ? `PI value: ${rupee(t.pi_value)}` : "", t.qty != null ? `Units: ${Number(t.qty).toLocaleString("en-IN")}` : "", short.length ? `Short on stock: ${short.length} SKU${short.length > 1 ? "s" : ""}` : "All SKUs in stock"].filter(Boolean).join("\n");
+      box.innerHTML = `<div class="done-card">
+        <span class="doodle">✦ ✧</span>
+        <div class="hi">${lines[Math.floor(Math.random() * lines.length)]}${name ? ", " + escapeHtml(name) : ""}! 🎉</div>
+        <div class="sub">PI created in IMS${cust ? ` for <b>${escapeHtml(cust)}</b>` : ""}. Nothing to hide, nothing left to do here.</div>
+        <div class="sos">${sos.map((n) => `<span class="so"><span class="k">SO</span><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("")}</div>
+        <div class="chips">
+          ${t.pi_value != null ? `<span class="chip">${rupee(t.pi_value)} PI value</span>` : ""}
+          ${t.qty != null ? `<span class="chip">${Number(t.qty).toLocaleString("en-IN")} units</span>` : ""}
+          ${t.lines != null ? `<span class="chip">${t.lines} SKU line${t.lines === 1 ? "" : "s"}</span>` : ""}
+          ${short.length ? `<span class="chip warn">${short.length} SKU${short.length > 1 ? "s" : ""} short on stock</span>` : `<span class="chip good">All SKUs in stock ✓</span>`}
+        </div>
+        <div class="row"><button type="button" class="btn btn-sm btn-primary" data-copy-summary>Copy summary for WhatsApp</button></div>
+      </div>`;
+      box.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = () => copyNumber(b.dataset.copy, b); });
+      box.querySelector("[data-copy-summary]").onclick = (e) => copyNumber(summary, e.target, "the PI summary");
+      setTimeout(() => confetti(), 150);
+    }
+
+    // 3 · Team this week
+    function weekStartIST() {
+      const IST = 5.5 * 3600 * 1000, d = new Date(Date.now() + IST);
+      const dow = (d.getUTCDay() + 6) % 7; // Monday = 0
+      d.setUTCHours(0, 0, 0, 0); return d.getTime() - dow * DAY - IST;
+    }
+    function timeAgo(d) {
+      const m = Math.round((Date.now() - d.getTime()) / 60000);
+      if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
+      const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
+      const days = Math.round(h / 24); return `${days} day${days > 1 ? "s" : ""} ago`;
+    }
+    function renderBoard() {
+      const box = $("teamBoard");
+      if (!lab("board")) { box.innerHTML = ""; return; }
+      const all = getOrderHistory(), from = weekStartIST();
+      const week = all.filter((h) => { const d = historyDate(h); return d && d.getTime() >= from; });
+      const pis = week.filter((h) => ((h.ims && h.ims.so_numbers) || []).length);
+      const value = week.reduce((s, h) => s + Number(h.total_value ?? (h.rows || []).reduce((t, r) => t + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0)), 0);
+      const paid = all.filter((h) => payStatus(h) === "paid" && h.payment_updated_at && new Date(h.payment_updated_at).getTime() >= from).length;
+      const sos = [...new Set(all.flatMap((h) => (h.ims && h.ims.so_numbers) || []))];
+      const known = sos.filter((n) => ord.statuses[n.toUpperCase()]);
+      const disp = known.filter((n) => ord.statuses[n.toUpperCase()] === "dispatched").length;
+      const people = new Set(week.map((h) => h.placed_by).filter(Boolean)).size;
+      const recent = all.map((h) => ({ h, d: historyDate(h) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 8);
+      const me = appSession()?.email || "";
+      const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(h.customer_name || h.customer_code || "an order")} · ₹${Number(h.total_value || 0).toLocaleString("en-IN")} · ${escapeHtml(timeAgo(d))}</span>`).join("");
+      box.innerHTML = `<div class="board-head"><h3>Team this week</h3><span class="hand">${pis.length >= 10 ? "on fire this week 🔥" : pis.length ? "keep 'em coming!" : "fresh week, fresh start ✨"}</span></div>
+        <div class="board-kpis">
+          <div class="bk"><div class="v">${week.length}</div><div class="l">order${week.length === 1 ? "" : "s"} made</div><div class="s">${pis.length} uploaded as PIs</div></div>
+          <div class="bk"><div class="v">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : Math.round(value).toLocaleString("en-IN")}</div><div class="l">order value</div><div class="s">est. at MRP</div></div>
+          <div class="bk"><div class="v">${paid}</div><div class="l">payment${paid === 1 ? "" : "s"} approved</div><div class="s">marked this week</div></div>
+          <div class="bk"><div class="v">${known.length ? disp : "—"}</div><div class="l">dispatched</div><div class="s">${known.length ? `of ${known.length} tracked SOs` : "open History to load"}</div></div>
+        </div>
+        ${items ? `<div class="ticker"><div class="ticker-track">${items}${items}</div></div>` : ""}
+        ${people > 1 ? `<div class="muted" style="margin-top:8px;">${people} people placed orders this week.</div>` : ""}`;
+    }
+
+    // 6 · Did-you-know tips
+    const TIPS = [
+      "Tap a status badge under an SO in Order History to jump straight to where that order is.",
+      "Press Esc in the Track lookup to clear it and get the AWB tracker back.",
+      "Order History search works on SO numbers, customer names, codes and even SKUs.",
+      "Only you can change the payment status of PIs you created — so the team always knows who to ask.",
+      "Copy summary on the “PI done” card gives you a ready-to-send message for WhatsApp.",
+      "Bulk paste: drop a list of SKU + qty lines into Bulk Paste instead of adding one by one.",
+      "The ⋯ menu (phone) or the version chip (laptop) shows what's new in each release."
+    ];
+    function renderTip(step) {
+      const box = $("tipBar");
+      const today = new Date().toDateString();
+      if (!lab("tips") || localStorage.getItem("twt_tip_hidden") === today) { box.className = "lab-only"; box.innerHTML = ""; return; }
+      let i = Number(localStorage.getItem("twt_tip_i") || 0);
+      if (step) i = (i + 1) % TIPS.length;
+      localStorage.setItem("twt_tip_i", String(i));
+      box.className = "lab-only show";
+      box.innerHTML = `<span class="hand">psst! 💡</span><span class="t">${escapeHtml(TIPS[i])}</span><button type="button" data-tip="next">Next tip</button><button type="button" data-tip="hide" aria-label="Hide tips for today">Hide today ✕</button>`;
+      box.querySelector('[data-tip="next"]').onclick = () => renderTip(true);
+      box.querySelector('[data-tip="hide"]').onclick = () => { localStorage.setItem("twt_tip_hidden", today); renderTip(); };
+    }
+    // "← copy me!" on your own SO from the last 24 hours
+    function isFreshMine(h) {
+      const me = appSession()?.email || "";
+      const mine = getOrderHistory().filter((x) => x.placed_by === me && ((x.ims && x.ims.so_numbers) || []).length && historyDate(x) && Date.now() - historyDate(x).getTime() < DAY);
+      if (!mine.length) return false;
+      const newest = mine.reduce((a, c) => (historyDate(c) > historyDate(a) ? c : a));
+      return newest.id === h.id;
     }
 
     // ---------- Version + "What's new" ----------
