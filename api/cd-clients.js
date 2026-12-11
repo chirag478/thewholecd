@@ -1,6 +1,6 @@
 // Curated Distribution (CD) client tracker, read live from Google Sheets.
 // Tabs: "Active" (current clients) and "Potential" (leads).
-import { fetchTabCsv } from "./_sheets.js";
+import { fetchTabCsv, clearSheetCache } from "./_sheets.js";
 import { callSheetScript } from "./_sheetscript.js";
 import { requireUser } from "./_auth.js";
 
@@ -130,6 +130,7 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     try { return await writeToSheet(req, res); }
     catch (err) { return res.status(502).json({ ok: false, error: err?.message || "Could not save to the sheet." }); }
+    finally { clearSheetCache(CD_SHEET_ID); } // show the change on the next read, not a minute later
   }
   try {
     const [activeCsv, potentialCsv] = await Promise.all([

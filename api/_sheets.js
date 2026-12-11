@@ -20,7 +20,31 @@ export function extractSpreadsheetId(input) {
   return m ? m[1] : String(input || "").trim();
 }
 
-export async function fetchTabCsv(spreadsheetId, sheetName) {
+// Short-lived server copy of each tab, shared by everyone hitting the same server instance.
+// When many people sync at once, Google sees one request per tab per minute instead of one each,
+// so it doesn't slow down or refuse us. Requests already in flight are shared too.
+const SHEET_TTL_MS = 60 * 1000;
+const sheetCache = new Map(); // "id|tab" -> { at, promise }
+
+export function clearSheetCache(spreadsheetId) {
+  for (const key of sheetCache.keys()) if (!spreadsheetId || key.startsWith(spreadsheetId + "|")) sheetCache.delete(key);
+}
+
+function cached(key, load) {
+  const hit = sheetCache.get(key);
+  if (hit && Date.now() - hit.at < SHEET_TTL_MS) return hit.promise;
+  const promise = load();
+  sheetCache.set(key, { at: Date.now(), promise });
+  promise.catch(() => { if (sheetCache.get(key)?.promise === promise) sheetCache.delete(key); }); // never keep a failure
+  if (sheetCache.size > 50) sheetCache.delete(sheetCache.keys().next().value);
+  return promise;
+}
+
+export function fetchTabCsv(spreadsheetId, sheetName) {
+  return cached(`${spreadsheetId}|${sheetName}`, () => fetchTabCsvFresh(spreadsheetId, sheetName));
+}
+
+async function fetchTabCsvFresh(spreadsheetId, sheetName) {
   // headers=1 forces row 1 to be the header row; without it Google drops
   // header names of numeric columns (e.g. "Shipping Address Pincode*").
   const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
@@ -44,7 +68,11 @@ export async function fetchTabCsv(spreadsheetId, sheetName) {
 
 // Tab names of a public sheet, or null if they can't be read. Needed because Google quietly
 // returns the FIRST tab when asked for a tab that doesn't exist.
-export async function listTabs(spreadsheetId) {
+export function listTabs(spreadsheetId) {
+  return cached(`${spreadsheetId}|#tabs`, () => listTabsFresh(spreadsheetId));
+}
+
+async function listTabsFresh(spreadsheetId) {
   try {
     const resp = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/htmlview`, {
       headers: { "User-Agent": UA }, redirect: "follow"

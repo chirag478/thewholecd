@@ -4,8 +4,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ## Status
 
-- **Live:** 1.5.1 (2026-12-11) — *Order tracking: IMS order status in the Track tab and SO status badges in Order History.* (1.5 on 2026-12-10: SO numbers, payment status, short stock.)
-- **Unreleased:** Clear button for the order lookup (Track tab). Next planned: 1.6.
+- **Live:** 1.5.2 (2026-12-11) — *Smoother Track and faster Sync: Clear button, server-side sheet caching, version + What's new.* (1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
+- **Unreleased:** nothing yet. Next planned: 1.6.
 
 ## Release policy
 
@@ -17,10 +17,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ### Now (1.6)
 - **Check order status with real IMS data** after 1.5.1 goes live (built against the IMS page's own calls; not yet tried with a real session).
-- **Cache sheet data on the server** so Sync is fast for everyone and Google doesn't rate-limit us. *S*
 
 ### Next (1.7 — "Payments & follow-up")
-1. **Show the version in the app** (e.g. "v1.6" in the account menu, and in the *new version ready* bar with a "What's new" link to the changelog). Lets people confirm they're on the latest and see what changed. *S*
 2. **Payment follow-up view:** sort/filter Pending PIs by age ("pending for 7+ days"), so overdue payments stand out. Uses data we already have. *S*
 3. **Payment note / reference** when marking *Paid & Approved* (UTR or finance approver), visible to the team. Saves digging through email later. *M* (one more DB column)
 4. **Retake README screenshots** with demo data, showing the payment tabs and SO numbers. *S*

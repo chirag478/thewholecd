@@ -14,7 +14,7 @@ With **every** change, in the same commit:
 - Version numbers start at **1.5** (live 2026-12-10). The live version is in `package.json`. Minor bump (1.6) for features, patch (1.6.1) for fixes only, 2.0 only with the owner's agreement.
 - After each change, run the **product-manager** agent (or apply its rules from that file) and end the reply with its short report: version status, release advice and 2–4 product suggestions.
 - **Encourage batching.** When the owner wants to deploy a single small, non-urgent change, suggest holding it and bundling it with a few more into one themed version, and say what would pair well. Ship immediately only for fixes to something broken or blocking. The owner still decides.
-- On release: rename `Unreleased` to `## <version> — <date>` with a one-line theme, bump `package.json`, start a fresh `Unreleased`, then fast-forward `main`.
+- On release: rename `Unreleased` to `## <version> — <date>` with a one-line theme, bump `package.json` **and `APP_VERSION` in `public/index.html`**, add the release's 2–4 user-facing highlights to the top of `WHATS_NEW` there (shown once to everyone after the update), start a fresh `Unreleased`, then fast-forward `main`.
 
 ## Workflow
 

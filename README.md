@@ -74,7 +74,9 @@ Vercel serverless functions (api/*.js)
 ```
 
 - **No framework, no build.** The whole UI is `public/index.html`; each file in `api/` is one Vercel function. Files starting with `_` are shared helpers.
-- **Sheets are read-only.** SKUs always come from the main sheet's **Master** tab. Customers come from **CX Sheet**, plus the extra Unicom customer sheet. A safety net keeps the last good SKU list if the sheet suddenly comes back empty or half-empty.
+- **Sheets are read-only** and kept on the server for one minute (shared by everyone), so many people syncing at once cost Google one read per tab.
+- **Versions.** `APP_VERSION` and the `WHATS_NEW` list near the end of `public/index.html` drive the version chip and the *What's new* window; they match `package.json` and `CHANGELOG.md`.
+- **Sheet tabs.** SKUs always come from the main sheet's **Master** tab. Customers come from **CX Sheet**, plus the extra Unicom customer sheet. A safety net keeps the last good SKU list if the sheet suddenly comes back empty or half-empty.
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid until the end of the day (IST). Every API route except `ims` and `health` requires it.
 - **Order status is read-only.** The server fetches the IMS order bundle with the user's own IMS session, keeps it for 3 minutes, and sends back only the orders that match. People see orders only if their IMS account can open the Order & Outbound dashboard.
 - **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves. Orders made offline are kept on the device and uploaded on the next sync.

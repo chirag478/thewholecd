@@ -17,7 +17,7 @@ The people using it are a small sales / CD ops team who create proforma invoices
    - Minor bump (1.5 → 1.6) for a release with new features or visible changes.
    - Patch (1.6 → 1.6.1) for a release that only fixes bugs or text.
    - Major (→ 2.0) only for a big redesign or new core workflow, and only if the owner agrees.
-   - On release: rename `Unreleased` to the new version and date, update `package.json`, and start a fresh empty `Unreleased`.
+   - On release: rename `Unreleased` to the new version and date, update `package.json` and `APP_VERSION` in `public/index.html`, add the highlights to `WHATS_NEW` in `public/index.html`, and start a fresh empty `Unreleased`.
 3. **`PRODUCT.md`** — the product view:
    - current version and what's in it;
    - what's waiting in Unreleased;

@@ -113,6 +113,20 @@
     .brand-logo img { height: 100%; width: auto; display: block; }
     .brand h1 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: #ffffff; }
     .brand-sub { font-size: 12px; color: rgba(255, 255, 255, 0.78); }
+    .ver-chip { font: inherit; font-size: 11px; font-weight: 800; color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 1px 8px; margin-left: 6px; cursor: pointer; vertical-align: 1px; }
+    .ver-chip:hover { background: rgba(255,255,255,.24); }
+    #newsModal .modal { max-width: 520px; max-height: 88vh; overflow: auto; }
+    .news-head { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+    .news-head img { width: 44px; height: 44px; border-radius: 12px; }
+    .news-head h3 { margin: 0; font-size: 18px; font-weight: 800; color: var(--ink); }
+    .news-head .muted { margin-top: 2px; }
+    .news-ver { margin-top: 16px; }
+    .news-ver h4 { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--brand); display: flex; align-items: center; gap: 8px; }
+    .news-ver h4 .tag { font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; background: #e9f8ef; color: #1f7a4d; border: 1px solid #9fd8b8; border-radius: 6px; padding: 1px 6px; }
+    .news-ver h4 small { color: var(--mut); font-weight: 600; font-size: 12px; }
+    .news-ver ul { margin: 0; padding-left: 18px; display: grid; gap: 5px; font-size: 13.5px; color: var(--ink); line-height: 1.4; }
+    .news-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+    .news-foot a { font-size: 13px; font-weight: 700; color: var(--brand); }
     .badge {
       font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
       background: rgba(255, 255, 255, 0.14); color: #ffffff;
@@ -826,7 +840,7 @@
         <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
         <div>
           <h1>THE WHOLE CD</h1>
-          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking</div>
+          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.5.2</button></div>
         </div>
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
@@ -1284,8 +1298,21 @@
       <button type="button" class="menu-item" id="menuSound"><span class="mi-ico" id="menuSoundIco">&#128266;</span><span id="menuSoundText">Sounds on</span></button>
       <button type="button" class="menu-item" id="menuInstall"><span class="mi-ico">&#11015;</span>Install app on this phone</button>
       <button type="button" class="menu-item" id="menuData"><span class="mi-ico">&#9881;</span>Load a different customer sheet</button>
+      <button type="button" class="menu-item" id="menuNews"><span class="mi-ico">&#10024;</span>What's new<small id="menuNewsVer"></small></button>
       <button type="button" class="menu-item" id="menuSignOut"><span class="mi-ico">&#9211;</span><span id="menuSignOutText">Sign out</span></button>
       <button type="button" class="btn sheet-cancel" onclick="closeModal('moreModal')">Close</button>
+    </div>
+  </div>
+
+  <!-- What's new -->
+  <div class="modal-backdrop" id="newsModal" role="dialog" aria-modal="true" aria-labelledby="newsTitle">
+    <div class="modal">
+      <div class="news-head"><img src="/icons/icon-192.png" alt="" /><div><h3 id="newsTitle">What's new</h3><div class="muted" id="newsSub"></div></div></div>
+      <div id="newsBody"></div>
+      <div class="news-foot">
+        <a href="https://github.com/chirag478/thewholecd/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog &#8599;</a>
+        <button type="button" class="btn btn-primary" onclick="closeModal('newsModal')">Got it</button>
+      </div>
     </div>
   </div>
 
@@ -3718,7 +3745,45 @@
       state.started = true;
       loadSavedData();
       syncOrders();
+      showWhatsNewOnce();
     }
+
+    // ---------- Version + "What's new" ----------
+    // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
+    const APP_VERSION = "1.5.2";
+    const WHATS_NEW = [
+      { v: "1.5.2", date: "11 Dec 2026", items: [
+        "Track: a Clear button (or Esc) empties the order lookup, so the AWB tracker comes back into view.",
+        "Faster Sync: customer and SKU sheets are now shared between everyone for a minute instead of being re-read for each person.",
+        "You can now see the app version here, and what changed in each release."
+      ] },
+      { v: "1.5.1", date: "11 Dec 2026", items: [
+        "Track: Order Status from IMS. Look up a PO, SO, customer or code and see where it is: in the warehouse, picking, packing or dispatched.",
+        "Order History: a live status badge under each SO number. Tap it to open the full status."
+      ] },
+      { v: "1.5", date: "10 Dec 2026", items: [
+        "Order History: payment status tabs (Pending / Paid & Approved). Only the person who created a PI can change it.",
+        "SO numbers filled in automatically from the PI, with one-tap copy.",
+        "Before creating a PI, see which SKUs IMS can't fully allocate."
+      ] }
+    ];
+    function openWhatsNew() {
+      $("newsSub").textContent = `THE WHOLE CD · you're on v${APP_VERSION}`;
+      $("newsBody").innerHTML = WHATS_NEW.map((r, i) => `<div class="news-ver"><h4>v${escapeHtml(r.v)} ${i === 0 ? '<span class="tag">Latest</span>' : ""}<small>${escapeHtml(r.date)}</small></h4><ul>${r.items.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`).join("");
+      localStorage.setItem("twt_seen_version", APP_VERSION);
+      openModal("newsModal");
+    }
+    // Show the highlights once after each new version, a moment after the app opens.
+    function showWhatsNewOnce() {
+      if (localStorage.getItem("twt_seen_version") === APP_VERSION) return;
+      setTimeout(() => { if (!document.querySelector(".modal-backdrop.open, .modal-backdrop[style*='flex']")) openWhatsNew(); }, 1800);
+    }
+    $("btnVersion").textContent = "v" + APP_VERSION;
+    $("btnVersion").onclick = (e) => { e.stopPropagation(); fx.tap(); openWhatsNew(); };
+    $("menuNewsVer").textContent = "v" + APP_VERSION;
+    $("menuNews").onclick = () => { closeModal("moreModal"); openWhatsNew(); };
+    $("newsModal").addEventListener("click", (e) => { if (e.target.id === "newsModal") closeModal("newsModal"); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("newsModal").style.display === "flex") closeModal("newsModal"); });
 
     initDates();
     renderUser();

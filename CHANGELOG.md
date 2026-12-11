@@ -7,6 +7,14 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+*Nothing yet.*
+
+## 1.5.2 — 2026-12-11
+
+*Theme: smoother Track and faster Sync.*
+
+- **Version and "What's new".** The app shows its version (chip next to the title on laptops, *What's new* in the ⋯ menu on phones). After each update, a short "What's new" opens once with the highlights; a link goes to this changelog.
+- **Faster Sync.** The server keeps each Google Sheet tab for one minute and shares it between everyone, so Sync is quicker and Google doesn't slow us down when many people sync at once. Saving a CD client still shows up immediately.
 - **Track: Clear button for the order lookup.** After a lookup, *✕ Clear* (or Esc) empties the results so the AWB tracker below comes straight back into view.
 
 ## 1.5.1 — 2026-12-11
