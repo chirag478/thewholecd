@@ -5,8 +5,16 @@ Internal web app for The Whole Truth's Curated Distribution team. Live at https:
 ## Keep the docs current (every change)
 
 With **every** change, in the same commit:
-1. Add an entry at the top of `CHANGELOG.md` under today's date: what changed for users, and mark it *(not yet live on `main`)*. When it is deployed, change the mark to *(live)*.
+1. Add an entry under `## Unreleased` at the top of `CHANGELOG.md`: what changed, written for users.
 2. Update `README.md` if the change adds, removes or changes a feature, a setup step, an env variable, a file or an API route.
+3. Keep `PRODUCT.md` current (status, backlog) — the **product-manager** agent (`.claude/agents/product-manager.md`) owns it.
+
+## Versions and releases
+
+- Version numbers start at **1.5** (live 2026-12-10). The live version is in `package.json`. Minor bump (1.6) for features, patch (1.6.1) for fixes only, 2.0 only with the owner's agreement.
+- After each change, run the **product-manager** agent (or apply its rules from that file) and end the reply with its short report: version status, release advice and 2–4 product suggestions.
+- **Encourage batching.** When the owner wants to deploy a single small, non-urgent change, suggest holding it and bundling it with a few more into one themed version, and say what would pair well. Ship immediately only for fixes to something broken or blocking. The owner still decides.
+- On release: rename `Unreleased` to `## <version> — <date>` with a one-line theme, bump `package.json`, start a fresh `Unreleased`, then fast-forward `main`.
 
 ## Workflow
 

@@ -100,6 +100,8 @@ api/
   _auth.js  _supabase.js  _sheets.js  _sheetscript.js  _uniware.js   shared helpers
 CHANGELOG.md                    every change, newest first
 CLAUDE.md                       working notes for Claude Code sessions
+PRODUCT.md                      product view: version, backlog, open questions
+.claude/agents/product-manager.md  product manager agent (changelog, versions, release advice)
 supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker

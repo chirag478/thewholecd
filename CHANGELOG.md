@@ -1,26 +1,36 @@
 # Changelog
 
-Every change to THE WHOLE CD, newest first. Each entry says what changed for the people using the app and whether it is **live** on https://thewholecd.vercel.app yet.
+Every change to THE WHOLE CD, newest first, written for the people using the app.
+**Unreleased** = done and pushed to the working branch but not yet on the live site. Each version below is a release that went live on https://thewholecd.vercel.app.
 
-## 2026-12-11
+Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `package.json`.
 
-- **Docs:** README updated for the short-stock list, SO numbers, payment status and the update bar. Added this changelog and `CLAUDE.md` (working notes for future sessions). *(not yet live on `main`)*
+## Unreleased
 
-## 2026-12-10
+*Planned as 1.6. Not live yet.*
 
-- **Order history: payment status.** New *All / Pending / Paid & Approved* tabs and a Payment column. Every PI starts as Pending; only the person who created a PI can change it (enforced by the server). Payment status is included in the CSV export. Needs `supabase/pi_orders_payment.sql` run once. *(live)*
-- **Order history: SO number only.** The PO number was removed; the SO number (the *Sales Order Number* on the PI PDF) is filled in automatically when a PI is created. *(live)*
-- **Order history: + Add SO** for your own orders that have no SO number yet. *(live)*
-- **New-version bar.** Open pages show "A new version of THE WHOLE CD is ready — Refresh" after a deploy. *(live)*
-- **Order history: copy buttons** for SO numbers, and a fix for a race that could lose the IMS numbers right after creating a PI. *(live)*
-- **Order history layout** tidied on laptop and phone. *(live)*
-- **Upload to IMS: short-stock list.** Before creating the PI, lists SKUs IMS can't fully allocate (ordered vs available) with *Copy list*; shown again after the PI is created. *(live)*
-- **README** with screenshots (made-up demo data). *(live)*
-- **Themed dialogs** replace the browser's confirm boxes (sign out, delete order, duplicate warning). *(live)*
+- **Docs:** README updated for the short-stock list, SO numbers, payment status and the update bar.
+- **Docs:** added this changelog, `CLAUDE.md` (working notes for every session) and `PRODUCT.md` (product view: versions, backlog, open questions).
+- **Process:** a product manager agent (`.claude/agents/product-manager.md`) records every change, suggests what to build next and when to bundle changes into a release. Version numbering starts at 1.5.
+
+## 1.5 — 2026-12-10
+
+*Theme: order history you can act on — SO numbers, payment status, short stock.*
+
+- **Order history: payment status.** New *All / Pending / Paid & Approved* tabs and a Payment column. Every PI starts as Pending; only the person who created a PI can change it (enforced by the server). Payment status is included in the CSV export. Needs `supabase/pi_orders_payment.sql` run once.
+- **Order history: SO number only.** The PO number was removed; the SO number (the *Sales Order Number* on the PI PDF) is filled in automatically when a PI is created.
+- **Order history: + Add SO** for your own orders that have no SO number yet.
+- **New-version bar.** Open pages show "A new version of THE WHOLE CD is ready — Refresh" after a deploy.
+- **Order history: copy buttons** for SO numbers, and a fix for a race that could lose the IMS numbers right after creating a PI.
+- **Order history layout** tidied on laptop and phone.
+- **Upload to IMS: short-stock list.** Before creating the PI, lists SKUs IMS can't fully allocate (ordered vs available) with *Copy list*; shown again after the PI is created.
+- **README** with screenshots (made-up demo data).
+- **Themed dialogs** replace the browser's confirm boxes (sign out, delete order, duplicate warning).
 - Repo renamed to `chirag478/thewholecd`; commit history attributed to chirag478.
 
-## 2026-12-09
+## Before 1.5
 
+### 2026-12-09
 - **Phone:** bright yellow Install button next to Sync.
 - **Fix:** Upload to IMS window spilling out of its box.
 - **Shared order history in Supabase** (instead of a Google Sheet), with a setup check at `/api/health`.
@@ -35,7 +45,7 @@ Every change to THE WHOLE CD, newest first. Each entry says what changed for the
 - **Order History** tab added; Uniware Invoices tab hidden for now.
 - Uniware Invoices tab (on hold), customers merged from the Unicom customer sheet, wordmark logo.
 
-## 2026-12-07 – 08
+### 2026-12-07 – 08
 
 - First version: PI Order Builder and AWB Tracker, sheet sync, status banner, favicon.
 - Fix: Rivigo / Shiprocket Cargo false positives in AWB tracking.
