@@ -482,6 +482,17 @@
     .done-card .row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
     .done-card .doodle { position: absolute; right: 14px; top: 10px; font-size: 22px; color: #ab406c; opacity: .7; font-family: "TWT Hand", cursive; transform: rotate(8deg); }
     body.lab-pidone .ims-done-mark.has-card { display: none; }
+    /* With the PI done card, the card says it all: no repeated totals, raw IMS text or one-row table. */
+    #imsStageResult.with-card #imsResSummary, #imsStageResult.with-card #imsResTotals, #imsStageResult.with-card #imsResPoMap,
+    #imsStageResult.with-card.single-so .ims-table { display: none; }
+    .done-card.calm { background: #fbf8f9; border-color: #d9c6cf; }
+    .done-card.calm .hi { color: #6b3a52; }
+    .done-card .so .btn { margin-left: 2px; }
+    .done-card .meta { font-size: 12.5px; color: #6f5f67; margin-top: 10px; }
+    .done-card .meta b { color: #2b2226; }
+    .done-card details { margin-top: 10px; font-size: 12px; color: #6f5f67; }
+    .done-card details summary { cursor: pointer; width: max-content; }
+    .done-card details p { margin: 6px 0 0; white-space: pre-line; }
     .confetti { position: fixed; z-index: 2000; width: 9px; height: 14px; border-radius: 2px; pointer-events: none; will-change: transform, opacity; }
 
     /* 3 · Team board */
@@ -3983,34 +3994,50 @@
       }
     }
     function renderDoneCard(placed, r) {
-      const box = $("imsDoneCard"), mark = document.querySelector("#imsStageResult .ims-done-mark");
-      if (!lab("pidone") || !placed.length) { box.innerHTML = ""; mark.classList.remove("has-card"); return; }
+      const box = $("imsDoneCard"), mark = document.querySelector("#imsStageResult .ims-done-mark"), stage = $("imsStageResult");
+      const on = lab("pidone") && placed.length;
+      stage.classList.toggle("with-card", !!on);
+      stage.classList.toggle("single-so", placed.length === 1);
+      if (!on) { box.innerHTML = ""; mark.classList.remove("has-card"); return; }
       mark.classList.add("has-card");
       const t = r.totals || {};
       const sos = placed.map((p) => p.so_number).filter(Boolean);
+      const imsPos = [...new Set(placed.map((p) => p.po_number).filter(Boolean))];
       const short = (r.allocations && r.allocations.length ? imsShortfalls(r.allocations) : (ims.short || []));
       const code = placed[0].customer_code || (ims.rows[0] && ims.rows[0].customer_code) || "";
       const sc = state.selectedCustomer;
       const cust = (sc && (!code || sc.code === code) && sc.name) || (state.customers.find((c) => c.code === code) || {}).name || code;
       const name = personName(appSession()?.email || "").split(" ")[0];
-      const lines = ["Nice one", "Boom", "That's a wrap", "Order in"];
-      const summary = [`PI created ✅`, `SO: ${sos.join(", ")}`, cust ? `Customer: ${cust}` : "", t.pi_value != null ? `PI value: ${rupee(t.pi_value)}` : "", t.qty != null ? `Units: ${Number(t.qty).toLocaleString("en-IN")}` : "", short.length ? `Short on stock: ${short.length} SKU${short.length > 1 ? "s" : ""}` : "All SKUs in stock"].filter(Boolean).join("\n");
-      box.innerHTML = `<div class="done-card">
-        <span class="doodle">✦ ✧</span>
-        <div class="hi">${lines[Math.floor(Math.random() * lines.length)]}${name ? ", " + escapeHtml(name) : ""}! 🎉</div>
-        <div class="sub">PI created in IMS${cust ? ` for <b>${escapeHtml(cust)}</b>` : ""}. Nothing to hide, nothing left to do here.</div>
-        <div class="sos">${sos.map((n) => `<span class="so"><span class="k">SO</span><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("")}</div>
-        <div class="chips">
-          ${t.pi_value != null ? `<span class="chip">${rupee(t.pi_value)} PI value</span>` : ""}
-          ${t.qty != null ? `<span class="chip">${Number(t.qty).toLocaleString("en-IN")} units</span>` : ""}
-          ${t.lines != null ? `<span class="chip">${t.lines} SKU line${t.lines === 1 ? "" : "s"}</span>` : ""}
-          ${short.length ? `<span class="chip warn">${short.length} SKU${short.length > 1 ? "s" : ""} short on stock</span>` : `<span class="chip good">All SKUs in stock ✓</span>`}
-        </div>
+      const units = Number(t.qty) || 0, value = Number(t.pi_value) || 0;
+      // The mood follows the result: celebrate a full PI, stay calm when stock fell short or nothing could be placed.
+      const empty = t.qty != null && !units;
+      const mood = empty ? "empty" : short.length ? "partial" : "full";
+      const hi = mood === "full" ? `${["Nice one", "Boom", "That's a wrap", "Order in"][Math.floor(Math.random() * 4)]}${name ? ", " + escapeHtml(name) : ""}! 🎉`
+        : mood === "partial" ? "PI created, mostly 👍" : "SO created, PI is empty";
+      const sub = mood === "full" ? `Everything was in stock${cust ? ` for <b>${escapeHtml(cust)}</b>` : ""}. Nothing left to do here.`
+        : mood === "partial" ? `${cust ? `For <b>${escapeHtml(cust)}</b>. ` : ""}${short.length} SKU${short.length > 1 ? "s" : ""} short on stock, listed below.`
+        : `${cust ? `For <b>${escapeHtml(cust)}</b>. ` : ""}Nothing was in stock, so no units are on the PI yet.`;
+      const facts = [
+        value ? `<b>${rupee(value)}</b> PI value` : "",
+        units ? `<b>${units.toLocaleString("en-IN")}</b> unit${units === 1 ? "" : "s"}` : "",
+        Number(t.lines) ? `<b>${t.lines}</b> SKU line${t.lines === 1 ? "" : "s"}` : "",
+        imsPos.length ? `IMS PO <b>${imsPos.map(escapeHtml).join(", ")}</b>` : ""
+      ].filter(Boolean).join(" · ");
+      const summary = [mood === "empty" ? "SO created (nothing in stock yet)" : "PI created ✅", `SO: ${sos.join(", ")}`, cust ? `Customer: ${cust}` : "", value ? `PI value: ${rupee(value)}` : "", units ? `Units: ${units.toLocaleString("en-IN")}` : "", short.length ? `Short on stock: ${short.length} SKU${short.length > 1 ? "s" : ""}` : "All SKUs in stock"].filter(Boolean).join("\n");
+      const details = [r.message || "", t.base_value != null ? `Taxable ${rupee(t.base_value)} · Tax${r.gstPct != null ? ` @ ${r.gstPct}%` : ""} ${rupee(t.tax_value)}` : ""].filter(Boolean).join("\n");
+      box.innerHTML = `<div class="done-card${mood === "full" ? "" : " calm"}">
+        ${mood === "full" ? `<span class="doodle">✦ ✧</span>` : ""}
+        <div class="hi">${hi}</div>
+        <div class="sub">${sub}</div>
+        <div class="sos">${placed.map((p, i) => p.so_number ? `<span class="so"><span class="k">SO</span><strong>${escapeHtml(p.so_number)}</strong>${copyBtnHtml(p.so_number, "SO number")}<button type="button" class="btn btn-sm" data-card-pdf="${i}">PI PDF</button></span>` : "").join("")}</div>
+        ${facts ? `<div class="meta">${facts}</div>` : ""}
         <div class="row"><button type="button" class="btn btn-sm btn-primary" data-copy-summary>Copy summary for WhatsApp</button></div>
+        ${details ? `<details><summary>IMS details</summary><p>${escapeHtml(details)}</p></details>` : ""}
       </div>`;
       box.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = () => copyNumber(b.dataset.copy, b); });
+      box.querySelectorAll("[data-card-pdf]").forEach((b) => { b.onclick = () => imsDownloadPdf(placed[Number(b.dataset.cardPdf)], b); });
       box.querySelector("[data-copy-summary]").onclick = (e) => copyNumber(summary, e.target, "the PI summary");
-      setTimeout(() => confetti(), 150);
+      if (mood === "full") setTimeout(() => confetti(), 150);
     }
 
     // 3 · Team this week
