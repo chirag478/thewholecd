@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.6 (2026-12-11) — *Cleaner, calmer and more us: The Whole Truth look (all six brand features), clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** nothing yet. Admin list needs `ADMIN_EMAILS` set in Vercel.
+- **Unreleased:** Team activity for admins (who signs in, when, on what device) + health shows the admin count. Needs `supabase/app_activity.sql` run once before release. Candidate for 1.7 with the customer-sync fixes.
 
 ## Design principles
 
@@ -36,7 +36,12 @@ Brand cues: huge bold condensed headlines, typewriter (mono) body text, handwrit
 - **Team "Love wall" / weekly scoreboard:** PIs and value this week, top customer, streaks; press-marquee-style ticker of recent wins. *M*
 - **Pastel colour-blocking per tab** and new fonts (free look-alikes, or the brand fonts if design shares the licence). *M*
 
-### Next (1.7 — "Payments & follow-up")
+### Next (1.7 — "Team & data")
+- **Team activity** — built, unreleased.
+- **Customer sync fixes:** Excel upload / linked sheet stops new customers arriving on Sync; read only the `Unicom_Master_CD` tab. *S* (owner to confirm)
+- **Customer source line** in ⋯ (source, count, last updated). *S*
+
+### Then ("Payments & follow-up")
 1. **Payment follow-up view:** sort/filter Pending PIs by age ("pending for 7+ days"), so overdue payments stand out. Uses data we already have. *S*
 2. **Payment note / reference** when marking *Paid & Approved* (UTR or finance approver), visible to the team. Saves digging through email later. *M* (one more DB column)
 3. **Retake README screenshots** with demo data, showing the payment tabs and SO numbers. *S*

@@ -6,7 +6,7 @@
 // POST {action:"restore", logId} -> Undo: puts a just-deleted order back (own deletes only, within 15 minutes)
 //   and removes its log entry, since the delete never really happened.
 // POST {action:"status", id, status} -> sets the payment status ("pending" | "paid"), only if the signed-in user placed it.
-import { requireUser } from "./_auth.js";
+import { requireUser, isAdmin } from "./_auth.js";
 import { db } from "./_supabase.js";
 
 const COLS = "id,placed_by,placed_at,updated_at,customer_code,customer_name,customer_city,po_number,po_date,filename,total_qty,total_value,ims,rows";
@@ -61,11 +61,8 @@ function fromRecord(r) {
   };
 }
 
-// Admins (comma-separated emails in the ADMIN_EMAILS environment variable) can see every deleted
-// order and restore any of them, at any time. Everyone else can only undo their own delete for 15 minutes.
-function isAdmin(email) {
-  return String(process.env.ADMIN_EMAILS || "").toLowerCase().split(/[\s,;]+/).filter(Boolean).includes(String(email).toLowerCase());
-}
+// Admins (ADMIN_EMAILS, see isAdmin in _auth.js) can see every deleted order and restore any of them,
+// at any time. Everyone else can only undo their own delete for 15 minutes.
 
 export default async function handler(req, res) {
   const email = requireUser(req, res);
