@@ -14,6 +14,9 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
   - *Order History:* the customer code sits under the customer name (one column fewer), a shorter summary line, and on phones the date and person filters fold behind a *Filters* button.
   - *CD Clients:* City / POC moved under the client name, *PI Orders* only shows when a client has one, and *Refresh* is gone (Sync Now already re-reads the sheet).
   - *Track:* shorter captions, no extra help line, and an empty AWB list no longer takes up a big box.
+  - *Phone History cards are about half as tall:* customer and code, one line with value · units · who · when, then the SO with its status, payment, and Load / CSV.
+  - *Selected customer box:* shows the name, city and code; the full address, GST and contact open with *Address & GST ▾*.
+  - *Bulk paste* and *Clear all rows* are small icons (hover for the name). Clearing all rows can be undone for 10 seconds.
   - *Design preview:* *Team this week* tiles are lighter (one row on phones), and the tip bar moved below the order.
 - **Deleted orders are logged.** Deleting an order from Order History now first saves a full copy (who deleted it, when, and the order) to a new `pi_orders_deleted` table in Supabase; if that log can't be written, nothing is deleted. Needs `supabase/pi_orders_deleted.sql` run once.
 - **Undo a delete.** After deleting an order from Order History, an *Undo* button shows in the message for 10 seconds and brings the order back exactly as it was, for everyone. You can only undo your own deletes, within 15 minutes; an undone delete is removed from the log, since it never really happened.

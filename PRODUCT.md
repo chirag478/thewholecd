@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.5.2 (2026-12-11) — *Smoother Track and faster Sync: Clear button, server-side sheet caching, version + What's new.* (1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** Design preview with six switchable brand ideas (off on the live site), plus a deleted-orders log (`pi_orders_deleted`, SQL run by the owner) with a 10-second Undo after deleting, and a decluttered PI done screen, and a clutter pass over every screen (header menu, one PO line, CSV menu, merged columns, phone filters). Owner is reviewing on the preview; approved ones ship as 1.6.
+- **Unreleased:** Design preview with six switchable brand ideas (off on the live site), plus a deleted-orders log (`pi_orders_deleted`, SQL run by the owner) with a 10-second Undo after deleting, and a decluttered PI done screen, and a clutter pass over every screen (header menu, one PO line, CSV menu, merged columns, phone filters, half-height phone History cards, short customer box, icon tools). Owner is reviewing on the preview; approved ones ship as 1.6.
 
 ## Design principles
 

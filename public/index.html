@@ -209,6 +209,9 @@
       background: rgba(25, 135, 84, 0.07); border: 1.5px solid rgba(25, 135, 84, 0.32);
       display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
     }
+    .cx-more { font: inherit; font-size: 12px; font-weight: 700; color: var(--brand); background: none; border: 0; padding: 2px 0; margin-top: 2px; cursor: pointer; }
+    .icon-tool { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
+    .icon-tool svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .sku-entry-row { display: grid; grid-template-columns: minmax(180px, 2fr) 95px 95px auto; gap: 10px; align-items: end; }
     .sku-entry-row .btn { height: 40px; }
     @media (max-width: 640px) {
@@ -234,6 +237,7 @@
       gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line-2);
     }
     .stats { font-size: 13.5px; color: var(--mut); }
+    td.m-meta { display: none; }
     .po-line { font-size: 13px; color: var(--mut); margin: 0 0 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; }
     .po-line b { color: var(--ink); }
     .csv-menu { position: relative; }
@@ -737,6 +741,9 @@
         text-transform: uppercase; color: var(--mut); margin-bottom: 2px;
       }
       tbody.cards-on-mobile td.m-hide { display: none; }
+      /* Phone History card: customer, one summary line, SO + status, payment, actions. */
+      tbody.cards-on-mobile td.m-meta { display: block; grid-column: 1 / -1; order: -1; font-size: 12.5px; color: var(--mut); margin-top: -4px; }
+      #histBody td.po-cell::before { display: none; }
       tbody.cards-on-mobile td.po-cell { grid-column: 1 / -1; }
       tbody.cards-on-mobile td.pay-cell { grid-column: 1 / -1; }
       tbody.cards-on-mobile td.pay-cell .pay-select { height: 38px; font-size: 13.5px; min-width: 190px; }
@@ -906,6 +913,7 @@
       .search-results { max-height: 52vh; border-radius: 12px; }
       .result-item { padding: 12px; }
       .result-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      #selCxMoreBox .result-sub { display: block; -webkit-line-clamp: unset; overflow: visible; } /* opened on purpose: show it all */
 
       /* Add products */
       .sku-entry-row { grid-template-columns: 1fr 1fr 92px; gap: 10px; }
@@ -1069,8 +1077,12 @@
         <div id="selectedCustomerBox" class="selected-box" style="display:none;">
           <div>
             <div style="font-weight:700; font-size:14px;" id="selCxName"></div>
-            <div class="result-sub" id="selCxAddress"></div>
-            <div class="result-sub" id="selCxMeta"></div>
+            <div class="result-sub" id="selCxShort"></div>
+            <button type="button" class="cx-more" id="btnCxMore" aria-expanded="false">Address &amp; GST &#9662;</button>
+            <div id="selCxMoreBox" style="display:none;">
+              <div class="result-sub" id="selCxAddress"></div>
+              <div class="result-sub" id="selCxMeta"></div>
+            </div>
           </div>
           <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
             <span class="code-pill" id="selCxCode"></span>
@@ -1082,7 +1094,7 @@
       <section class="card">
         <div class="card-title">
           <span>2. Add Products <span class="muted-tag" id="skuCount"></span></span>
-          <button class="btn btn-sm" id="btnBulkPaste">Bulk Paste SKUs</button>
+          <button class="btn btn-sm icon-tool" id="btnBulkPaste" type="button" title="Bulk paste SKUs" aria-label="Bulk paste SKUs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M8 12h8M8 16h5"/></svg></button>
         </div>
         <div class="sku-entry-row">
           <div class="field dropdown-wrap">
@@ -1105,7 +1117,7 @@
       <section class="card">
         <div class="card-title">
           <span>3. Order Preview</span>
-          <button class="btn btn-danger-ghost" id="btnClearAll" style="font-size:12px;">Clear All Rows</button>
+          <button class="btn btn-sm btn-danger-ghost icon-tool" id="btnClearAll" type="button" title="Clear all rows" aria-label="Clear all rows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button>
         </div>
         <div class="po-line" id="poLine" style="display:none;"></div>
         <div class="table-wrap">
@@ -2051,11 +2063,21 @@
       $("selCxAddress").textContent = addrParts.join(", ") || "No shipping address listed";
       const metaParts = [c.location ? `Location: ${c.location}` : "", c.gst ? `GST: ${c.gst}` : "", c.contact_name ? `Contact: ${c.contact_name}` : ""].filter(Boolean);
       $("selCxMeta").textContent = metaParts.join(" · ");
+      // Short by default (city, state); full address, GST and contact on tap.
+      $("selCxShort").textContent = [c.city, c.state].filter(Boolean).join(", ") || c.location || "";
+      $("selCxMoreBox").style.display = "none"; $("btnCxMore").setAttribute("aria-expanded", "false");
+      $("btnCxMore").innerHTML = "Address &amp; GST &#9662;";
       $("selCxCode").textContent = c.code;
       $("selectedCustomerBox").style.display = "flex";
       renderTable();
     }
 
+    $("btnCxMore").onclick = () => {
+      const open = $("selCxMoreBox").style.display === "none";
+      $("selCxMoreBox").style.display = open ? "" : "none";
+      $("btnCxMore").setAttribute("aria-expanded", String(open));
+      $("btnCxMore").innerHTML = open ? "Hide &#9652;" : "Address &amp; GST &#9662;";
+    };
     $("btnClearCx").onclick = () => {
       state.selectedCustomer = null;
       $("selectedCustomerBox").style.display = "none";
@@ -2451,8 +2473,8 @@
         const value = h.total_value ?? (h.rows || []).reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0);
         const tr = document.createElement("tr");
         tr.innerHTML = `
-          <td data-label="Placed">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
-          <td data-label="Placed By"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
+          <td data-label="Placed" class="m-hide">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
+          <td data-label="Placed By" class="m-hide"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
           <td data-label="SO Number" class="po-cell"><div class="po-stack">${(() => {
             // Only the Sales Order number (as printed on the PI PDF); it's filled in automatically when the PI is created.
             const so = (h.ims && h.ims.so_numbers) || [];
@@ -2461,10 +2483,11 @@
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}</div>` : ""}</td>
-          <td data-label="SKUs">${(h.rows || []).length}</td>
-          <td data-label="Total Qty">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
-          <td data-label="Est. Value">&#8377;${Number(value || 0).toLocaleString("en-IN")}</td>
-          <td data-label="Payment" class="pay-cell">${payCellHtml(h, me)}</td>
+          <td class="m-meta">&#8377;${Number(value || 0).toLocaleString("en-IN")} · ${Number(h.total_qty || 0).toLocaleString("en-IN")} units · ${escapeHtml(h.placed_by && h.placed_by !== me ? personName(h.placed_by) : "You")} · ${escapeHtml(d ? d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")}${h.synced ? "" : ` <span class="sync-pill">not synced</span>`}</td>
+          <td data-label="SKUs" class="m-hide">${(h.rows || []).length}</td>
+          <td data-label="Total Qty" class="m-hide">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
+          <td data-label="Est. Value" class="m-hide">&#8377;${Number(value || 0).toLocaleString("en-IN")}</td>
+          <td class="pay-cell">${payCellHtml(h, me)}</td>
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
             <button class="btn btn-sm btn-primary" data-act="load">Load</button>
             <button class="btn btn-sm" data-act="csv">CSV</button>
@@ -2556,7 +2579,13 @@
       $("orderStats").innerHTML = `<strong>${rows.length}</strong> line items &middot; Total Qty: <strong>${totalQty}</strong> &middot; Est. MRP Value: <strong>&#8377;${totalVal.toLocaleString("en-IN")}</strong>`;
     }
 
-    $("btnClearAll").onclick = () => { state.items = []; renderTable(); };
+    // Clearing is a small icon now, so it can be undone for 10 seconds.
+    $("btnClearAll").onclick = () => {
+      if (!state.items.length) return;
+      const before = state.items.slice();
+      state.items = []; renderTable();
+      showToast(`Cleared ${before.length} row${before.length === 1 ? "" : "s"}.`, "success", 10000, { label: "Undo", onClick: () => { state.items = before; renderTable(); showToast("Rows are back.", "success"); } });
+    };
 
     // Close the CSV menu after picking something, or when clicking elsewhere.
     document.addEventListener("click", (e) => { const m = $("csvMenu"); if (m.open && (!m.contains(e.target) || e.target.closest(".csv-pop .btn"))) m.open = false; });
