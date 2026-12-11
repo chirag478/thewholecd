@@ -4,8 +4,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ## Status
 
-- **Live:** 1.5.2 (2026-12-11) — *Smoother Track and faster Sync: Clear button, server-side sheet caching, version + What's new.* (1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** Design preview with six switchable brand ideas (off on the live site), plus a deleted-orders log (`pi_orders_deleted`, SQL run by the owner) with a 10-second Undo after deleting, and a decluttered PI done screen, and a clutter pass over every screen (header menu, one PO line, CSV menu, merged columns, phone filters, half-height phone History cards, short customer box, icon tools, one-line phone CD Clients cards) and a Recently deleted view for admins (needs `ADMIN_EMAILS` set in Vercel). Owner is reviewing on the preview; approved ones ship as 1.6.
+- **Live:** 1.6 (2026-12-11) — *Cleaner and calmer: clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
+- **Unreleased:** nothing yet. Still waiting on the owner: keep/drop for the six Design preview ideas (preview-only; switching the kept ones on for everyone would be 1.6.1/1.7). Admin list needs `ADMIN_EMAILS` set in Vercel.
 
 ## Design principles
 

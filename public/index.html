@@ -1030,7 +1030,7 @@
         <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
         <div>
           <h1>THE WHOLE CD</h1>
-          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.5.2</button></div>
+          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.6</button></div>
         </div>
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
@@ -4258,8 +4258,14 @@
 
     // ---------- Version + "What's new" ----------
     // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
-    const APP_VERSION = "1.5.2";
+    const APP_VERSION = "1.6";
     const WHATS_NEW = [
+      { v: "1.6", date: "11 Dec 2026", items: [
+        "Less clutter on every screen: the header buttons and CSV options now sit in menus, the PO details show once above your order lines, and phone cards for History and CD Clients are about half as tall.",
+        "Deleted an order by mistake? Tap Undo in the message that appears; you have 10 seconds. Clearing all rows in the builder can be undone the same way.",
+        "Every deleted order is now kept on record, and admins can restore any of them from Recently deleted in Order History.",
+        "On phones, History and CD Clients filters fold behind a Filters button, and the selected customer shows just name, city and code (tap Address & GST for the rest)."
+      ] },
       { v: "1.5.2", date: "11 Dec 2026", items: [
         "Track: a Clear button (or Esc) empties the order lookup, so the AWB tracker comes back into view.",
         "Faster Sync: customer and SKU sheets are now shared between everyone for a minute instead of being re-read for each person.",

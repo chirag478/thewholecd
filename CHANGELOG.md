@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+_Nothing yet._
+
+## 1.6 — 2026-12-11
+
+*Theme: cleaner and calmer — less clutter everywhere, Undo, and a record of every deleted order.* The six Design preview ideas stay preview-only until the owner picks which to keep.
+
 - **Less clutter across the app.** Each fact now shows once:
   - *Header:* Load sheet, Install app and Sounds moved into the ⋯ menu on laptops too, leaving Sync, your name, ⋯ and Open IMS.
   - *PI Order Builder:* the green "Live from Google Sheet" bar only appears when something needs attention. The PO number, dates and customer code show once above the order lines instead of on every row. Copy / Save As / Download are in one *CSV ▾* menu next to Upload to IMS. Shorter card titles; the Enter tip moved into the SKU box.
