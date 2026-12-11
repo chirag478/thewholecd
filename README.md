@@ -24,7 +24,7 @@
 | **Upload to IMS** | Sends the order straight to IMS *Instant PI PO*: check stock and codes, preview the PI value and tax, then create the sales order, without downloading a CSV by hand. Before you create the PI, a **short-stock list** shows which SKUs IMS can't fully allocate (ordered vs available), with a one-tap *Copy list*. |
 | **Order History** | One shared history for the whole team, on every device. Each order shows who placed it and its **SO number** (the *Sales Order Number* on the PI PDF), filled in automatically when the PI is created and copyable in one tap; *+ Add* lets you type one in for older orders. **Payment status** tabs (*All / Pending / Paid & Approved*) track whether the client has paid and finance has approved; only the person who created a PI can change its status. Filter by person, date, SO, customer, code or SKU; export to CSV. |
 | **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. |
-| **Track AWB** | Paste any tracking number. The app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
+| **Track** | **Order Status (IMS):** look up any open or recent order by PO, SO, customer or code and see its stage (in the warehouse, picking, packing, dispatched), quantities, dates and per-SKU allocation, the same data as the IMS Order Lookup. Order History shows each SO's stage as a badge. **AWB lookup:** paste any tracking number; the app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
 | **Sign-in** | Only people with IMS access can get in: enter your IMS email, then the 6-digit code IMS emails you. You stay signed in for the rest of the day. |
 
 ## Screenshots
@@ -68,6 +68,7 @@ Browser (public/index.html, one page, no build step)
 Vercel serverless functions (api/*.js)
    ├── Google Sheets (read-only) ─ customers (CX Sheet), SKUs (Master), My Customers, CD tracker
    ├── IMS (cs.twtsc.org) ─────── sign-in codes, Instant PI PO check / preview / create, PI PDF
+   ├── IMS (ims.twtsc.org) ────── order status (read-only, the Order Lookup data)
    ├── Supabase (Postgres) ────── shared order history (table pi_orders)
    └── Courier sites ──────────── AWB lookups
 ```
@@ -75,6 +76,7 @@ Vercel serverless functions (api/*.js)
 - **No framework, no build.** The whole UI is `public/index.html`; each file in `api/` is one Vercel function. Files starting with `_` are shared helpers.
 - **Sheets are read-only.** SKUs always come from the main sheet's **Master** tab. Customers come from **CX Sheet**, plus the extra Unicom customer sheet. A safety net keeps the last good SKU list if the sheet suddenly comes back empty or half-empty.
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid until the end of the day (IST). Every API route except `ims` and `health` requires it.
+- **Order status is read-only.** The server fetches the IMS order bundle with the user's own IMS session, keeps it for 3 minutes, and sends back only the orders that match. People see orders only if their IMS account can open the Order & Outbound dashboard.
 - **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves. Orders made offline are kept on the device and uploaded on the next sync.
 - **Payment status** is stored on each order (`payment_status`, `payment_updated_at`, `payment_updated_by`). The server only accepts a change from the order's creator, and syncing an order never overwrites its status.
 - **Installable (PWA).** `manifest.webmanifest` plus a minimal service worker. Nothing is cached, so everyone always gets the latest version. When a new version is deployed, open pages show a *"new version is ready — Refresh"* bar.
@@ -88,7 +90,7 @@ public/
   sw.js                  minimal service worker (no caching)
   icons/, twt-logo.png
 api/
-  ims.js                 IMS proxy: sign-in codes, Instant PI PO, PI PDF
+  ims.js                 IMS proxy: sign-in codes, Instant PI PO, PI PDF, order status lookup
   orders.js              shared order history (Supabase)
   fetch-sheet.js         customers + SKUs from Google Sheets
   sku-master.js          SKU list only
@@ -128,6 +130,7 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 | `SUPABASE_SERVICE_ROLE_KEY` | yes (added by Vercel) | Server-only database key. Never put it in the page or share it. |
 | `APP_AUTH_SECRET` | optional | Secret used to sign sign-in passes. If missing, a long Supabase secret is used. |
 | `IMS_BASE_URL` | optional | Defaults to `https://cs.twtsc.org` |
+| `IMS_ORDERS_BASE_URL` | optional | Where order status is read from. Defaults to `https://ims.twtsc.org` (falls back to `IMS_BASE_URL`) |
 | `CD_SHEET_WEBHOOK_URL`, `CD_SHEET_SECRET` | optional | Lets the CD Clients tab add/edit rows (via `apps-script/cd-clients.gs`) |
 | `UNIWARE_USERNAME`, `UNIWARE_PASSWORD`, `UNIWARE_TENANT` | optional | Uniware invoices (on hold) |
 

@@ -337,6 +337,84 @@
     .add-so-form input { width: 130px; height: 32px; padding: 0 9px; font-size: 13px; text-transform: uppercase; }
     .add-so-form input.bad { border-color: var(--bad); }
     .add-so-form .btn { height: 32px; }
+    /* Order status from IMS (Track tab + Order History badges) */
+    .ord-search { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+    .ord-msg { margin-top: 10px; font-size: 13px; color: var(--mut); }
+    .ord-msg.err { color: var(--bad); }
+    .ord-list { display: grid; gap: 10px; margin-top: 12px; }
+    .ord-item { border: 1px solid var(--line); border-radius: 14px; background: #fff; overflow: hidden; }
+    .ord-item.open { border-color: #c9a3ad; box-shadow: 0 6px 18px rgba(115,32,52,.08); }
+    .ord-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 12px 14px; cursor: pointer; width: 100%; text-align: left; background: none; border: 0; font: inherit; color: inherit; }
+    .ord-head:hover { background: var(--card-2); }
+    .ord-nums { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-weight: 800; font-size: 14px; }
+    .ord-nums .lbl { font-size: 10.5px; font-weight: 800; letter-spacing: .05em; color: var(--mut); margin-right: 4px; }
+    .ord-sub { grid-column: 1 / -1; font-size: 12.5px; color: var(--mut); display: flex; flex-wrap: wrap; gap: 4px 12px; }
+    .ord-sub b { color: var(--ink); font-weight: 700; }
+    .ord-bars { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .ord-bar { font-size: 11.5px; color: var(--mut); min-width: 0; }
+    .ord-bar .t { display: flex; justify-content: space-between; gap: 6px; font-weight: 700; }
+    .ord-bar .t b { color: var(--ink); font-variant-numeric: tabular-nums; }
+    .ord-bar .track { height: 6px; background: var(--line-2); border-radius: 99px; margin-top: 4px; overflow: hidden; }
+    .ord-bar .track i { display: block; height: 100%; background: #732034; border-radius: 99px; }
+    .ord-bar.disp .track i { background: #1f9d55; }
+    .ord-stage { display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+    .ord-stage::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .ord-stage.st-received { background: #f4f1f2; color: #732034; border-color: #dcc7cd; }
+    .ord-stage.st-soft_reserved, .ord-stage.st-hard_allocated, .ord-stage.st-picking, .ord-stage.st-on_table { background: #fff6e0; color: #8a5a00; border-color: #f0c36d; }
+    .ord-stage.st-in_reserve { background: #fdecee; color: #a3242f; border-color: #f0a9b0; }
+    .ord-stage.st-dispatched { background: #e9f8ef; color: #1f7a4d; border-color: #9fd8b8; }
+    .ord-stage.st-cancelled { background: #f1f2f4; color: #6b7480; border-color: #d6dae0; text-decoration: line-through; }
+    button.ord-stage { cursor: pointer; }
+    button.ord-stage:hover { filter: brightness(.97); }
+    .ord-stage.sm { font-size: 11px; padding: 2px 8px; }
+    .ord-detail { border-top: 1px solid var(--line-2); padding: 14px; display: grid; gap: 14px; }
+    .ord-flags { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ord-flag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 8px; background: #fff6e0; color: #8a5a00; border: 1px solid #f0c36d; }
+    .ord-tl { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+    .ord-tl .n { position: relative; text-align: center; font-size: 11.5px; color: var(--mut); padding-top: 26px; }
+    .ord-tl .n::before { content: ""; position: absolute; top: 9px; left: -50%; right: 50%; height: 3px; background: var(--line); }
+    .ord-tl .n:first-child::before { display: none; }
+    .ord-tl .n .d { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 21px; height: 21px; border-radius: 50%; background: #fff; border: 2px solid var(--line); z-index: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; color: #fff; }
+    .ord-tl .n.done .d { background: #1f9d55; border-color: #1f9d55; }
+    .ord-tl .n.done::before, .ord-tl .n.cur::before { background: #1f9d55; }
+    .ord-tl .n.cur .d { background: #732034; border-color: #732034; box-shadow: 0 0 0 4px rgba(115,32,52,.15); }
+    .ord-tl .n.skip .d { background: #f1f2f4; color: var(--mut); }
+    .ord-tl .n .l { font-weight: 700; color: var(--ink); line-height: 1.2; }
+    .ord-tl .n.pend .l { color: var(--mut); font-weight: 600; }
+    .ord-tl .n .t { margin-top: 2px; font-size: 11px; }
+    .ord-dates { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .ord-date { background: var(--card-2); border: 1px solid var(--line-2); border-radius: 10px; padding: 8px 10px; }
+    .ord-date .k { font-size: 10.5px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); }
+    .ord-date .v { font-size: 14px; font-weight: 800; margin-top: 2px; }
+    .ord-date .s { font-size: 11.5px; color: var(--mut); margin-top: 1px; }
+    .ord-skus { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .ord-skus th { text-align: right; font-size: 10.5px; letter-spacing: .04em; text-transform: uppercase; color: var(--mut); padding: 6px 8px; border-bottom: 1px solid var(--line); }
+    .ord-skus td { text-align: right; padding: 7px 8px; border-bottom: 1px solid var(--line-2); font-variant-numeric: tabular-nums; }
+    .ord-skus th:first-child, .ord-skus td:first-child { text-align: left; }
+    .ord-skus td small { display: block; color: var(--mut); font-size: 11px; }
+    .ord-skus tr.tot td { font-weight: 800; border-bottom: 0; }
+    .ord-short { color: var(--bad); font-weight: 700; }
+    .ord-next { font-size: 13px; background: #eefaf3; border: 1px solid #9fd8b8; color: #1f5f3e; border-radius: 10px; padding: 9px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+    .ord-asof { font-size: 11.5px; color: var(--mut); margin-top: 8px; }
+    @media (max-width: 760px) {
+      .ord-search { grid-template-columns: 1fr; }
+      .ord-search .btn { width: 100%; }
+      .ord-head { padding: 12px; grid-template-columns: minmax(0, 1fr); }
+      .ord-head > .ord-stage { justify-self: start; grid-row: 2; }
+      .ord-bars { gap: 8px; }
+      .ord-bar .t { flex-direction: column; gap: 1px; }
+      .ord-skus .col-pick { display: none; }
+      .ord-dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ord-tl { grid-template-columns: 1fr; gap: 0; }
+      .ord-tl .n { text-align: left; padding: 0 0 12px 32px; min-height: 34px; }
+      .ord-tl .n::before { top: -12px; bottom: auto; left: 9px; right: auto; width: 3px; height: 24px; }
+      .ord-tl .n .d { left: 0; transform: none; }
+      .ord-tl .n .t { margin-top: 0; }
+      .ord-skus { font-size: 12px; }
+      .ord-skus th, .ord-skus td { padding: 6px 3px; }
+      .ord-skus th { letter-spacing: 0; font-size: 10px; }
+      .ord-detail { padding: 12px 10px; }
+    }
     /* "New version" bar */
     #updateBar { position: fixed; left: 20px; bottom: 20px; width: max-content; z-index: 60; display: none; align-items: center; gap: 12px;
       background: #1c2430; color: #fff; padding: 10px 10px 10px 16px; border-radius: 14px; box-shadow: 0 12px 30px rgba(0,0,0,.28); font-size: 13.5px; font-weight: 600; max-width: calc(100vw - 24px); }
@@ -773,7 +851,7 @@
       <button class="nav-tab active" id="tabOrders" type="button">PI Order Builder</button>
       <button class="nav-tab" id="tabHistory" type="button">Order History</button>
       <button class="nav-tab" id="tabClients" type="button">CD Clients</button>
-      <button class="nav-tab" id="tabTrackAwb" type="button">Track AWB</button>
+      <button class="nav-tab" id="tabTrackAwb" type="button">Track</button>
       <button class="nav-tab" id="tabInvoices" type="button" style="display:none;">Uniware Invoices</button>
     </div>
 
@@ -888,9 +966,25 @@
     </div>
 
     <div id="viewTrackAwb" style="display:none; gap:16px;">
+      <section class="card" id="ordCard">
+        <div class="card-title">
+          <span>Order Status (IMS)</span>
+          <span class="muted-tag">Same as IMS Order Lookup &middot; open orders, plus dispatched / cancelled in the last 45 days</span>
+        </div>
+        <form class="ord-search" id="ordForm" autocomplete="off">
+          <div class="field">
+            <label for="ordQ">PO, SO, Customer or Code</label>
+            <input id="ordQ" type="text" placeholder="e.g. SO0013809, Zepto, C0100928..." />
+          </div>
+          <button class="btn btn-primary" id="btnOrdSearch" type="submit" style="height:40px;">Look up</button>
+        </form>
+        <div class="ord-msg" id="ordMsg">Find where an order is: in the warehouse, being picked or packed, or dispatched.</div>
+        <div class="ord-list" id="ordResults"></div>
+      </section>
+
       <section class="card">
         <div class="card-title">
-          <span>Track Courier Package (AWB Lookup)</span>
+          <span id="awbCardTitle">Track Courier Package (AWB Lookup)</span>
           <span class="muted-tag">Searches Rivigo, Shiprocket Cargo, Shiprocket, Blue Dart, Ecom Express &amp; more</span>
         </div>
         <div style="display:grid; grid-template-columns: 1fr auto; gap:10px; align-items:end;">
@@ -2135,7 +2229,7 @@
           <td data-label="SO Number" class="po-cell"><div class="po-stack">${(() => {
             // Only the Sales Order number (as printed on the PI PDF); it's filled in automatically when the PI is created.
             const so = (h.ims && h.ims.so_numbers) || [];
-            if (so.length) return so.map((n) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>`).join("");
+            if (so.length) return so.map((n) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}</span>${ordBadgeHtml(n)}`).join("");
             return `<span class="no-so">No SO yet</span>`
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
@@ -2155,6 +2249,7 @@
         const addSo = tr.querySelector("[data-add-so]");
         if (addSo) addSo.onclick = (e) => { e.stopPropagation(); openAddSo(addSo, h); };
         tr.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
+        tr.querySelectorAll("[data-ord-so]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); openOrderStatus(b.dataset.ordSo); }; });
         tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
         const delBtn = tr.querySelector('[data-act="del"]');
@@ -2757,8 +2852,8 @@
       const phone = isPhone();
       if (phone) window.scrollTo(0, 0);
       // Don't pop the keyboard open on phones just for switching tabs.
-      if (tab === "awb") { loadAwbHistory(); if (!phone) $("awbInput").focus(); }
-      if (tab === "history") { renderOrderHistory(); syncOrders(); if (!phone) $("histSearch").focus(); }
+      if (tab === "awb") { loadAwbHistory(); if (!phone && !$("ordQ").value) $("ordQ").focus(); }
+      if (tab === "history") { renderOrderHistory(); syncOrders(); loadHistoryStatuses(); if (!phone) $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
       if (tab === "invoices") { loadFacilities(); if (!phone) $("invPoInput").focus(); }
     }
@@ -2771,6 +2866,162 @@
     $("tabHistory").onclick = () => { fx.tap(); switchTab("history"); };
     $("tabClients").onclick = () => { fx.tap(); switchTab("clients"); };
     $("tabInvoices").onclick = () => switchTab("invoices");
+
+
+    // ---------- Order status from IMS (the IMS "Order Lookup", read-only, through /api/ims op "orders") ----------
+    const ORD_STAGES = [
+      ["received", "Received"], ["soft_reserved", "Material Available"], ["hard_allocated", "Material Allocated"],
+      ["picking", "Picking"], ["on_table", "Packing"], ["in_reserve", "On Hold"], ["dispatched", "Dispatched"]
+    ];
+    const ORD_LABEL = Object.fromEntries([...ORD_STAGES, ["cancelled", "Cancelled"]]);
+    const ord = { list: [], openKey: null, statuses: {}, statusAt: 0, statusLoading: false };
+
+    function ordDate(v, withTime) {
+      if (!v) return "—";
+      const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(v) ? v + "T00:00:00" : v);
+      if (isNaN(d)) return String(v);
+      return withTime ? d.toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" })
+        : d.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
+    }
+    const ordPct = (a, b) => (b > 0 ? Math.min(100, Math.round((a / b) * 100)) : 0);
+    const ordNum = (v) => Number(v || 0).toLocaleString("en-IN");
+    function ordStageHtml(stage, extra = "") {
+      return `<span class="ord-stage st-${escapeHtml(stage)} ${extra}">${escapeHtml(ORD_LABEL[stage] || stage)}</span>`;
+    }
+    function ordBar(label, val, total, cls) {
+      const p = ordPct(val, total);
+      return `<div class="ord-bar ${cls}"><div class="t"><span>${label}</span><b>${ordNum(val)}${cls === "ord" ? " units" : ` · ${p}%`}</b></div><div class="track"><i style="width:${p}%"></i></div></div>`;
+    }
+    function ordTimeline(o) {
+      const idx = ORD_STAGES.findIndex(([k]) => k === o.stage);
+      const when = { received: ordDate(o.poDate), soft_reserved: ordDate(o.softAt, true), hard_allocated: ordDate(o.hardAt, true),
+        picking: ordDate(o.waveCreatedAt, true), on_table: ordDate(o.lastPickedAt, true), in_reserve: ordDate(o.reserveAt, true), dispatched: ordDate(o.salesDispatchDate || o.actualDispatchDate) };
+      return ORD_STAGES.map(([k, label], i) => {
+        let cls = "pend", mark = "", t = "Pending";
+        if (o.stage === "cancelled") { cls = i === 0 ? "done" : "pend"; mark = i === 0 ? "✓" : ""; t = i === 0 ? when.received : "—"; }
+        else if (i === idx) { cls = "cur"; t = when[k]; }
+        else if (i < idx) {
+          if (k === "in_reserve" && !o.reserveAt) { cls = "skip"; mark = "–"; t = "Skipped"; }
+          else { cls = "done"; mark = "✓"; t = when[k]; }
+        }
+        return `<div class="n ${cls}"><span class="d">${mark}</span><div class="l">${escapeHtml(label)}</div><div class="t">${escapeHtml(t)}</div></div>`;
+      }).join("");
+    }
+    function ordDetailHtml(o) {
+      const flags = [];
+      if (o.piRequired) flags.push(`PI · Fund ${escapeHtml(o.fundStatus || "Awaited")}`);
+      if (o.onlyPacking) flags.push("Dispatch Hold");
+      if (o.stage === "cancelled") flags.push("Cancelled in IMS");
+      const short = o.lines.filter((l) => o.stage !== "dispatched" && o.stage !== "cancelled" && Math.max(l.alloc, l.picked, l.disp) + l.soft < l.order);
+      const t = o.totals;
+      const skus = o.lines.map((l) => `<tr><td>${escapeHtml(l.sku)}<small>${escapeHtml(l.skuName)}</small></td><td>${ordNum(l.order)}</td><td>${ordNum(l.alloc)}</td><td class="col-pick">${ordNum(l.picked)}</td><td class="${o.stage === "dispatched" && l.disp < l.order ? "ord-short" : ""}">${ordNum(l.disp)}</td></tr>`).join("");
+      const next = o.stage === "dispatched"
+        ? `<div class="ord-next"><span><b>Dispatched${o.salesDispatchDate ? " on " + escapeHtml(ordDate(o.salesDispatchDate)) : ""}.</b> Paste the AWB from Unicommerce below to track the courier.</span><button type="button" class="btn btn-sm" data-ord-awb>Track AWB ↓</button></div>` : "";
+      return `<div class="ord-detail">
+        ${flags.length ? `<div class="ord-flags">${flags.map((f) => `<span class="ord-flag">${f}</span>`).join("")}</div>` : ""}
+        ${next}
+        <div class="ord-tl">${ordTimeline(o)}</div>
+        <div class="ord-dates">
+          <div class="ord-date"><div class="k">Dispatch</div><div class="v">${escapeHtml(ordDate(o.actualDispatchDate))}</div><div class="s">Planned ${escapeHtml(ordDate(o.plannedDispatchDate))}</div></div>
+          <div class="ord-date"><div class="k">Appointment</div><div class="v">${escapeHtml(ordDate(o.actualAppointmentDate))}</div><div class="s">Planned ${escapeHtml(ordDate(o.plannedAppointmentDate))}</div></div>
+          <div class="ord-date"><div class="k">Sales Dispatch</div><div class="v">${escapeHtml(ordDate(o.salesDispatchDate))}</div><div class="s">${escapeHtml(o.timeliness ? "Timeliness: " + o.timeliness : "Not yet dispatched")}</div></div>
+          <div class="ord-date"><div class="k">PO Date</div><div class="v">${escapeHtml(ordDate(o.poDate))}</div><div class="s">${escapeHtml(o.status || "")}</div></div>
+        </div>
+        ${short.length ? `<div class="ord-msg err" style="margin:0;">${short.length} SKU${short.length > 1 ? "s" : ""} not fully covered by stock yet: ${short.map((l) => escapeHtml(l.sku)).join(", ")}</div>` : ""}
+        <div style="overflow-x:auto;"><table class="ord-skus"><thead><tr><th>SKU</th><th>Ordered</th><th>Allocated</th><th class="col-pick">Picked</th><th>Dispatched</th></tr></thead>
+          <tbody>${skus}<tr class="tot"><td>Total · ${t.lines} line${t.lines === 1 ? "" : "s"}</td><td>${ordNum(t.order)}</td><td>${ordNum(t.alloc)}</td><td class="col-pick">${ordNum(t.picked)}</td><td>${ordNum(t.disp)}</td></tr></tbody></table></div>
+      </div>`;
+    }
+    function renderOrderResults() {
+      const box = $("ordResults");
+      box.innerHTML = ord.list.map((o, i) => {
+        const key = String(o.soId ?? o.soNumber);
+        const open = ord.openKey === key;
+        const t = o.totals;
+        return `<div class="ord-item${open ? " open" : ""}" data-i="${i}">
+          <div class="ord-head" role="button" tabindex="0" aria-expanded="${open}">
+            <div class="ord-nums">
+              <span class="copy-num"><span class="lbl">SO</span>${escapeHtml(o.soNumber || "—")}${copyBtnHtml(o.soNumber, "SO number", true)}</span>
+              <span class="copy-num"><span class="lbl">PO</span>${escapeHtml(o.poNumber || "—")}${copyBtnHtml(o.poNumber, "PO number", true)}</span>
+            </div>
+            ${ordStageHtml(o.stage)}
+            <div class="ord-sub"><b>${escapeHtml(o.customerName || o.customerCode)}</b>${o.customerName && o.customerCode ? `<span>${escapeHtml(o.customerCode)}</span>` : ""}${o.serviceWh ? `<span>${escapeHtml(o.serviceWh)}</span>` : ""}<span>PO ${escapeHtml(ordDate(o.poDate))}</span><span>₹${ordNum(t.value)}</span></div>
+            <div class="ord-bars">${ordBar("Ordered", t.order, t.order, "ord")}${ordBar("Allocated", Math.min(t.order, Math.max(t.alloc, t.picked, t.disp)), t.order, "")}${ordBar("Dispatched", t.disp, t.order, "disp")}</div>
+          </div>
+          ${open ? ordDetailHtml(o) : ""}
+        </div>`;
+      }).join("");
+      box.querySelectorAll(".ord-item").forEach((el) => {
+        const o = ord.list[Number(el.dataset.i)];
+        const key = String(o.soId ?? o.soNumber);
+        const head = el.querySelector(".ord-head");
+        const toggle = () => { ord.openKey = ord.openKey === key ? null : key; renderOrderResults(); };
+        head.onclick = toggle;
+        head.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } };
+        el.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
+        const awb = el.querySelector("[data-ord-awb]");
+        if (awb) awb.onclick = () => { $("awbInput").scrollIntoView({ behavior: "smooth", block: "center" }); $("awbInput").focus(); };
+      });
+    }
+    async function searchOrders(q, { fresh = false, autoOpen = false } = {}) {
+      q = String(q || "").trim();
+      const msg = $("ordMsg");
+      if (q.length < 2) { msg.className = "ord-msg err"; msg.textContent = "Type at least 2 characters of a PO, SO, customer name or code."; return; }
+      const btn = $("btnOrdSearch");
+      btn.disabled = true; btn.textContent = "Looking up…";
+      msg.className = "ord-msg"; msg.textContent = "Checking IMS…";
+      try {
+        const { status, data } = await imsCall("orders", { q, fresh });
+        if (status >= 400 || !data.ok) throw new Error(data.error || `Order lookup failed (HTTP ${status}).`);
+        ord.list = data.orders || [];
+        // Open the order straight away when there's one result, or an exact SO/PO match (e.g. from Order History).
+        const exact = ord.list.find((o) => [o.soNumber, o.poNumber].some((v) => v && v.toUpperCase() === q.toUpperCase()));
+        const pick = ord.list.length === 1 ? ord.list[0] : (autoOpen ? exact : null);
+        ord.openKey = pick ? String(pick.soId ?? pick.soNumber) : null;
+        ord.list.forEach((o) => { if (o.soNumber) ord.statuses[o.soNumber.toUpperCase()] = o.stage; });
+        const asOf = data.asOf ? new Date(data.asOf) : null;
+        msg.className = "ord-msg";
+        msg.innerHTML = ord.list.length
+          ? `${data.total > ord.list.length ? `Showing ${ord.list.length} of ${data.total} orders — type more to narrow down.` : `${ord.list.length} order${ord.list.length > 1 ? "s" : ""} found.`}${asOf && !isNaN(asOf) ? ` <span class="ord-asof">IMS data as of ${escapeHtml(asOf.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }))}</span>` : ""}`
+          : `No open or recent orders match “${escapeHtml(q)}”. IMS keeps dispatched and cancelled orders here for 45 days.`;
+        renderOrderResults();
+      } catch (e) {
+        ord.list = []; renderOrderResults();
+        msg.className = "ord-msg err"; msg.textContent = e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = "Look up";
+      }
+    }
+    $("ordForm").onsubmit = (e) => { e.preventDefault(); fx.tap(); searchOrders($("ordQ").value, { fresh: true }); };
+
+    // Order History: a status badge under each SO number (one IMS call for all of them, at most every 3 minutes).
+    function ordBadgeHtml(so) {
+      const st = ord.statuses[String(so).toUpperCase()];
+      if (!st) return "";
+      return `<button type="button" class="ord-stage sm st-${escapeHtml(st)}" data-ord-so="${escapeHtml(so)}" title="Open the IMS order status">${escapeHtml(ORD_LABEL[st] || st)}</button>`;
+    }
+    async function loadHistoryStatuses(force) {
+      if (ord.statusLoading || !imsSession()) return;
+      if (!force && Date.now() - ord.statusAt < 3 * 60 * 1000) return;
+      const so = [...new Set(getOrderHistory().flatMap((h) => (h.ims && h.ims.so_numbers) || []))].slice(0, 200);
+      if (!so.length) return;
+      ord.statusLoading = true;
+      try {
+        const { status, data } = await imsCall("orders", { so });
+        if (status < 400 && data.ok) {
+          ord.statusAt = Date.now();
+          (data.orders || []).forEach((o) => { if (o.soNumber) ord.statuses[o.soNumber.toUpperCase()] = o.stage; });
+          if ($("viewHistory").style.display !== "none") renderOrderHistory();
+        }
+      } catch { /* badges are a bonus: stay quiet if IMS is unreachable */ }
+      finally { ord.statusLoading = false; }
+    }
+    function openOrderStatus(so) {
+      switchTab("awb");
+      $("ordQ").value = so;
+      searchOrders(so, { autoOpen: true });
+      $("ordCard").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
 
     function getAwbHistory() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.awbs) || "[]"); } catch { return []; }

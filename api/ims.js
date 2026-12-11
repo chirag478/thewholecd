@@ -3,11 +3,110 @@
 // The IMS API does not allow calls from other websites (no CORS), so THE WHOLE CD talks to it
 // through this function. Nothing is stored here: the IMS session token comes from the user's own
 // OTP sign-in, is kept in their browser, and is sent along on each call. Only the Instant PI PO
-// endpoints and the OTP login are reachable through this proxy.
+// endpoints, the OTP login and the read-only order lookup (op "orders") are reachable here.
 
+import crypto from "node:crypto";
 import { authConfigured, signSession } from "./_auth.js";
 
 const IMS_BASE = process.env.IMS_BASE_URL || "https://cs.twtsc.org";
+// The IMS "Order & Outbound" dashboard (ims.twtsc.org/app/oodashboard.html) loads every open
+// order (plus recently dispatched / cancelled ones) from /orderdash/bundle. We read the same
+// data with the user's own IMS session, filter it here and send back only the matching orders.
+const ORDERS_BASES = [...new Set([process.env.IMS_ORDERS_BASE_URL || "https://ims.twtsc.org", IMS_BASE])];
+const BUNDLE_TTL_MS = 3 * 60 * 1000;
+const bundleCache = new Map(); // sha256(token) -> { at, orders, asOf }
+
+function stageOf(o) {
+  if (o.status === "Cancelled") return "cancelled";
+  if (o.status === "Dispatched") return "dispatched";
+  if (o.onTable > 0) return "on_table";
+  if (o.inReserve > 0) return "in_reserve";
+  if (o.waveId != null) return "picking";
+  if (o.hardQty > 0) return "hard_allocated";
+  if (o.softQty > 0) return "soft_reserved";
+  return "received";
+}
+const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+function slimOrder(o) {
+  const lines = (Array.isArray(o.lines) ? o.lines : []).map((l) => ({
+    sku: l.sku || "", skuName: l.skuName || "", order: n(l.order), soft: n(l.soft),
+    alloc: n(l.alloc), picked: n(l.picked), disp: n(l.disp), mrp: n(l.mrp)
+  }));
+  const sum = (k) => lines.reduce((t, l) => t + l[k], 0);
+  return {
+    soId: o.soId ?? null, soNumber: o.soNumber || "", poNumber: o.poNumber || "", poDate: o.poDate || "",
+    customerName: o.customerName || "", customerCode: o.customerCode || "",
+    customerChannel: o.customerChannel || "", customerChain: o.customerChain || "",
+    serviceWh: o.serviceWh || "", defaultWh: o.defaultWh || "",
+    status: o.status || "", stage: stageOf(o),
+    piRequired: !!o.piRequired, fundStatus: o.fundStatus || "", onlyPacking: !!o.onlyPacking,
+    plannedAppointmentDate: o.plannedAppointmentDate || "", actualAppointmentDate: o.actualAppointmentDate || "",
+    plannedDispatchDate: o.plannedDispatchDate || "", actualDispatchDate: o.actualDispatchDate || "",
+    salesDispatchDate: o.salesDispatchDate || "", timeliness: o.timeliness || "",
+    softAt: o.softAt || "", hardAt: o.hardAt || "", waveCreatedAt: o.waveCreatedAt || "",
+    lastPickedAt: o.lastPickedAt || "", reserveAt: o.reserveAt || "",
+    totals: {
+      lines: lines.length, order: sum("order"), soft: sum("soft"), alloc: sum("alloc"),
+      picked: sum("picked"), disp: sum("disp"),
+      value: Math.round(lines.reduce((t, l) => t + l.order * l.mrp, 0))
+    },
+    lines
+  };
+}
+
+// Returns { orders, asOf } or throws an Error with .status (401 session not accepted, 403 no access).
+async function loadBundle(token, fresh) {
+  const key = crypto.createHash("sha256").update(token).digest("hex");
+  const hit = bundleCache.get(key);
+  if (!fresh && hit && Date.now() - hit.at < BUNDLE_TTL_MS) return hit;
+  let last = null;
+  for (const base of ORDERS_BASES) {
+    let r;
+    try {
+      r = await fetch(`${base}/orderdash/bundle`, { headers: { "x-session-token": token } });
+    } catch (e) {
+      last = Object.assign(new Error(`Could not reach IMS: ${e.message}`), { status: 502 });
+      continue;
+    }
+    const text = await r.text();
+    let parsed = null;
+    try { parsed = JSON.parse(text); } catch { /* not json */ }
+    if (r.ok && parsed && Array.isArray(parsed.orders)) {
+      const entry = { at: Date.now(), orders: parsed.orders, asOf: r.headers.get("x-data-as-of") || new Date().toISOString() };
+      bundleCache.set(key, entry);
+      if (bundleCache.size > 30) bundleCache.delete(bundleCache.keys().next().value);
+      return entry;
+    }
+    const msg = (parsed && parsed.error) || `IMS order lookup failed (HTTP ${r.status})`;
+    last = Object.assign(new Error(msg), { status: r.status === 401 ? 401 : r.status === 403 ? 403 : 502 });
+    if (r.status === 403) break; // signed in, but this account can't open the order dashboard
+  }
+  throw last || Object.assign(new Error("IMS order lookup failed."), { status: 502 });
+}
+
+async function ordersLookup(token, b, res) {
+  if (!token) return res.status(401).json({ error: "Please sign in to IMS again." });
+  try {
+    const { orders, asOf } = await loadBundle(token, b.fresh === true);
+    let list;
+    if (Array.isArray(b.so) && b.so.length) {
+      const want = new Set(b.so.slice(0, 200).map((x) => String(x).trim().toUpperCase()).filter(Boolean));
+      list = orders.filter((o) => want.has(String(o.soNumber || "").toUpperCase()));
+    } else {
+      const q = String(b.q || "").trim().toLowerCase();
+      if (q.length < 2) return res.status(400).json({ error: "Type at least 2 characters of a PO, SO, customer name or code." });
+      const has = (v) => v && String(v).toLowerCase().includes(q);
+      list = orders.filter((o) => has(o.poNumber) || has(o.soNumber) || has(o.customerName) || has(o.customerCode));
+    }
+    list.sort((a, c) => String(c.poDate || "").localeCompare(String(a.poDate || "")));
+    const total = list.length;
+    return res.status(200).json({ ok: true, total, asOf, orders: list.slice(0, 40).map(slimOrder) });
+  } catch (e) {
+    if (e.status === 401) return res.status(403).json({ error: "IMS didn't accept your sign-in for order lookup. Sign out and sign in again.", sessionRejected: true });
+    if (e.status === 403) return res.status(403).json({ error: "Your IMS account doesn't have access to the order dashboard. Ask the IMS team for the Order & Outbound dashboard role.", noAccess: true });
+    return res.status(502).json({ error: e.message });
+  }
+}
 
 const OPS = {
   otp: { method: "POST", path: "/login/otp", auth: false, body: (b) => ({ email: b.email }) },
@@ -58,6 +157,7 @@ export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
 
   const b = req.body || {};
+  if (b.op === "orders") return ordersLookup(token, b, res);
   const op = OPS[b.op];
   if (!op) return res.status(400).json({ error: "Unknown IMS action." });
   if (op.auth !== false && !token) return res.status(401).json({ error: "Please sign in to IMS again." });
