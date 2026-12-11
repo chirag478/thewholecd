@@ -209,6 +209,12 @@
       background: rgba(25, 135, 84, 0.07); border: 1.5px solid rgba(25, 135, 84, 0.32);
       display: flex; justify-content: space-between; align-items: flex-start; gap: 12px;
     }
+    .del-modal { max-width: 720px; }
+    .del-list { display: grid; gap: 8px; max-height: min(62vh, 560px); overflow: auto; }
+    .del-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
+    .del-item .t { font-weight: 700; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
+    .del-item .m { grid-column: 1; font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
+    .del-item .btn { grid-row: 1 / span 2; grid-column: 2; }
     .cx-more { font: inherit; font-size: 12px; font-weight: 700; color: var(--brand); background: none; border: 0; padding: 2px 0; margin-top: 2px; cursor: pointer; }
     .icon-tool { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
     .icon-tool svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -247,13 +253,18 @@
       background: var(--card); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 28px rgba(24,32,44,.14); }
     .csv-pop .btn { justify-content: flex-start; width: 100%; }
     .stats strong { color: var(--ink); }
-    .hist-filters { display: grid; grid-template-columns: 1fr 190px 150px 150px auto; gap: 10px; align-items: end; }
+    .hist-filters { display: grid; grid-template-columns: 1fr 190px 150px 150px auto auto; gap: 10px; align-items: end; }
+    @media (max-width: 1180px) and (min-width: 761px) {
+      .hist-filters { grid-template-columns: repeat(3, minmax(0, 1fr)) auto auto; }
+      .hist-filters > :first-child { grid-column: 1 / -1; }
+    }
     .cust-code { font-family: ui-monospace, monospace; font-size: 11.5px; }
     @media (max-width: 760px) {
       /* Phone: search + a Filters button; the rest opens on tap. */
       .hist-filters { grid-template-columns: minmax(0, 1fr) auto; }
       .hist-filters > :not(:first-child):not(#btnHistMore) { display: none; }
-      .hist-filters.open > :not(:first-child) { display: block; grid-column: 1 / -1; }
+      .hist-filters.open > :not(:first-child):not(#btnHistMore) { display: block; grid-column: 1 / -1; }
+      .hist-filters.open > #btnDeleted[style*="none"] { display: none; }
       .hist-filters.open > #btnHistMore { grid-column: auto; grid-row: 1; grid-column-start: 2; }
       .hist-filters label[for="histSearch"] { display: none; }
     }
@@ -744,6 +755,23 @@
       /* Phone History card: customer, one summary line, SO + status, payment, actions. */
       tbody.cards-on-mobile td.m-meta { display: block; grid-column: 1 / -1; order: -1; font-size: 12.5px; color: var(--mut); margin-top: -4px; }
       #histBody td.po-cell::before { display: none; }
+      #cdBody td.m-meta { line-height: 1.7; }
+      /* Phone CD Clients: small number tiles, and Type / Credit / Open Sheet behind Filters. */
+      #cdKpis { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+      #cdKpis .kpi { grid-column: span 2; }
+      #cdKpis .kpi:nth-child(n+4) { grid-column: span 3; } /* 3 tiles, then 2 */
+      #cdKpis .kpi { padding: 8px 10px; }
+      #cdKpis .kpi-label { font-size: 9.5px; letter-spacing: .04em; }
+      #cdKpis .kpi-value { font-size: 16px; }
+      #cdKpis .kpi-sub { display: none; }
+      .cd-filters .cd-opt { display: none !important; }
+      .cd-filters.open .cd-opt { display: block !important; flex: 1 1 100% !important; width: auto !important; }
+      .cd-filters.open a.cd-opt { display: inline-flex !important; justify-content: center; }
+      .cd-filters label[for="cdSearch"] { display: none; }
+      #viewClients .cd-filters > #btnCdMore, #viewClients .cd-filters > #btnCdAdd { flex: 1 1 40% !important; }
+      #cdKpis .kpi-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      #cdBody td.m-meta .tag { font-size: 11px; padding: 1px 7px; }
+      .m-cats { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
       tbody.cards-on-mobile td.po-cell { grid-column: 1 / -1; }
       tbody.cards-on-mobile td.pay-cell { grid-column: 1 / -1; }
       tbody.cards-on-mobile td.pay-cell .pay-select { height: 38px; font-size: 13.5px; min-width: 190px; }
@@ -1229,6 +1257,7 @@
           </div>
           <button class="btn" id="btnHistExport" style="height:40px;">Export CSV</button>
           <button class="btn m-only" id="btnHistMore" type="button" style="height:40px;">Filters</button>
+          <button class="btn" id="btnDeleted" type="button" style="height:40px; display:none;" title="Deleted orders (admins only)">Recently deleted</button>
         </div>
         <div class="pay-tabs" id="payTabs" role="tablist" aria-label="Payment status">
           <button type="button" role="tab" data-pay="" class="on">All <span class="n" id="payCountAll">0</span></button>
@@ -1255,7 +1284,7 @@
           <span>Curated Distribution Clients</span>
           <span class="muted-tag" id="cdStatus">Loading from Google Sheet...</span>
         </div>
-        <div style="display:flex; flex-wrap:wrap; gap:10px; align-items:end;">
+        <div class="cd-filters" id="cdFilters" style="display:flex; flex-wrap:wrap; gap:10px; align-items:end;">
           <div class="seg" role="tablist">
             <button type="button" id="cdSegActive" class="active">Active</button>
             <button type="button" id="cdSegPotential">Potential</button>
@@ -1264,16 +1293,17 @@
             <label for="cdSearch">Search clients</label>
             <input id="cdSearch" type="text" placeholder="e.g. Sub Ko, Whey Protein, Mumbai..." autocomplete="off" />
           </div>
-          <div class="field" style="width:150px;">
+          <div class="field cd-opt" style="width:150px;">
             <label for="cdType">Type</label>
             <select id="cdType"><option value="">All types</option></select>
           </div>
-          <div class="field" style="width:160px;">
+          <div class="field cd-opt" style="width:160px;">
             <label for="cdFilter2" id="cdFilter2Label">Credit Period</label>
             <select id="cdFilter2"><option value="">All</option></select>
           </div>
+          <button class="btn m-only" id="btnCdMore" type="button" style="height:40px;">Filters</button>
           <button class="btn btn-primary" id="btnCdAdd" style="height:40px;">+ Add Client</button>
-          <a class="btn" id="btnCdSheet" style="height:40px; display:inline-flex; align-items:center;" target="_blank" rel="noopener" title="Edit in Google Sheet">Open Sheet &#8599;</a>
+          <a class="btn cd-opt" id="btnCdSheet" style="height:40px; display:inline-flex; align-items:center;" target="_blank" rel="noopener" title="Edit in Google Sheet">Open Sheet &#8599;</a>
         </div>
         <div class="table-wrap" style="margin-top:14px;">
           <table class="table-compact">
@@ -1486,6 +1516,18 @@
         <a href="https://github.com/chirag478/thewholecd/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Full changelog &#8599;</a>
         <button type="button" class="btn btn-primary" onclick="closeModal('newsModal')">Got it</button>
       </div>
+    </div>
+  </div>
+
+  <!-- Recently deleted orders (admins only) -->
+  <div class="modal-backdrop" id="delModal" role="dialog" aria-modal="true" aria-labelledby="delTitle">
+    <div class="modal del-modal">
+      <div class="card-title">
+        <span id="delTitle">Recently deleted</span>
+        <button class="btn btn-danger-ghost" type="button" onclick="closeModal('delModal')">Close</button>
+      </div>
+      <p class="muted" style="margin:0 0 10px;">The last 200 deleted orders. <b>Restore</b> puts one back exactly as it was, under the person who placed it.</p>
+      <div id="delList" class="del-list"></div>
     </div>
   </div>
 
@@ -2359,6 +2401,8 @@
         const waiting = getOrderHistory().filter((h) => !h.synced && (!h.placed_by || h.placed_by === me));
         const waitingIds = new Set(waiting.map((h) => h.id));
         if (typeof d.paymentReady === "boolean") orderSync.paymentReady = d.paymentReady;
+        orderSync.admin = d.admin === true;
+        $("btnDeleted").style.display = orderSync.admin ? "" : "none";
         const server = (d.orders || []).filter((o) => !waitingIds.has(o.id)).map((o) => ({ ...o, synced: true }));
         const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
         setOrderHistory(merged);
@@ -3609,7 +3653,8 @@
         ["Avg Margin", `${avgMargin.toFixed(1)}%`, `${margins.length} clients with margin`],
         ["Potential Leads", p.length, `${pOutlets} outlets in pipeline`]
       ];
-      $("cdKpis").innerHTML = tiles.map(([l, v, sub]) => `<div class="kpi"><div class="kpi-label">${l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${sub}</div></div>`).join("");
+      const shortLbl = { "Active Clients": "Clients", "Monthly Value": "Monthly", "Potential Leads": "Leads" }; // phone tiles are narrow
+      $("cdKpis").innerHTML = tiles.map(([l, v, sub]) => `<div class="kpi"><div class="kpi-label">${shortLbl[l] ? `<span class="d-only">${l}</span><span class="m-only">${shortLbl[l]}</span>` : l}</div><div class="kpi-value">${v}</div><div class="kpi-sub">${sub}</div></div>`).join("");
     }
 
     function renderCdClients() {
@@ -3650,13 +3695,14 @@
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
             <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}${cityPoc ? `<div class="result-sub">${cityPoc}</div>` : ""}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
-            <td data-label="Type">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
-            <td class="num" data-label="Outlets">${c.outlets ?? ""}</td>
-            <td class="cell-cats" data-label="Categories">${escapeHtml(c.categories)}</td>
-            <td class="num" data-label="Monthly ₹">${c.monthlyValue ? inr(c.monthlyValue) : '<span class="muted">—</span>'}</td>
-            <td class="num" data-label="Margin">${c.margin != null ? `${c.margin}%` : ""}</td>
-            <td data-label="Credit">${c.credit ? `<span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}</td>
-            ${showOrders ? `<td data-label="PI Orders">${orders.length ? `<a href="#" data-act="hist">${orders.length} order${orders.length > 1 ? "s" : ""}</a>` : '<span class="muted">—</span>'}</td>` : ""}
+            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.monthlyValue ? `${inr(c.monthlyValue)}/mo` : "", c.margin != null ? `${escapeHtml(c.margin)}% margin` : ""].filter(Boolean).join(" · ")}${c.credit ? ` <span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}${orders.length ? ` · <a href="#" data-act="hist">${orders.length} PI${orders.length > 1 ? "s" : ""}</a>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
+            <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
+            <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
+            <td class="cell-cats m-hide" data-label="Categories">${escapeHtml(c.categories)}</td>
+            <td class="num m-hide" data-label="Monthly ₹">${c.monthlyValue ? inr(c.monthlyValue) : '<span class="muted">—</span>'}</td>
+            <td class="num m-hide" data-label="Margin">${c.margin != null ? `${c.margin}%` : ""}</td>
+            <td data-label="Credit" class="m-hide">${c.credit ? `<span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}</td>
+            ${showOrders ? `<td data-label="PI Orders" class="m-hide">${orders.length ? `<a href="#" data-act="hist">${orders.length} order${orders.length > 1 ? "s" : ""}</a>` : '<span class="muted">—</span>'}</td>` : ""}
             <td class="cell-actions m-actions"><button class="btn btn-sm btn-primary" data-act="pi">New PI</button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
           tr.querySelector('[data-act="pi"]').onclick = () => {
             switchTab("orders");
@@ -3664,19 +3710,19 @@
             $("cxSearch").dispatchEvent(new Event("input"));
             $("cxSearch").focus();
           };
-          const h = tr.querySelector('[data-act="hist"]');
-          if (h) h.onclick = (e) => { e.preventDefault(); switchTab("history"); $("histSearch").value = normName(c.name); renderOrderHistory(); };
+          tr.querySelectorAll('[data-act="hist"]').forEach((h) => h.onclick = (e) => { e.preventDefault(); switchTab("history"); $("histSearch").value = normName(c.name); renderOrderHistory(); });
         } else {
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
             <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}</td>
-            <td data-label="Type">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
-            <td class="num" data-label="Outlets">${c.outlets ?? ""}</td>
-            <td data-label="Location">${escapeHtml(c.location)}</td>
-            <td class="cell-cats" data-label="Categories">${escapeHtml(c.categories)}</td>
-            <td data-label="Terms">${escapeHtml(c.terms)}</td>
-            <td data-label="Stage">${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
-            <td data-label="Instagram">${instaLink(c.instagram)}</td>
+            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? ` <span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}${c.instagram ? ` · ${instaLink(c.instagram)}` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
+            <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
+            <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
+            <td data-label="Location" class="m-hide">${escapeHtml(c.location)}</td>
+            <td class="cell-cats m-hide" data-label="Categories">${escapeHtml(c.categories)}</td>
+            <td data-label="Terms" class="m-hide">${escapeHtml(c.terms)}</td>
+            <td data-label="Stage" class="m-hide">${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
+            <td data-label="Instagram" class="m-hide">${instaLink(c.instagram)}</td>
             <td class="cell-actions m-actions"><button class="btn btn-sm" data-act="edit">Edit</button></td>`;
         }
         tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c);
@@ -3791,6 +3837,38 @@
     $("cdSegActive").onclick = () => setCdView("active");
     $("cdSegPotential").onclick = () => setCdView("potential");
     ["cdSearch", "cdType", "cdFilter2"].forEach((id) => $(id).addEventListener("input", renderCdClients));
+    async function openDeleted() {
+      openModal("delModal");
+      const list = $("delList");
+      list.innerHTML = `<div class="muted">Loading…</div>`;
+      const r = await fetch("/api/orders?view=deleted").catch(() => null);
+      const d = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok || !d.ok) { list.innerHTML = `<div class="muted">${escapeHtml(d.error || "Couldn't load deleted orders.")}</div>`; return; }
+      if (!d.deleted.length) { list.innerHTML = `<div class="muted">Nothing has been deleted.</div>`; return; }
+      const me = appSession()?.email || "";
+      const who = (e) => e === me ? "you" : personName(e || "");
+      const when = (t) => t ? new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+      list.innerHTML = d.deleted.map((x) => `<div class="del-item">
+        <div class="t">${escapeHtml(x.customer_name || x.customer_code || "Order")}${x.so_numbers ? ` <span class="muted" style="font-weight:600;">· ${escapeHtml(x.so_numbers)}</span>` : ""}</div>
+        <div class="m">₹${Number(x.total_value || 0).toLocaleString("en-IN")} · placed by ${escapeHtml(who(x.placed_by))} ${escapeHtml(when(x.placed_at))} · deleted by ${escapeHtml(who(x.deleted_by))} ${escapeHtml(when(x.deleted_at))}</div>
+        <button type="button" class="btn btn-sm" data-restore="${Number(x.log_id)}">Restore</button>
+      </div>`).join("");
+      list.querySelectorAll("[data-restore]").forEach((b) => b.onclick = async () => {
+        b.disabled = true; b.textContent = "Restoring…";
+        const rr = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "restore", logId: Number(b.dataset.restore) }) }).catch(() => null);
+        const dd = rr ? await rr.json().catch(() => ({})) : {};
+        if (!rr || !rr.ok || !dd.ok) { b.disabled = false; b.textContent = "Restore"; showToast(dd.error || "Couldn't restore it.", "error"); return; }
+        const back = { ...dd.order, synced: true };
+        const all = getOrderHistory().filter((h) => h.id !== back.id); all.push(back);
+        all.sort((a, c) => String(c.placed_at || "").localeCompare(String(a.placed_at || "")));
+        setOrderHistory(all); renderOrderHistory(); renderBoard();
+        b.closest(".del-item").remove();
+        if (!list.children.length) list.innerHTML = `<div class="muted">Nothing has been deleted.</div>`;
+        showToast("Order restored.", "success");
+      });
+    }
+    $("btnDeleted").onclick = openDeleted;
+    $("btnCdMore").onclick = () => { const f = $("cdFilters"); f.classList.toggle("open"); $("btnCdMore").textContent = f.classList.contains("open") ? "Done" : "Filters"; };
     $("btnHistMore").onclick = () => { const f = $("histFilters"); f.classList.toggle("open"); $("btnHistMore").textContent = f.classList.contains("open") ? "Done" : "Filters"; };
 
     // ---- Sync Now: re-reads the main sheet (CX, Master, My Customers + Unicom customers) and the CD clients sheet.

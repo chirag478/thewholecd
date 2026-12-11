@@ -61,10 +61,21 @@ function fromRecord(r) {
   };
 }
 
+// Admins (comma-separated emails in the ADMIN_EMAILS environment variable) can see every deleted
+// order and restore any of them, at any time. Everyone else can only undo their own delete for 15 minutes.
+function isAdmin(email) {
+  return String(process.env.ADMIN_EMAILS || "").toLowerCase().split(/[\s,;]+/).filter(Boolean).includes(String(email).toLowerCase());
+}
+
 export default async function handler(req, res) {
   const email = requireUser(req, res);
   if (!email) return;
   try {
+    if (req.method === "GET" && req.query && req.query.view === "deleted") {
+      if (!isAdmin(email)) return res.status(403).json({ ok: false, error: "Only admins can see deleted orders." });
+      const rows = await db("pi_orders_deleted?select=log_id,order_id,deleted_by,deleted_at,placed_by,placed_at,customer_code,customer_name,so_numbers,total_value&order=deleted_at.desc&limit=200");
+      return res.status(200).json({ ok: true, deleted: rows || [] });
+    }
     if (req.method === "GET") {
       let data, paymentReady = true;
       try { data = await db(`pi_orders?select=${COLS}${PAY_COLS}&order=placed_at.desc&limit=5000`); }
@@ -73,7 +84,7 @@ export default async function handler(req, res) {
         paymentReady = false;
         data = await db(`pi_orders?select=${COLS}&order=placed_at.desc&limit=5000`);
       }
-      return res.status(200).json({ ok: true, me: email, paymentReady, orders: (data || []).map(fromRecord) });
+      return res.status(200).json({ ok: true, me: email, paymentReady, orders: (data || []).map(fromRecord), admin: isAdmin(email) });
     }
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
     const b = req.body || {};
@@ -109,12 +120,17 @@ export default async function handler(req, res) {
     if (b.action === "restore") {
       const logId = Number(b.logId);
       if (!Number.isInteger(logId) || logId <= 0) return res.status(400).json({ ok: false, error: "Nothing to undo." });
-      const found = await db(`pi_orders_deleted?select=*&log_id=eq.${logId}&deleted_by=eq.${encodeURIComponent(email)}`);
+      const admin = isAdmin(email);
+      const found = await db(`pi_orders_deleted?select=*&log_id=eq.${logId}${admin ? "" : `&deleted_by=eq.${encodeURIComponent(email)}`}`);
       const entry = found && found[0];
       if (!entry) return res.status(404).json({ ok: false, error: "That delete can't be undone any more." });
-      if (Date.now() - new Date(entry.deleted_at).getTime() > 15 * 60 * 1000) return res.status(410).json({ ok: false, error: "Undo is only available for 15 minutes after deleting." });
       const row = entry.order_data || {};
-      if (!row.id || row.placed_by !== email) return res.status(403).json({ ok: false, error: "Only the person who placed an order can restore it." });
+      if (!row.id) return res.status(422).json({ ok: false, error: "This log entry has no order to restore." });
+      if (!admin) {
+        if (Date.now() - new Date(entry.deleted_at).getTime() > 15 * 60 * 1000) return res.status(410).json({ ok: false, error: "Undo is only available for 15 minutes after deleting." });
+        if (row.placed_by !== email) return res.status(403).json({ ok: false, error: "Only the person who placed an order can restore it." });
+      }
+      // Restored as it was, still under the person who placed it.
       await db("pi_orders?on_conflict=id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: [row] });
       await db(`pi_orders_deleted?log_id=eq.${logId}`, { method: "DELETE" });
       return res.status(200).json({ ok: true, restored: row.id, order: fromRecord(row) });
