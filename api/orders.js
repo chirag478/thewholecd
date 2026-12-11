@@ -3,6 +3,8 @@
 // POST {action:"upsert", orders:[...]} -> saves orders as the signed-in user.
 // POST {action:"delete", id} -> deletes an order, only if the signed-in user placed it. The full order is
 //   first copied into pi_orders_deleted (who, when, what); if that log can't be written, nothing is deleted.
+// POST {action:"restore", logId} -> Undo: puts a just-deleted order back (own deletes only, within 15 minutes)
+//   and removes its log entry, since the delete never really happened.
 // POST {action:"status", id, status} -> sets the payment status ("pending" | "paid"), only if the signed-in user placed it.
 import { requireUser } from "./_auth.js";
 import { db } from "./_supabase.js";
@@ -84,9 +86,10 @@ export default async function handler(req, res) {
         return res.status(200).json({ ok: true, deleted: 0, notYours: !!(still && still.length) });
       }
       const row = mine[0];
+      let logged;
       try {
-        await db("pi_orders_deleted", {
-          method: "POST", prefer: "return=minimal",
+        logged = await db("pi_orders_deleted", {
+          method: "POST", prefer: "return=representation",
           body: [{
             order_id: row.id, deleted_by: email, deleted_at: new Date().toISOString(),
             placed_by: row.placed_by || null, placed_at: row.placed_at || null,
@@ -100,7 +103,21 @@ export default async function handler(req, res) {
         throw e;
       }
       const gone = await db(`pi_orders?id=eq.${encodeURIComponent(b.id)}&placed_by=eq.${encodeURIComponent(email)}`, { method: "DELETE", prefer: "return=representation" });
-      return res.status(200).json({ ok: true, deleted: (gone || []).length, logged: true });
+      return res.status(200).json({ ok: true, deleted: (gone || []).length, logged: true, logId: logged && logged[0] ? logged[0].log_id : null });
+    }
+
+    if (b.action === "restore") {
+      const logId = Number(b.logId);
+      if (!Number.isInteger(logId) || logId <= 0) return res.status(400).json({ ok: false, error: "Nothing to undo." });
+      const found = await db(`pi_orders_deleted?select=*&log_id=eq.${logId}&deleted_by=eq.${encodeURIComponent(email)}`);
+      const entry = found && found[0];
+      if (!entry) return res.status(404).json({ ok: false, error: "That delete can't be undone any more." });
+      if (Date.now() - new Date(entry.deleted_at).getTime() > 15 * 60 * 1000) return res.status(410).json({ ok: false, error: "Undo is only available for 15 minutes after deleting." });
+      const row = entry.order_data || {};
+      if (!row.id || row.placed_by !== email) return res.status(403).json({ ok: false, error: "Only the person who placed an order can restore it." });
+      await db("pi_orders?on_conflict=id", { method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: [row] });
+      await db(`pi_orders_deleted?log_id=eq.${logId}`, { method: "DELETE" });
+      return res.status(200).json({ ok: true, restored: row.id, order: fromRecord(row) });
     }
 
     if (b.action === "status") {

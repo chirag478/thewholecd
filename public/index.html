@@ -240,6 +240,11 @@
       background: var(--ink); color: #ffffff; font-size: 13.5px; font-weight: 600;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25); z-index: 50; display: none; max-width: 460px;
     }
+    .toast-action {
+      margin-left: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.45);
+      background: transparent; color: #ffffff; font: inherit; font-weight: 700; cursor: pointer; vertical-align: middle;
+    }
+    .toast-action:hover { background: rgba(255,255,255,0.15); }
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(24, 32, 44, 0.55);
       display: none; align-items: center; justify-content: center; z-index: 40; padding: 20px;
@@ -1606,10 +1611,36 @@
       return "";
     }
 
-    function showToast(msg, kind, ms) {
+    // Puts back an order deleted a moment ago (the toast's Undo button).
+    async function undoDelete(order, logId) {
+      let back = order;
+      if (order.synced) {
+        if (!logId) { showToast("This delete can't be undone.", "error"); return; }
+        const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "restore", logId }) }).catch(() => null);
+        const d = r ? await r.json().catch(() => ({})) : {};
+        if (!r || !r.ok || !d.ok) { showToast(d.error || "Couldn't undo the delete.", "error"); return; }
+        if (d.order) back = { ...order, ...d.order, synced: true };
+      }
+      const list = getOrderHistory().filter((x) => x.id !== back.id);
+      list.push(back);
+      list.sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
+      setOrderHistory(list);
+      renderOrderHistory(); renderBoard();
+      showToast("Order restored.", "success");
+    }
+
+    // action (optional): { label: "Undo", onClick } adds a button to the toast.
+    function showToast(msg, kind, ms, action) {
       const t = $("toast");
       kind = kind ?? toastKind(msg);
       t.textContent = msg;
+      if (action) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "toast-action"; b.textContent = action.label;
+        b.onclick = () => { clearTimeout(t._timer); t.style.display = "none"; action.onClick(); };
+        t.appendChild(b);
+        ms = ms || 10000;
+      }
       t.className = `toast ${kind}`;
       t.style.display = "none"; void t.offsetWidth; // restart animation
       t.style.display = "block";
@@ -2405,15 +2436,18 @@
         const delBtn = tr.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = async () => {
           if (!(await askConfirm({ title: `Delete ${((h.ims && h.ims.so_numbers) || [])[0] || "this order"}?`, message: `${h.customer_name || h.customer_code}\n\nThis removes it from the team history for everyone.`, okText: "Delete", danger: true, icon: "trash" }))) return;
+          let logId = null;
           if (h.synced) {
             const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
             const d = await r.json().catch(() => ({}));
             if (!r.ok || !d.ok) { showToast(d.error || "Couldn't delete it from the team history.", "error", d.setup ? 9000 : undefined); return; }
             if (d.notYours) { showToast("Only the person who placed an order can delete it.", "error"); return; }
+            logId = d.logId;
           }
+          const removed = { ...h };
           setOrderHistory(getOrderHistory().filter((x) => x.id !== h.id));
           renderOrderHistory(); renderBoard();
-          showToast("Order deleted.", "success");
+          showToast("Order deleted.", "success", 10000, { label: "Undo", onClick: () => undoDelete(removed, logId) });
         };
         body.appendChild(tr);
       });
