@@ -21,8 +21,8 @@
 | | |
 |---|---|
 | **PI Order Builder** | Pick a customer from the CX Sheet, add SKUs (MRP fills in from the Master list), and get a ready-to-upload PI CSV. |
-| **Upload to IMS** | Sends the order straight to IMS *Instant PI PO*: check stock and codes, preview the PI value and tax, then create the sales order, without downloading a CSV by hand. |
-| **Order History** | One shared history for the whole team, on every device. Each order shows who placed it, and IMS sales order numbers once uploaded. Filter by person, date, PO, customer or SKU; export to CSV. |
+| **Upload to IMS** | Sends the order straight to IMS *Instant PI PO*: check stock and codes, preview the PI value and tax, then create the sales order, without downloading a CSV by hand. Before you create the PI, a **short-stock list** shows which SKUs IMS can't fully allocate (ordered vs available), with a one-tap *Copy list*. |
+| **Order History** | One shared history for the whole team, on every device. Each order shows who placed it and its **SO number** (the *Sales Order Number* on the PI PDF), filled in automatically when the PI is created and copyable in one tap; *+ Add* lets you type one in for older orders. **Payment status** tabs (*All / Pending / Paid & Approved*) track whether the client has paid and finance has approved; only the person who created a PI can change its status. Filter by person, date, SO, customer, code or SKU; export to CSV. |
 | **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. |
 | **Track AWB** | Paste any tracking number. The app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
 | **Sign-in** | Only people with IMS access can get in: enter your IMS email, then the 6-digit code IMS emails you. You stay signed in for the rest of the day. |
@@ -76,7 +76,8 @@ Vercel serverless functions (api/*.js)
 - **Sheets are read-only.** SKUs always come from the main sheet's **Master** tab. Customers come from **CX Sheet**, plus the extra Unicom customer sheet. A safety net keeps the last good SKU list if the sheet suddenly comes back empty or half-empty.
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid until the end of the day (IST). Every API route except `ims` and `health` requires it.
 - **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves. Orders made offline are kept on the device and uploaded on the next sync.
-- **Installable (PWA).** `manifest.webmanifest` plus a minimal service worker. Nothing is cached, so everyone always gets the latest version.
+- **Payment status** is stored on each order (`payment_status`, `payment_updated_at`, `payment_updated_by`). The server only accepts a change from the order's creator, and syncing an order never overwrites its status.
+- **Installable (PWA).** `manifest.webmanifest` plus a minimal service worker. Nothing is cached, so everyone always gets the latest version. When a new version is deployed, open pages show a *"new version is ready — Refresh"* bar.
 
 ### Project layout
 
@@ -97,7 +98,8 @@ api/
   health.js              setup check (no sign-in needed)
   uniware-*.js           Uniware invoices (on hold)
   _auth.js  _supabase.js  _sheets.js  _sheetscript.js  _uniware.js   shared helpers
-supabase/pi_orders.sql   database table, run once
+supabase/pi_orders.sql          database table, run once
+supabase/pi_orders_payment.sql  payment status columns, run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker
 docs/screenshots/        images used in this README
 ```
@@ -112,7 +114,7 @@ Import this repo into Vercel. There's nothing to build: Vercel serves `public/` 
 
 ### 2. Connect a Supabase database
 
-In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once.
+In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status.
 
 ### 3. Environment variables
 
@@ -127,7 +129,7 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 
 ### 4. Check it
 
-Open `/api/health` on your deployment. You want `"signIn": true` and `"table": "ok"`.
+Open `/api/health` on your deployment. You want `"signIn": true`, `"table": "ok"` and `"paymentStatus": "ok"`.
 
 ### Local development
 
