@@ -7,7 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-_Nothing yet._
+- **Setup check shows admins.** `/api/health` now reports how many admins `ADMIN_EMAILS` lists (a number only, never the emails), so it's easy to confirm *Recently deleted* is switched on.
 
 ## 1.6 — 2026-12-11
 

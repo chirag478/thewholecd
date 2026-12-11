@@ -4,7 +4,9 @@ import { dbConfigured, dbVarNames, db } from "./_supabase.js";
 import { authConfigured } from "./_auth.js";
 
 export default async function handler(req, res) {
-  const out = { ok: true, signIn: authConfigured(), supabase: { configured: dbConfigured(), ...dbVarNames(), table: "unknown" } };
+  // How many admins ADMIN_EMAILS lists: a count only, never the emails.
+  const admins = String(process.env.ADMIN_EMAILS || "").split(/[\s,;]+/).filter((e) => e.includes("@")).length;
+  const out = { ok: true, signIn: authConfigured(), admins, supabase: { configured: dbConfigured(), ...dbVarNames(), table: "unknown" } };
   if (out.supabase.configured) {
     try { await db("pi_orders?select=id&limit=1"); out.supabase.table = "ok"; }
     catch (e) { out.supabase.table = e.message; }
