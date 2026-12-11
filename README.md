@@ -98,6 +98,8 @@ api/
   health.js              setup check (no sign-in needed)
   uniware-*.js           Uniware invoices (on hold)
   _auth.js  _supabase.js  _sheets.js  _sheetscript.js  _uniware.js   shared helpers
+CHANGELOG.md                    every change, newest first
+CLAUDE.md                       working notes for Claude Code sessions
 supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker
