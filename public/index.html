@@ -494,6 +494,8 @@
     .ticker { margin-top: 12px; overflow: hidden; border-top: 1px dashed var(--line); padding-top: 10px; mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
     .ticker-track { display: inline-flex; gap: 28px; white-space: nowrap; animation: tick 40s linear infinite; font-size: 13px; color: var(--ink); }
     .ticker:hover .ticker-track { animation-play-state: paused; }
+    .ticker.still { mask-image: none; -webkit-mask-image: none; }
+    .ticker.still .ticker-track { animation: none; flex-wrap: wrap; gap: 6px 22px; white-space: normal; }
     .ticker-track span b { color: #ab406c; }
     @keyframes tick { from { transform: translateX(0); } to { transform: translateX(-50%); } }
     @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } }
@@ -1604,7 +1606,7 @@
       return "";
     }
 
-    function showToast(msg, kind) {
+    function showToast(msg, kind, ms) {
       const t = $("toast");
       kind = kind ?? toastKind(msg);
       t.textContent = msg;
@@ -1613,7 +1615,7 @@
       t.style.display = "block";
       if (kind === "success") fx.success(); else if (kind === "error") fx.error();
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => { t.style.display = "none"; }, kind === "error" ? 5500 : 3800);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, ms || (kind === "error" ? 5500 : 3800));
     }
 
     function openModal(id) { $(id).style.display = "flex"; }
@@ -2406,11 +2408,11 @@
           if (h.synced) {
             const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
             const d = await r.json().catch(() => ({}));
-            if (!r.ok || !d.ok) { showToast(d.error || "Couldn't delete it from the team history.", "error"); return; }
+            if (!r.ok || !d.ok) { showToast(d.error || "Couldn't delete it from the team history.", "error", d.setup ? 9000 : undefined); return; }
             if (d.notYours) { showToast("Only the person who placed an order can delete it.", "error"); return; }
           }
           setOrderHistory(getOrderHistory().filter((x) => x.id !== h.id));
-          renderOrderHistory();
+          renderOrderHistory(); renderBoard();
           showToast("Order deleted.", "success");
         };
         body.appendChild(tr);
@@ -4001,7 +4003,8 @@
       const known = sos.filter((n) => ord.statuses[n.toUpperCase()]);
       const disp = known.filter((n) => ord.statuses[n.toUpperCase()] === "dispatched").length;
       const people = new Set(week.map((h) => h.placed_by).filter(Boolean)).size;
-      const recent = all.map((h) => ({ h, d: historyDate(h) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 8);
+      const seen = new Set();
+      const recent = all.filter((h) => h.id && !seen.has(h.id) && seen.add(h.id)).map((h) => ({ h, d: historyDate(h) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 8);
       const me = appSession()?.email || "";
       const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(h.customer_name || h.customer_code || "an order")} · ₹${Number(h.total_value || 0).toLocaleString("en-IN")} · ${escapeHtml(timeAgo(d))}</span>`).join("");
       box.innerHTML = `<div class="board-head"><h3>Team this week</h3><span class="hand">${pis.length >= 10 ? "on fire this week 🔥" : pis.length ? "keep 'em coming!" : "fresh week, fresh start ✨"}</span></div>
@@ -4011,7 +4014,9 @@
           <div class="bk"><div class="v">${paid}</div><div class="l">payment${paid === 1 ? "" : "s"} approved</div><div class="s">marked this week</div></div>
           <div class="bk"><div class="v">${known.length ? disp : "—"}</div><div class="l">dispatched</div><div class="s">${known.length ? `of ${known.length} tracked SOs` : "open History to load"}</div></div>
         </div>
-        ${items ? `<div class="ticker"><div class="ticker-track">${items}${items}</div></div>` : ""}
+        ${items ? (recent.length >= 4
+          ? `<div class="ticker"><div class="ticker-track">${items}<span aria-hidden="true" style="display:contents">${items}</span></div></div>` // copied once so the scroll loops seamlessly
+          : `<div class="ticker still"><div class="ticker-track">${items}</div></div>`) : ""}
         ${people > 1 ? `<div class="muted" style="margin-top:8px;">${people} people placed orders this week.</div>` : ""}`;
     }
 

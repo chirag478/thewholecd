@@ -1,7 +1,8 @@
 // Shared PI order history, stored in the Supabase table public.pi_orders (see supabase/pi_orders.sql).
 // GET  -> every order from everyone, newest first.
 // POST {action:"upsert", orders:[...]} -> saves orders as the signed-in user.
-// POST {action:"delete", id} -> deletes an order, only if the signed-in user placed it.
+// POST {action:"delete", id} -> deletes an order, only if the signed-in user placed it. The full order is
+//   first copied into pi_orders_deleted (who, when, what); if that log can't be written, nothing is deleted.
 // POST {action:"status", id, status} -> sets the payment status ("pending" | "paid"), only if the signed-in user placed it.
 import { requireUser } from "./_auth.js";
 import { db } from "./_supabase.js";
@@ -77,10 +78,29 @@ export default async function handler(req, res) {
 
     if (b.action === "delete") {
       if (!b.id) return res.status(400).json({ ok: false, error: "Order ID missing." });
+      const mine = await db(`pi_orders?select=*&id=eq.${encodeURIComponent(b.id)}&placed_by=eq.${encodeURIComponent(email)}`);
+      if (!mine || !mine.length) {
+        const still = await db(`pi_orders?select=id&id=eq.${encodeURIComponent(b.id)}`);
+        return res.status(200).json({ ok: true, deleted: 0, notYours: !!(still && still.length) });
+      }
+      const row = mine[0];
+      try {
+        await db("pi_orders_deleted", {
+          method: "POST", prefer: "return=minimal",
+          body: [{
+            order_id: row.id, deleted_by: email, deleted_at: new Date().toISOString(),
+            placed_by: row.placed_by || null, placed_at: row.placed_at || null,
+            customer_code: row.customer_code || null, customer_name: row.customer_name || null,
+            so_numbers: ((row.ims && row.ims.so_numbers) || []).join(", ") || null,
+            total_value: row.total_value ?? null, order_data: row
+          }]
+        });
+      } catch (e) {
+        if (e.setup === "deleted") return res.status(503).json({ ok: false, setup: true, error: e.message });
+        throw e;
+      }
       const gone = await db(`pi_orders?id=eq.${encodeURIComponent(b.id)}&placed_by=eq.${encodeURIComponent(email)}`, { method: "DELETE", prefer: "return=representation" });
-      if (gone && gone.length) return res.status(200).json({ ok: true, deleted: gone.length });
-      const still = await db(`pi_orders?select=id&id=eq.${encodeURIComponent(b.id)}`);
-      return res.status(200).json({ ok: true, deleted: 0, notYours: !!(still && still.length) });
+      return res.status(200).json({ ok: true, deleted: (gone || []).length, logged: true });
     }
 
     if (b.action === "status") {

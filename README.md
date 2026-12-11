@@ -80,7 +80,7 @@ Vercel serverless functions (api/*.js)
 - **Sheet tabs.** SKUs always come from the main sheet's **Master** tab. Customers come from **CX Sheet**, plus the extra Unicom customer sheet. A safety net keeps the last good SKU list if the sheet suddenly comes back empty or half-empty.
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid until the end of the day (IST). Every API route except `ims` and `health` requires it.
 - **Order status is read-only.** The server fetches the IMS order bundle with the user's own IMS session, keeps it for 3 minutes, and sends back only the orders that match. People see orders only if their IMS account can open the Order & Outbound dashboard.
-- **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves. Orders made offline are kept on the device and uploaded on the next sync.
+- **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves, and every delete is first copied to `pi_orders_deleted` (who, when, the full order) so nothing disappears without a record. Orders made offline are kept on the device and uploaded on the next sync.
 - **Payment status** is stored on each order (`payment_status`, `payment_updated_at`, `payment_updated_by`). The server only accepts a change from the order's creator, and syncing an order never overwrites its status.
 - **Installable (PWA).** `manifest.webmanifest` plus a minimal service worker. Nothing is cached, so everyone always gets the latest version. When a new version is deployed, open pages show a *"new version is ready — Refresh"* bar.
 
@@ -110,6 +110,7 @@ PRODUCT.md                      product view: version, backlog, open questions
 .claude/agents/product-manager.md  product manager agent (changelog, versions, release advice)
 supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
+supabase/pi_orders_deleted.sql  log of deleted orders, run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker
 docs/screenshots/        images used in this README
 ```
@@ -124,7 +125,7 @@ Import this repo into Vercel. There's nothing to build: Vercel serves `public/` 
 
 ### 2. Connect a Supabase database
 
-In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status.
+In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log.
 
 ### 3. Environment variables
 
@@ -140,7 +141,7 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 
 ### 4. Check it
 
-Open `/api/health` on your deployment. You want `"signIn": true`, `"table": "ok"` and `"paymentStatus": "ok"`.
+Open `/api/health` on your deployment. You want `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` and `"deletedLog": "ok"`.
 
 ### Local development
 

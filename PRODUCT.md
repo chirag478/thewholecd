@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.5.2 (2026-12-11) — *Smoother Track and faster Sync: Clear button, server-side sheet caching, version + What's new.* (1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** Design preview with six switchable brand ideas (off on the live site). Owner is reviewing on the preview; approved ones ship as 1.6.
+- **Unreleased:** Design preview with six switchable brand ideas (off on the live site), plus a deleted-orders log (`pi_orders_deleted`, needs its SQL run once). Owner is reviewing on the preview; approved ones ship as 1.6.
 
 ## Release policy
 

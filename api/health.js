@@ -10,6 +10,8 @@ export default async function handler(req, res) {
     catch (e) { out.supabase.table = e.message; }
     try { await db("pi_orders?select=payment_status&limit=1"); out.supabase.paymentStatus = "ok"; }
     catch (e) { out.supabase.paymentStatus = /payment_status/i.test(e.message) ? "run supabase/pi_orders_payment.sql" : e.message; }
+    try { await db("pi_orders_deleted?select=log_id&limit=1"); out.supabase.deletedLog = "ok"; }
+    catch (e) { out.supabase.deletedLog = e.setup === "deleted" ? "run supabase/pi_orders_deleted.sql" : e.message; }
   }
   res.setHeader("Cache-Control", "no-store");
   return res.status(200).json(out);

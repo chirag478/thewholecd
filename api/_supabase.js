@@ -42,6 +42,9 @@ export async function db(path, { method = "GET", body, prefer } = {}) {
   try { data = text ? JSON.parse(text) : null; } catch { /* not json */ }
   if (!r.ok) {
     const msg = (data && (data.message || data.hint)) || text.slice(0, 160) || `HTTP ${r.status}`;
+    if (/pi_orders_deleted/i.test(msg) && /does not exist|Could not find the table/i.test(msg)) {
+      throw Object.assign(new DbError("The deleted-orders log isn't set up yet. Run supabase/pi_orders_deleted.sql in the Supabase SQL Editor (one time), then try again.", 503), { setup: "deleted" });
+    }
     if (/relation .*pi_orders.* does not exist|Could not find the table/i.test(msg)) {
       throw new DbError("The pi_orders table doesn't exist yet. Run supabase/pi_orders.sql in the Supabase SQL Editor.", 503);
     }
