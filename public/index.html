@@ -338,7 +338,7 @@
     .add-so-form input.bad { border-color: var(--bad); }
     .add-so-form .btn { height: 32px; }
     /* Order status from IMS (Track tab + Order History badges) */
-    .ord-search { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+    .ord-search { display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: end; }
     .ord-msg { margin-top: 10px; font-size: 13px; color: var(--mut); }
     .ord-msg.err { color: var(--bad); }
     .ord-list { display: grid; gap: 10px; margin-top: 12px; }
@@ -397,8 +397,10 @@
     .ord-next { font-size: 13px; background: #eefaf3; border: 1px solid #9fd8b8; color: #1f5f3e; border-radius: 10px; padding: 9px 12px; display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
     .ord-asof { font-size: 11.5px; color: var(--mut); margin-top: 8px; }
     @media (max-width: 760px) {
-      .ord-search { grid-template-columns: 1fr; }
+      .ord-search { grid-template-columns: 1fr 1fr; }
+      .ord-search .field { grid-column: 1 / -1; }
       .ord-search .btn { width: 100%; }
+      .ord-search.no-clear #btnOrdSearch { grid-column: 1 / -1; }
       .ord-head { padding: 12px; grid-template-columns: minmax(0, 1fr); }
       .ord-head > .ord-stage { justify-self: start; grid-row: 2; }
       .ord-bars { gap: 8px; }
@@ -977,6 +979,7 @@
             <input id="ordQ" type="text" placeholder="e.g. SO0013809, Zepto, C0100928..." />
           </div>
           <button class="btn btn-primary" id="btnOrdSearch" type="submit" style="height:40px;">Look up</button>
+          <button class="btn" id="btnOrdClear" type="button" style="height:40px; display:none;" title="Clear the lookup (Esc)">&#10005; Clear</button>
         </form>
         <div class="ord-msg" id="ordMsg">Find where an order is: in the warehouse, being picked or packed, or dispatched.</div>
         <div class="ord-list" id="ordResults"></div>
@@ -2990,9 +2993,27 @@
         msg.className = "ord-msg err"; msg.textContent = e.message;
       } finally {
         btn.disabled = false; btn.textContent = "Look up";
+        syncOrdClear();
       }
     }
     $("ordForm").onsubmit = (e) => { e.preventDefault(); fx.tap(); searchOrders($("ordQ").value, { fresh: true }); };
+    // Clear the lookup so the AWB tracker below comes back into view.
+    const ORD_HINT = $("ordMsg").textContent;
+    function syncOrdClear() {
+      const show = !!($("ordQ").value.trim() || ord.list.length || $("ordMsg").classList.contains("err"));
+      $("btnOrdClear").style.display = show ? "" : "none";
+      $("ordForm").classList.toggle("no-clear", !show);
+    }
+    function clearOrderLookup() {
+      $("ordQ").value = ""; ord.list = []; ord.openKey = null; renderOrderResults();
+      $("ordMsg").className = "ord-msg"; $("ordMsg").textContent = ORD_HINT;
+      syncOrdClear();
+      if (!isPhone()) $("ordQ").focus();
+    }
+    $("btnOrdClear").onclick = () => { fx.tap(); clearOrderLookup(); };
+    $("ordQ").addEventListener("input", syncOrdClear);
+    $("ordQ").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); clearOrderLookup(); } });
+    syncOrdClear();
 
     // Order History: a status badge under each SO number (one IMS call for all of them, at most every 3 minutes).
     function ordBadgeHtml(so) {

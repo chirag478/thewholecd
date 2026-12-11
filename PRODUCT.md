@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.5.1 (2026-12-11) — *Order tracking: IMS order status in the Track tab and SO status badges in Order History.* (1.5 on 2026-12-10: SO numbers, payment status, short stock.)
-- **Unreleased:** nothing yet. Next planned: 1.6.
+- **Unreleased:** Clear button for the order lookup (Track tab). Next planned: 1.6.
 
 ## Release policy
 

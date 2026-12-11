@@ -7,7 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-*Nothing yet.*
+- **Track: Clear button for the order lookup.** After a lookup, *✕ Clear* (or Esc) empties the results so the AWB tracker below comes straight back into view.
 
 ## 1.5.1 — 2026-12-11
 
