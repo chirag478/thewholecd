@@ -7,6 +7,14 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- **Less clutter across the app.** Each fact now shows once:
+  - *Header:* Load sheet, Install app and Sounds moved into the ⋯ menu on laptops too, leaving Sync, your name, ⋯ and Open IMS.
+  - *PI Order Builder:* the green "Live from Google Sheet" bar only appears when something needs attention. The PO number, dates and customer code show once above the order lines instead of on every row. Copy / Save As / Download are in one *CSV ▾* menu next to Upload to IMS. Shorter card titles; the Enter tip moved into the SKU box.
+  - *Upload to IMS preview:* one PI value box (taxable, tax and units on its right) instead of four, and no empty "Preview ok" line.
+  - *Order History:* the customer code sits under the customer name (one column fewer), a shorter summary line, and on phones the date and person filters fold behind a *Filters* button.
+  - *CD Clients:* City / POC moved under the client name, *PI Orders* only shows when a client has one, and *Refresh* is gone (Sync Now already re-reads the sheet).
+  - *Track:* shorter captions, no extra help line, and an empty AWB list no longer takes up a big box.
+  - *Design preview:* *Team this week* tiles are lighter (one row on phones), and the tip bar moved below the order.
 - **Deleted orders are logged.** Deleting an order from Order History now first saves a full copy (who deleted it, when, and the order) to a new `pi_orders_deleted` table in Supabase; if that log can't be written, nothing is deleted. Needs `supabase/pi_orders_deleted.sql` run once.
 - **Undo a delete.** After deleting an order from Order History, an *Undo* button shows in the message for 10 seconds and brings the order back exactly as it was, for everyone. You can only undo your own deletes, within 15 minutes; an undone delete is removed from the log, since it never really happened.
 - **Cleaner "PI done" screen (preview):** with the PI done card on, the screen shows each thing once. The card holds the SO (copy + PI PDF), value, units and IMS PO; the repeated totals boxes, the one-row SO table and IMS's raw message are gone (the message and tax split are under *IMS details*). The short-stock list stays when something is short. The headline matches the result: a celebration only when everything was in stock, a calm "PI created, mostly" when some SKUs were short, and "SO created, PI is empty" (no confetti) when nothing was in stock.
