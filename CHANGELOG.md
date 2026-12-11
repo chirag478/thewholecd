@@ -11,7 +11,7 @@ _Nothing yet._
 
 ## 1.6 — 2026-12-11
 
-*Theme: cleaner and calmer — less clutter everywhere, Undo, and a record of every deleted order.* The six Design preview ideas stay preview-only until the owner picks which to keep.
+*Theme: cleaner, calmer and more us — The Whole Truth look, less clutter everywhere, Undo, and a record of every deleted order.* (The brand features were added to 1.6 on the same day, right after the first 1.6 deploy; everyone sees the updated What's new once.)
 
 - **Less clutter across the app.** Each fact now shows once:
   - *Header:* Load sheet, Install app and Sounds moved into the ⋯ menu on laptops too, leaving Sync, your name, ⋯ and Open IMS.
@@ -24,14 +24,14 @@ _Nothing yet._
   - *Selected customer box:* shows the name, city and code; the full address, GST and contact open with *Address & GST ▾*.
   - *Bulk paste* and *Clear all rows* are small icons (hover for the name). Clearing all rows can be undone for 10 seconds.
   - *Phone CD Clients cards:* the client, then one line with type · outlets · monthly value · margin · credit (and PI count), then the categories, then New PI / Edit. The number tiles are smaller (3 + 2), and Type, Credit and Open Sheet fold behind a *Filters* button.
-  - *Design preview:* *Team this week* tiles are lighter (one row on phones), and the tip bar moved below the order.
+  - *Team this week* tiles are lighter (one row on phones), and the tip bar moved below the order.
 - **Deleted orders are logged.** Deleting an order from Order History now first saves a full copy (who deleted it, when, and the order) to a new `pi_orders_deleted` table in Supabase; if that log can't be written, nothing is deleted. Needs `supabase/pi_orders_deleted.sql` run once.
 - **Recently deleted (admins).** Admins see a *Recently deleted* button in Order History: the last 200 deleted orders, with who placed and who deleted each one and when, and a *Restore* button that puts the order back exactly as it was (still under the person who placed it), any time. Admins are set with the `ADMIN_EMAILS` environment variable in Vercel.
 - **Undo a delete.** After deleting an order from Order History, an *Undo* button shows in the message for 10 seconds and brings the order back exactly as it was, for everyone. You can only undo your own deletes, within 15 minutes; an undone delete is removed from the log, since it never really happened.
 - **Cleaner "PI done" screen (preview):** with the PI done card on, the screen shows each thing once. The card holds the SO (copy + PI PDF), value, units and IMS PO; the repeated totals boxes, the one-row SO table and IMS's raw message are gone (the message and tax split are under *IMS details*). The short-stock list stays when something is short. The headline matches the result: a celebration only when everything was in stock, a calm "PI created, mostly" when some SKUs were short, and "SO created, PI is empty" (no confetti) when nothing was in stock.
 - **Team board fix (preview):** deleted orders disappear from *Team this week* and its ticker straight away, and the ticker no longer repeats the same orders when there are only a few.
 
-- **Design preview (preview site only, off on the live site).** Six brand ideas you can switch on and off from a *Design preview* button: friendly copy & a 7-day payment nudge, a "PI done" card with celebration and *Copy summary for WhatsApp*, a *Team this week* board with a wins ticker, dotted-path order tracking, brand styling (condensed titles, doodle underlines, typewriter numbers, pastel tab colours, "← copy me!"), and did-you-know tips. Approved ones get switched on for everyone in the next release; the rest get removed.
+- **The Whole Truth look, for everyone.** The six brand ideas reviewed on the preview are now on for everyone (no more switches): friendly copy & a 7-day payment nudge, a "PI done" card with celebration and *Copy summary for WhatsApp*, a *Team this week* board with a wins ticker, dotted-path order tracking, brand styling (condensed titles, doodle underlines, typewriter numbers, pastel tab colours, "← copy me!"), and did-you-know tips.
 
 ## 1.5.2 — 2026-12-11
 

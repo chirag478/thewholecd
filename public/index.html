@@ -480,21 +480,6 @@
     @font-face { font-family: "TWT Mono"; src: url("/fonts/ibm-plex-mono-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
     .lab-only { display: none !important; }
     .hand { font-family: "TWT Hand", "Comic Sans MS", cursive; color: #ab406c; font-weight: 400; }
-    /* Lab panel */
-    #labBtn { position: fixed; right: 16px; bottom: 76px; z-index: 70; display: none; align-items: center; gap: 8px; font: inherit; font-size: 13px; font-weight: 800; color: #fff; background: #1c2430; border: 0; border-radius: 999px; padding: 10px 14px; box-shadow: 0 10px 26px rgba(0,0,0,.25); cursor: pointer; }
-    #labBtn .dot { width: 8px; height: 8px; border-radius: 50%; background: #ffd34d; box-shadow: 0 0 0 3px rgba(255,211,77,.3); }
-    #labPanel { position: fixed; right: 16px; bottom: 124px; z-index: 71; width: min(380px, calc(100vw - 24px)); max-height: calc(100vh - 160px); overflow: auto; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 44px rgba(24,32,44,.25); padding: 14px; display: none; }
-    #labPanel h4 { margin: 0; font-size: 15px; font-weight: 800; }
-    #labPanel .sub { font-size: 12px; color: var(--mut); margin: 3px 0 10px; }
-    .lab-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line-2); }
-    .lab-row b { font-size: 13.5px; }
-    .lab-row small { grid-column: 1; font-size: 12px; color: var(--mut); line-height: 1.35; }
-    .lab-row .sw { grid-row: 1 / span 2; grid-column: 2; position: relative; width: 42px; height: 24px; border-radius: 99px; background: #d6dae0; border: 0; cursor: pointer; transition: background .15s; }
-    .lab-row .sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .15s; }
-    .lab-row .sw.on { background: #1f9d55; } .lab-row .sw.on::after { transform: translateX(18px); }
-    .lab-actions { display: flex; gap: 8px; margin-top: 10px; }
-    .lab-actions .btn { flex: 1; height: 34px; }
-    @media (max-width: 760px) { #labBtn { bottom: calc(80px + env(safe-area-inset-bottom)); right: 10px; padding: 9px 12px; } #labPanel { right: 12px; bottom: calc(128px + env(safe-area-inset-bottom)); } }
 
     /* 1 · Friendly copy & nudges */
     body.lab-copy #payNudge.show { display: flex !important; }
@@ -1477,8 +1462,6 @@
   </nav>
 
   <!-- Mobile: More menu -->
-  <button type="button" id="labBtn" aria-expanded="false"><span class="dot"></span>Design preview</button>
-  <div id="labPanel" role="dialog" aria-label="Design preview switches"></div>
   <div id="updateBar" role="status"><span>A new version of THE WHOLE CD is ready.</span><button type="button" class="btn btn-sm" onclick="location.reload()">Refresh</button></div>
 
   <div class="modal-backdrop" id="askModal" role="dialog" aria-modal="true" aria-labelledby="askTitle">
@@ -4061,8 +4044,9 @@
     }
 
 
-    // ---------- Design preview ("lab"): new looks the owner can switch on/off before they go live ----------
-    // Only the preview site shows the switches; on the live site every lab feature stays off.
+    // ---------- Brand features (built as the "Design preview"; shipped to everyone in 1.6) ----------
+    // The six were switchable on preview links while the owner reviewed them. They are now always on;
+    // the "lab" names stay so the CSS (body.lab-*) and checks keep working. To turn one off again, make lab() return false for its key.
     const LAB_FEATURES = [
       ["copy", "Friendly copy & nudges", "Plain-spoken, cheeky messages in empty screens, toasts and dialogs, plus a nudge when your PIs sit in Pending for 7+ days."],
       ["pidone", "“PI done” card", "After creating a PI in IMS: a celebration plus a summary card with SO numbers, value, units and stock, and Copy summary for WhatsApp."],
@@ -4071,31 +4055,16 @@
       ["style", "Brand styling", "Bold condensed titles with a doodle underline, typewriter numbers, a pastel colour per tab, and handwritten notes like “← copy me!”."],
       ["tips", "Did-you-know tips", "One rotating tip about the app on the Orders screen; hide it for the day with one tap."]
     ];
-    var LIVE_HOST = "thewholecd.vercel.app"; // var: say()/lab() can run before this line on first load
-    var labAvailable = location.hostname !== LIVE_HOST;
-    function labFlags() { try { return JSON.parse(localStorage.getItem("twt_lab_v1") || "{}"); } catch { return {}; } }
-    function lab(key) { return labAvailable && labFlags()[key] !== false; }
+    function lab(key) { return true; } // function declaration: say()/lab() can run before this line on first load
     function say(plain, fun) { return lab("copy") ? fun : plain; }
     function applyLab() {
       LAB_FEATURES.forEach(([k]) => document.body.classList.toggle("lab-" + k, lab(k)));
     }
-    function renderLabPanel() {
-      const f = labFlags();
-      $("labPanel").innerHTML = `<h4>Design preview</h4><div class="sub">Only on this preview. Switch each idea on or off and use the app normally.</div>` +
-        LAB_FEATURES.map(([k, name, desc]) => `<div class="lab-row"><b>${escapeHtml(name)}</b><button type="button" class="sw${f[k] !== false ? " on" : ""}" data-lab="${k}" role="switch" aria-checked="${f[k] !== false}" aria-label="${escapeHtml(name)}"></button><small>${escapeHtml(desc)}</small></div>`).join("") +
-        `<div class="lab-actions"><button type="button" class="btn btn-sm" data-lab-all="1">All on</button><button type="button" class="btn btn-sm" data-lab-all="0">All off</button></div>`;
-      $("labPanel").querySelectorAll("[data-lab]").forEach((b) => b.onclick = () => { const g = labFlags(); g[b.dataset.lab] = g[b.dataset.lab] === false; localStorage.setItem("twt_lab_v1", JSON.stringify(g)); labChanged(); });
-      $("labPanel").querySelectorAll("[data-lab-all]").forEach((b) => b.onclick = () => { const on = b.dataset.labAll === "1"; localStorage.setItem("twt_lab_v1", JSON.stringify(Object.fromEntries(LAB_FEATURES.map(([k]) => [k, on])))); labChanged(); });
-    }
     function labChanged() {
-      applyLab(); renderLabPanel(); renderBoard(); renderTip();
+      applyLab(); renderBoard(); renderTip();
       if ($("viewHistory").style.display !== "none") renderOrderHistory();
       if (ord.list.length) renderOrderResults();
       if (typeof renderTable === "function") renderTable();
-    }
-    if (labAvailable) {
-      $("labBtn").style.display = "inline-flex";
-      $("labBtn").onclick = () => { const open = $("labPanel").style.display !== "block"; $("labPanel").style.display = open ? "block" : "none"; $("labBtn").setAttribute("aria-expanded", open); if (open) renderLabPanel(); };
     }
     applyLab();
 
@@ -4259,12 +4228,13 @@
     // ---------- Version + "What's new" ----------
     // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
     const APP_VERSION = "1.6";
+    const NEWS_ID = "1.6-design"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
     const WHATS_NEW = [
       { v: "1.6", date: "11 Dec 2026", items: [
+        "A fresh look in The Whole Truth style: bold titles, a Team this week board with recent wins, a celebration card after each PI (with Copy summary for WhatsApp), dotted-path order tracking and quick tips.",
         "Less clutter on every screen: the header buttons and CSV options now sit in menus, the PO details show once above your order lines, and phone cards for History and CD Clients are about half as tall.",
         "Deleted an order by mistake? Tap Undo in the message that appears; you have 10 seconds. Clearing all rows in the builder can be undone the same way.",
         "Every deleted order is now kept on record, and admins can restore any of them from Recently deleted in Order History.",
-        "On phones, History and CD Clients filters fold behind a Filters button, and the selected customer shows just name, city and code (tap Address & GST for the rest)."
       ] },
       { v: "1.5.2", date: "11 Dec 2026", items: [
         "Track: a Clear button (or Esc) empties the order lookup, so the AWB tracker comes back into view.",
@@ -4284,12 +4254,12 @@
     function openWhatsNew() {
       $("newsSub").textContent = `THE WHOLE CD · you're on v${APP_VERSION}`;
       $("newsBody").innerHTML = WHATS_NEW.map((r, i) => `<div class="news-ver"><h4>v${escapeHtml(r.v)} ${i === 0 ? '<span class="tag">Latest</span>' : ""}<small>${escapeHtml(r.date)}</small></h4><ul>${r.items.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul></div>`).join("");
-      localStorage.setItem("twt_seen_version", APP_VERSION);
+      localStorage.setItem("twt_seen_version", NEWS_ID);
       openModal("newsModal");
     }
     // Show the highlights once after each new version, a moment after the app opens.
     function showWhatsNewOnce() {
-      if (localStorage.getItem("twt_seen_version") === APP_VERSION) return;
+      if (localStorage.getItem("twt_seen_version") === NEWS_ID) return;
       setTimeout(() => { if (!document.querySelector(".modal-backdrop.open, .modal-backdrop[style*='flex']")) openWhatsNew(); }, 1800);
     }
     $("btnVersion").textContent = "v" + APP_VERSION;

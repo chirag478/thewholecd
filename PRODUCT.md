@@ -4,8 +4,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ## Status
 
-- **Live:** 1.6 (2026-12-11) — *Cleaner and calmer: clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** nothing yet. Still waiting on the owner: keep/drop for the six Design preview ideas (preview-only; switching the kept ones on for everyone would be 1.6.1/1.7). Admin list needs `ADMIN_EMAILS` set in Vercel.
+- **Live:** 1.6 (2026-12-11) — *Cleaner, calmer and more us: The Whole Truth look (all six brand features), clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
+- **Unreleased:** nothing yet. Admin list needs `ADMIN_EMAILS` set in Vercel.
 
 ## Design principles
 
@@ -23,7 +23,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ### Now (1.6)
 - **Check order status with real IMS data** after 1.5.1 goes live (built against the IMS page's own calls; not yet tried with a real session).
 
-### 1.6 — "Team-made, team-proud" (built as switchable previews, awaiting the owner's pick)
+### 1.6 — "Team-made, team-proud" (shipped 2026-12-11, all six on for everyone)
 Built: friendly copy & 7-day nudge · "PI done" card + confetti + WhatsApp summary · Team this week board + ticker · dotted-path tracking · brand styling · did-you-know tips. Note: with brand styling on, the 800px-wide layout scrolls a bit more in Order History; tune if approved.
 
 ### Original brand review notes (thewholetruthfoods.com)

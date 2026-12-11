@@ -75,7 +75,7 @@ Vercel serverless functions (api/*.js)
 
 - **No framework, no build.** The whole UI is `public/index.html`; each file in `api/` is one Vercel function. Files starting with `_` are shared helpers.
 - **Sheets are read-only** and kept on the server for one minute (shared by everyone), so many people syncing at once cost Google one read per tab.
-- **Design preview switches.** New looks are built behind switches (`LAB_FEATURES` in `public/index.html`). They show a *Design preview* panel on every host except the live one (`thewholecd.vercel.app`), where they are all off.
+- **Brand features.** The six looks built as the 1.6 design preview (friendly copy & payment nudge, PI done card, Team this week, dotted-path tracking, brand styling, tips) are on for everyone. They are listed in `LAB_FEATURES` in `public/index.html` and add `lab-*` classes to the page; to turn one off, make `lab()` return false for its key.
 - **Versions.** `APP_VERSION` and the `WHATS_NEW` list near the end of `public/index.html` drive the version chip and the *What's new* window; they match `package.json` and `CHANGELOG.md`.
 - **Sheet tabs.** SKUs always come from the main sheet's **Master** tab. Customers come from **CX Sheet**, plus the extra Unicom customer sheet. A safety net keeps the last good SKU list if the sheet suddenly comes back empty or half-empty.
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid until the end of the day (IST). Every API route except `ims` and `health` requires it.
