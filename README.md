@@ -144,6 +144,8 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 
 Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` and `"deletedLog": "ok"`.
 
+Changed an environment variable? Vercel only uses it from the next deployment: in Vercel open **Deployments**, pick the latest Production one, **⋯ → Redeploy** (or push any commit to `main`).
+
 ### Local development
 
 Any small Node server that serves `public/` and routes `/api/<name>` to `api/<name>.js` works. Set the variables above in your shell. The Vercel CLI does both with `vercel dev`.
