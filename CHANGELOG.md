@@ -7,7 +7,11 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-*Planned as 1.6 — "Order tracking". Not live yet.*
+*Nothing yet.*
+
+## 1.5.1 — 2026-12-11
+
+*Theme: order tracking — see where every order is without opening IMS.*
 
 - **Order status from IMS (Track tab).** New *Order Status (IMS)* lookup, the same data as the IMS Order Lookup: search by PO, SO, customer name or code and see where each order is (Received → Material Available → Allocated → Picking → Packing → On Hold → Dispatched), ordered / allocated / dispatched quantities, planned and actual dispatch and appointment dates, PI fund status, and a per-SKU table. Dispatched orders point you to the AWB tracker right below. The *Track AWB* tab is now called *Track*.
 - **Order history: live status badge** under each SO number (e.g. *Packing*, *Dispatched*). Tap it to open the full order status.

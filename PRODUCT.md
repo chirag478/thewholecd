@@ -4,8 +4,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ## Status
 
-- **Live:** 1.5 (2026-12-10) — *Order history you can act on: SO numbers, payment status, short stock.*
-- **Unreleased (planned 1.6 — "Order tracking"):** order status from IMS in the Track tab, status badges in Order History, plus docs/process. Preview on the branch's Vercel preview before release.
+- **Live:** 1.5.1 (2026-12-11) — *Order tracking: IMS order status in the Track tab and SO status badges in Order History.* (1.5 on 2026-12-10: SO numbers, payment status, short stock.)
+- **Unreleased:** nothing yet. Next planned: 1.6.
 
 ## Release policy
 
@@ -15,8 +15,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ## Backlog
 
-### Now (1.6 — "Order tracking", in progress)
-- ✅ Order status from IMS (Track tab) and SO status badges in history.
+### Now (1.6)
+- **Check order status with real IMS data** after 1.5.1 goes live (built against the IMS page's own calls; not yet tried with a real session).
 - **Cache sheet data on the server** so Sync is fast for everyone and Google doesn't rate-limit us. *S*
 
 ### Next (1.7 — "Payments & follow-up")
