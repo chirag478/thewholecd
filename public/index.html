@@ -216,16 +216,6 @@
     .del-item .t { font-weight: 700; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
     .del-item .m { grid-column: 1; font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
     .del-item .btn { grid-row: 1 / span 2; grid-column: 2; }
-    .act-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
-    .act-kpis div { border: 1px solid var(--line); border-radius: 12px; padding: 8px 10px; min-width: 0; }
-    .act-kpis b { display: block; font-size: 20px; line-height: 1.2; }
-    .act-kpis span { font-size: 12px; color: var(--mut); }
-    .act-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; }
-    .act-item .t { font-weight: 700; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
-    .act-item .m { grid-column: 1; font-size: 12.5px; color: var(--mut); overflow-wrap: anywhere; }
-    .act-item .w { grid-row: 1 / span 2; grid-column: 2; font-size: 12.5px; font-weight: 700; text-align: right; white-space: nowrap; }
-    .act-item .w.on { color: var(--green, #1a7f37); }
-    @media (max-width: 520px) { .act-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .cx-contact { display: flex !important; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 4px; }
     .cx-contact .ci { display: inline-flex; align-items: center; min-width: 0; overflow-wrap: anywhere; }
     .cx-contact b { font-weight: 700; color: var(--ink, inherit); margin-right: 2px; }
@@ -1033,7 +1023,7 @@
         <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
         <div>
           <h1>THE WHOLE CD</h1>
-          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.6.1</button></div>
+          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.6.2</button></div>
         </div>
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
@@ -1503,7 +1493,6 @@
       <button type="button" class="menu-item" id="menuSound"><span class="mi-ico" id="menuSoundIco">&#128266;</span><span id="menuSoundText">Sounds on</span></button>
       <button type="button" class="menu-item" id="menuInstall"><span class="mi-ico">&#11015;</span>Install app on this phone</button>
       <button type="button" class="menu-item" id="menuData"><span class="mi-ico">&#9881;</span>Load a different customer sheet</button>
-      <button type="button" class="menu-item" id="menuActivity" style="display:none;"><span class="mi-ico">&#128101;</span>Team activity<small>Who signs in, and when</small></button>
       <button type="button" class="menu-item" id="menuNews"><span class="mi-ico">&#10024;</span>What's new<small id="menuNewsVer"></small></button>
       <button type="button" class="menu-item" id="menuSignOut"><span class="mi-ico">&#9211;</span><span id="menuSignOutText">Sign out</span></button>
       <button type="button" class="btn sheet-cancel" onclick="closeModal('moreModal')">Close</button>
@@ -1531,18 +1520,6 @@
       </div>
       <p class="muted" style="margin:0 0 10px;">The last 200 deleted orders. <b>Restore</b> puts one back exactly as it was, under the person who placed it.</p>
       <div id="delList" class="del-list"></div>
-    </div>
-  </div>
-
-  <!-- Team activity (admins only) -->
-  <div class="modal-backdrop" id="actModal" role="dialog" aria-modal="true" aria-labelledby="actTitle">
-    <div class="modal del-modal">
-      <div class="card-title">
-        <span id="actTitle">Team activity</span>
-        <button class="btn btn-danger-ghost" type="button" onclick="closeModal('actModal')">Close</button>
-      </div>
-      <div id="actKpis" class="act-kpis"></div>
-      <div id="actList" class="del-list"></div>
     </div>
   </div>
 
@@ -2426,7 +2403,6 @@
         if (typeof d.paymentReady === "boolean") orderSync.paymentReady = d.paymentReady;
         orderSync.admin = d.admin === true;
         $("btnDeleted").style.display = orderSync.admin ? "" : "none";
-        $("menuActivity").style.display = orderSync.admin ? "" : "none";
         const server = (d.orders || []).filter((o) => !waitingIds.has(o.id)).map((o) => ({ ...o, synced: true }));
         const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
         setOrderHistory(merged);
@@ -3928,51 +3904,6 @@
       });
     }
     $("btnDeleted").onclick = openDeleted;
-
-    // ---- Team activity (admins): who signs in and when. Sign-ins are logged by the server; the app also
-    // notes a "visit" when someone already signed in opens it again, at most once an hour per device.
-    const VISIT_KEY = "twt_visit_ping";
-    function pingVisit() {
-      if (!appSession()) return;
-      const last = Number(localStorage.getItem(VISIT_KEY) || 0);
-      if (Date.now() - last < 60 * 60 * 1000) return;
-      localStorage.setItem(VISIT_KEY, String(Date.now()));
-      fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "visit" }) }).catch(() => {});
-    }
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pingVisit(); });
-    function agoText(t) {
-      const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
-      if (m < 2) return "just now";
-      if (m < 60) return `${m} min ago`;
-      const h = Math.round(m / 60);
-      if (h < 24) return `${h} h ago`;
-      const d = Math.round(h / 24);
-      return d === 1 ? "yesterday" : `${d} days ago`;
-    }
-    async function openActivity() {
-      closeModal("moreModal");
-      openModal("actModal");
-      const list = $("actList"), kp = $("actKpis");
-      kp.innerHTML = ""; list.innerHTML = `<div class="muted">Loading…</div>`;
-      const r = await fetch("/api/activity").catch(() => null);
-      const d = r ? await r.json().catch(() => ({})) : {};
-      if (!r || !r.ok || !d.ok) { list.innerHTML = `<div class="muted">${escapeHtml(d.error || "Couldn't load team activity.")}</div>`; return; }
-      const t = d.totals || {};
-      kp.innerHTML = [[t.people, "people so far"], [t.activeToday, "active today"], [t.activeWeek, "active this week"], [t.signInsToday, "sign-ins today"]]
-        .map(([n, l]) => `<div><b>${Number(n || 0).toLocaleString("en-IN")}</b><span>${l}</span></div>`).join("");
-      if (!d.people.length) { list.innerHTML = `<div class="muted">No one yet. Sign-ins are counted from the day this was switched on.</div>`; return; }
-      const me = appSession()?.email || "";
-      const day = (x) => new Date(x).toLocaleDateString([], { day: "numeric", month: "short" });
-      list.innerHTML = d.people.map((p) => {
-        const fresh = Date.now() - new Date(p.last_seen).getTime() < 15 * 60 * 1000;
-        return `<div class="act-item">
-          <div class="t">${escapeHtml(personName(p.email))}${p.email === me ? ` <span class="muted" style="font-weight:600;">(you)</span>` : ""}</div>
-          <div class="m">${escapeHtml(p.email)} · ${p.sign_ins} sign-in${p.sign_ins === 1 ? "" : "s"}${p.visits ? ` · ${p.visits} visit${p.visits === 1 ? "" : "s"}` : ""}${p.last_device ? ` · ${escapeHtml(p.last_device)}` : ""} · since ${escapeHtml(day(p.first_seen))}</div>
-          <div class="w${fresh ? " on" : ""}">${escapeHtml(agoText(p.last_seen))}</div>
-        </div>`;
-      }).join("");
-    }
-    $("menuActivity").onclick = openActivity;
     $("btnCdMore").onclick = () => { const f = $("cdFilters"); f.classList.toggle("open"); $("btnCdMore").textContent = f.classList.contains("open") ? "Done" : "Filters"; };
     $("btnHistMore").onclick = () => { const f = $("histFilters"); f.classList.toggle("open"); $("btnHistMore").textContent = f.classList.contains("open") ? "Done" : "Filters"; };
 
@@ -4102,7 +4033,7 @@
     };
     // First visit on a phone: offer it once the splash has gone.
     setTimeout(() => {
-      const busy = $("authScreen").style.display === "flex" || ["dataModal", "imsModal", "cdModal", "bulkModal", "moreModal", "installModal", "actModal"].some((id) => $(id).style.display === "flex");
+      const busy = $("authScreen").style.display === "flex" || ["dataModal", "imsModal", "cdModal", "bulkModal", "moreModal", "installModal"].some((id) => $(id).style.display === "flex");
       if (!busy) showInstallPrompt(false);
     }, 4000);
     if ("serviceWorker" in navigator) {
@@ -4125,7 +4056,6 @@
       showAuth("Your sign-in has expired. Please sign in again.");
     }
     function onSignedIn() {
-      localStorage.setItem(VISIT_KEY, String(Date.now())); // this sign-in was just logged by the server
       $("authScreen").style.display = "none";
       document.body.classList.remove("signed-out");
       renderUser();
@@ -4164,7 +4094,6 @@
       syncOrders();
       showWhatsNewOnce();
       renderBoard(); renderTip();
-      pingVisit();
     }
 
 
@@ -4351,9 +4280,12 @@
 
     // ---------- Version + "What's new" ----------
     // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
-    const APP_VERSION = "1.6.1";
-    const NEWS_ID = "1.6.1"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
+    const APP_VERSION = "1.6.2";
+    const NEWS_ID = "1.6.2"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
     const WHATS_NEW = [
+      { v: "1.6.2", date: "14 Dec 2026", items: [
+        "Closed a lead? In CD Clients → Potential, tap Move to Active. The form comes filled in from the lead; add the monthly value and margin, save, and the client moves from Potential to the Active tab of the sheet.",
+      ] },
       { v: "1.6.1", date: "14 Dec 2026", items: [
         "Customer contacts at hand: after picking a customer, tap Address & contact to see the contact person and phone number under the address, each with a copy button.",
         "Search customers by contact name or phone number too, and phone numbers now always show in full.",
