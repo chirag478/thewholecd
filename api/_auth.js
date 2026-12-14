@@ -66,3 +66,9 @@ export function requireUser(req, res) {
   res.status(401).json({ ok: false, auth: true, error: "Please sign in again." });
   return null;
 }
+
+// Admins: comma-separated emails in the ADMIN_EMAILS environment variable (never in the code).
+// They can see deleted orders and team activity, and restore any deleted order.
+export function isAdmin(email) {
+  return String(process.env.ADMIN_EMAILS || "").toLowerCase().split(/[\s,;]+/).filter(Boolean).includes(String(email).toLowerCase());
+}

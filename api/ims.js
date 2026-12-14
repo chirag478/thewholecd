@@ -4,9 +4,11 @@
 // through this function. Nothing is stored here: the IMS session token comes from the user's own
 // OTP sign-in, is kept in their browser, and is sent along on each call. Only the Instant PI PO
 // endpoints, the OTP login and the read-only order lookup (op "orders") are reachable here.
+// Each confirmed sign-in is noted (email, time, device type) in Supabase app_activity for Team activity.
 
 import crypto from "node:crypto";
 import { authConfigured, signSession } from "./_auth.js";
+import { logActivity } from "./_activity.js";
 
 const IMS_BASE = process.env.IMS_BASE_URL || "https://cs.twtsc.org";
 // The IMS "Order & Outbound" dashboard (ims.twtsc.org/app/oodashboard.html) loads every open
@@ -184,6 +186,7 @@ export default async function handler(req, res) {
     if (b.op === "verify" && r.ok && parsed.token) {
       if (!authConfigured()) return res.status(503).json({ error: "Sign-in isn't set up on the server (no server secret found in Vercel)." });
       const app = signSession(b.email);
+      await logActivity(app.email, "signin", req.headers["user-agent"]); // Team activity; never blocks sign-in
       return res.status(200).json({ token: parsed.token, appToken: app.token, email: app.email, exp: app.exp });
     }
     if (r.status === 401 && op.auth !== false) {
