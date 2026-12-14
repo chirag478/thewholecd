@@ -63,7 +63,61 @@ async function fetchTabCsvFresh(spreadsheetId, sheetName) {
       'Sheet is private. Set sharing to "Anyone with the link (Viewer)" or upload the Excel file instead.'
     );
   }
-  return text;
+  return fixLongNumbers(text, spreadsheetId, sheetName);
+}
+
+// ---- Long phone numbers ----
+// Google's CSV gives numbers as they are displayed, so a phone typed as a number with the 91 prefix
+// can come through as "9.18E+11" and its digits are lost. For phone columns only, read those
+// cells' real values (gviz JSON, one column) and put the full digits back. On any problem the
+// CSV is returned unchanged.
+function parseCsv(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+      else cell += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") {
+      if (ch === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); rows.push(row); row = []; cell = "";
+    } else cell += ch;
+  }
+  if (cell !== "" || row.length) { row.push(cell); rows.push(row); }
+  return rows;
+}
+const toCsv = (rows) => rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
+const colLetter = (i) => { let s = ""; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + ((i - 1) % 26)) + s; return s; };
+const SCI = /^\d(\.\d+)?E\+\d+$/i;
+
+async function fixLongNumbers(text, spreadsheetId, sheetName) {
+  if (!/E\+\d/i.test(text)) return text;
+  try {
+    const rows = parseCsv(text);
+    if (rows.length < 2) return text;
+    const cols = rows[0].map((h, i) => (/phone|mobile/i.test(h) && rows.some((r, k) => k && SCI.test(String(r[i] || "").trim())) ? i : -1)).filter((i) => i >= 0);
+    if (!cols.length) return text;
+    for (const i of cols) {
+      const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(spreadsheetId)}/gviz/tq?tqx=out:json&headers=1&sheet=${encodeURIComponent(sheetName)}&tq=${encodeURIComponent("select " + colLetter(i))}`;
+      const resp = await fetch(url, { headers: { "User-Agent": UA }, redirect: "follow" });
+      if (!resp.ok) continue;
+      const t = await resp.text();
+      const data = JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+      const label = data?.table?.cols?.[0]?.label;
+      const vals = data?.table?.rows || [];
+      if (label !== rows[0][i] || vals.length !== rows.length - 1) continue; // not the same column or rows: leave it
+      vals.forEach((r, k) => {
+        const cell = r && r.c && r.c[0];
+        const row = rows[k + 1];
+        if (cell && typeof cell.v === "number" && SCI.test(String(row[i] || "").trim())) row[i] = String(Math.round(cell.v));
+      });
+    }
+    return toCsv(rows);
+  } catch {
+    return text;
+  }
 }
 
 // Tab names of a public sheet, or null if they can't be read. Needed because Google quietly
