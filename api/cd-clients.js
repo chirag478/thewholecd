@@ -70,9 +70,12 @@ function parseActive(text) {
   }));
 }
 
+// Leads marked by "Move to Active" while the sheet script couldn't delete rows yet (older script).
+const MOVED_STAGE = "Moved to Active";
+
 function parsePotential(text) {
   const { items } = rowsToObjects(parseCsv(text));
-  return items.map((o) => ({
+  return items.filter((o) => clean(o["Stage"]).toLowerCase() !== MOVED_STAGE.toLowerCase()).map((o) => ({
     name: o["Customer Name"],
     brand: o["Brand Name"],
     type: o["Type"],
@@ -125,11 +128,43 @@ async function writeToSheet(req, res) {
   }
 }
 
+// "Move to Active": a lead from Potential became a client.
+// 1. Add it to Active (or update its row there if a client with that name is already in Active).
+// 2. Remove it from Potential. Needs version 2 of apps-script/cd-clients.gs; with an older script the
+//    lead's Stage is set to "Moved to Active" instead, and the app hides it from Potential.
+// Step 1 always comes first, so a client is never lost: at worst it is in both tabs.
+async function moveToActive(req, res) {
+  const { fromName, client } = req.body || {};
+  const from = String(fromName || "").trim();
+  if (!from) return res.status(400).json({ ok: false, error: "Which lead should move? (name missing)" });
+  if (!client || !String(client.name || "").trim()) return res.status(400).json({ ok: false, error: "Customer Name is required." });
+  clearSheetCache(CD_SHEET_ID);
+  const active = parseActive(await fetchTabCsv(CD_SHEET_ID, "Active"));
+  const name = String(client.name).trim();
+  const exists = active.some((c) => String(c.name || "").trim().toLowerCase() === name.toLowerCase());
+  const cells = Object.entries(COLUMNS.Active).filter(([f]) => f in client).map(([f, col]) => [col, toCell(f, client[f])]);
+  const added = await callSheetScript({ tab: "Active", action: exists ? "update" : "append", matchName: name, cells });
+  let removed = false, marked = false;
+  try {
+    if (Number(added.version) >= 2) {
+      await callSheetScript({ tab: "Potential", action: "delete", matchName: from, cells: [] });
+      removed = true;
+    } else {
+      await callSheetScript({ tab: "Potential", action: "update", matchName: from, cells: [[COLUMNS.Potential.stage, MOVED_STAGE]] });
+      marked = true;
+    }
+  } catch (err) {
+    return res.status(200).json({ ok: true, row: added.row, existed: exists, removed: false, marked: false,
+      warning: `Added to Active, but couldn't take it out of Potential: ${err.message}` });
+  }
+  return res.status(200).json({ ok: true, row: added.row, existed: exists, removed, marked });
+}
+
 export default async function handler(req, res) {
   if (!requireUser(req, res)) return;
   if (req.method === "POST") {
-    try { return await writeToSheet(req, res); }
-    catch (err) { return res.status(502).json({ ok: false, error: err?.message || "Could not save to the sheet." }); }
+    try { return (req.body && req.body.action === "move") ? await moveToActive(req, res) : await writeToSheet(req, res); }
+    catch (err) { return res.status(err?.status || 502).json({ ok: false, error: err?.message || "Could not save to the sheet." }); }
     finally { clearSheetCache(CD_SHEET_ID); } // show the change on the next read, not a minute later
   }
   try {

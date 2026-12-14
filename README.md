@@ -23,7 +23,7 @@
 | **PI Order Builder** | Pick a customer from the CX Sheet (search by name, code, city, GST, contact name or phone; *Address & contact* shows the full address, the contact person and phone with copy buttons, and GST), add SKUs (MRP fills in from the Master list), and get a ready-to-upload PI CSV. |
 | **Upload to IMS** | Sends the order straight to IMS *Instant PI PO*: check stock and codes, preview the PI value and tax, then create the sales order, without downloading a CSV by hand. Before you create the PI, a **short-stock list** shows which SKUs IMS can't fully allocate (ordered vs available), with a one-tap *Copy list*. |
 | **Order History** | One shared history for the whole team, on every device. Each order shows who placed it and its **SO number** (the *Sales Order Number* on the PI PDF), filled in automatically when the PI is created and copyable in one tap; *+ Add* lets you type one in for older orders. **Payment status** tabs (*All / Pending / Paid & Approved*) track whether the client has paid and finance has approved; only the person who created a PI can change its status. Filter by person, date, SO, customer, code or SKU; export to CSV. |
-| **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. |
+| **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. When a lead becomes a client, **Move to Active** (on each Potential lead) opens the Active form filled in from the lead (Location → City, Terms → Credit Period); saving adds it to the *Active* tab and takes it out of *Potential*. |
 | **Track** | **Order Status (IMS):** look up any open or recent order by PO, SO, customer or code and see its stage (in the warehouse, picking, packing, dispatched), quantities, dates and per-SKU allocation, the same data as the IMS Order Lookup. Order History shows each SO's stage as a badge. **AWB lookup:** paste any tracking number; the app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
 | **Sign-in** | Only people with IMS access can get in: enter your IMS email, then the 6-digit code IMS emails you. You stay signed in for the rest of the day. |
 
@@ -114,7 +114,7 @@ supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
 supabase/pi_orders_deleted.sql  log of deleted orders, run once
 supabase/app_activity.sql       sign-in and visit log for Team activity, run once
-apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker
+apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker (version 2 also removes moved leads)
 docs/screenshots/        images used in this README
 ```
 
@@ -140,7 +140,7 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 | `IMS_BASE_URL` | optional | Defaults to `https://cs.twtsc.org` |
 | `ADMIN_EMAILS` | optional | Comma-separated emails of admins. Admins get **Recently deleted** in Order History (`GET /api/orders?view=deleted`) and can restore any deleted order at any time, and see **Team activity** in the ⋯ menu (`GET /api/activity`). |
 | `IMS_ORDERS_BASE_URL` | optional | Where order status is read from. Defaults to `https://ims.twtsc.org` (falls back to `IMS_BASE_URL`) |
-| `CD_SHEET_WEBHOOK_URL`, `CD_SHEET_SECRET` | optional | Lets the CD Clients tab add/edit rows (via `apps-script/cd-clients.gs`) |
+| `CD_SHEET_WEBHOOK_URL`, `CD_SHEET_SECRET` | optional | Lets the CD Clients tab add/edit rows and move leads to Active (via `apps-script/cd-clients.gs`). Moving needs version 2 of that script to take the lead out of *Potential*; with an older copy the lead stays in the sheet with Stage "Moved to Active" and the app hides it. To update: paste the new file in the sheet's Apps Script, Save, then Deploy → Manage deployments → Edit → Version: New version → Deploy (the URL stays the same). |
 | `UNIWARE_USERNAME`, `UNIWARE_PASSWORD`, `UNIWARE_TENANT` | optional | Uniware invoices (on hold) |
 
 ### 4. Check it

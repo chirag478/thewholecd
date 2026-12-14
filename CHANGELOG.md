@@ -7,6 +7,8 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- **Move to Active.** Closed a lead? Each lead in *CD Clients → Potential* now has a **Move to Active** button. It opens the Active client form already filled in from the lead (location becomes city, terms become credit period); add the monthly value, margin and POC if you have them, then save. The client is added to the *Active* tab of the CD sheet and taken out of *Potential*. If a client with that name is already in Active, its row is updated instead of added twice. Needs the updated sheet script (`apps-script/cd-clients.gs`, version 2) to remove the row from Potential; until then the lead is marked "Moved to Active" in the sheet and hidden in the app.
+- **Potential list is tidier.** The Instagram handle now sits under the lead's name instead of in its own column, and on laptop screens the row buttons stack so nothing is cut off.
 - **Team activity (admins).** A new *Team activity* item in the ⋯ menu shows everyone who has signed in to THE WHOLE CD: how many people so far, how many were active today and this week, and for each person their sign-ins, visits, device type and when they were last seen. Every confirmed IMS email code is counted, and opening the app again while already signed in counts as a visit (at most once an hour per device). Counting starts the day this goes live; sign-ins before that weren't recorded. Needs `supabase/app_activity.sql` run once. Sign-in never waits on it or fails because of it.
 
 ## 1.6.1 — 2026-12-14

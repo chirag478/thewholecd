@@ -390,6 +390,8 @@
       #viewHistory .table-compact td.cell-actions { white-space: normal; width: 1%; }
       #viewHistory .table-compact td.cell-actions .btn { display: flex; width: 64px; justify-content: center; margin: 3px 0 3px auto; }
       #viewHistory .table-compact td.cell-actions .btn-danger-ghost { width: 64px; height: 22px; }
+      #cdBody td.cell-actions { white-space: normal; width: 1%; }
+      #cdBody td.cell-actions .btn { display: flex; width: 76px; justify-content: center; margin: 3px 0 3px auto; }
     }
     .pay-setup { margin-top: 10px; font-size: 12.5px; color: #8a6100; background: #fff8e6; border: 1px solid #f0c36d; border-radius: 10px; padding: 8px 12px; }
     .pay-pill, .pay-select { font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; white-space: nowrap; border: 1px solid; }
@@ -1401,7 +1403,7 @@
       </div>
       <form id="cdForm" autocomplete="off">
         <div id="cdFormFields" style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;"></div>
-        <p class="muted" style="margin:12px 0 0;">Saved straight into the <strong id="cdModalTab">Active</strong> tab of the CD Google Sheet.</p>
+        <p class="muted" style="margin:12px 0 0;" id="cdModalNote">Saved straight into the <strong>Active</strong> tab of the CD Google Sheet.</p>
         <div class="actions" style="justify-content:flex-end; margin-top:12px;">
           <button type="button" class="btn" onclick="closeModal('cdModal')">Cancel</button>
           <button type="submit" class="btn btn-primary" id="btnCdSave">Save to Sheet</button>
@@ -3699,7 +3701,7 @@
       const showOrders = isActive && list.some((c) => piOrdersFor(c).length);
       $("cdHead").innerHTML = isActive
         ? `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Categories</th><th class="num">Monthly ₹</th><th class="num">Margin</th><th>Credit</th>${showOrders ? "<th>PI Orders</th>" : ""}<th></th></tr>`
-        : `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Location</th><th>Categories</th><th>Terms</th><th>Stage</th><th>Instagram</th><th></th></tr>`;
+        : `<tr><th>#</th><th>Customer / Brand</th><th>Type</th><th class="num">Outlets</th><th>Location</th><th>Categories</th><th>Terms</th><th>Stage</th><th></th></tr>`;
 
       const body = $("cdBody");
       if (!rows.length) {
@@ -3736,7 +3738,7 @@
         } else {
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
-            <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}</td>
+            <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}${c.instagram ? `<div class="result-sub m-hide">${instaLink(c.instagram)}</div>` : ""}</td>
             <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? ` <span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}${c.instagram ? ` · ${instaLink(c.instagram)}` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
             <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
@@ -3744,8 +3746,8 @@
             <td class="cell-cats m-hide" data-label="Categories">${escapeHtml(c.categories)}</td>
             <td data-label="Terms" class="m-hide">${escapeHtml(c.terms)}</td>
             <td data-label="Stage" class="m-hide">${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
-            <td data-label="Instagram" class="m-hide">${instaLink(c.instagram)}</td>
-            <td class="cell-actions m-actions"><button class="btn btn-sm" data-act="edit">Edit</button></td>`;
+            <td class="cell-actions m-actions"><button class="btn btn-sm btn-primary" data-act="move" title="This lead is now a client: add it to Active and take it out of Potential"><span class="d-only">&rarr; Active</span><span class="m-only">Move to Active</span></button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
+          tr.querySelector('[data-act="move"]').onclick = () => openCdForm(c, "move");
         }
         tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c);
         body.appendChild(tr);
@@ -3781,27 +3783,34 @@
       ]
     };
     let cdEditing = null; // client being edited, or null when adding
+    let cdMoving = null;  // Potential lead being moved to Active ("Move to Active"), or null
 
     function fillDatalist(id, values) {
       $(id).innerHTML = [...new Set(values.filter(Boolean))].sort().map((v) => `<option value="${escapeHtml(v)}"></option>`).join("");
     }
 
-    function openCdForm(client) {
+    function openCdForm(client, mode) {
       if (!cd.data) return;
       if (!cd.data.canEdit) {
         showToast("Saving to the sheet is not set up yet. Add CD_SHEET_WEBHOOK_URL and CD_SHEET_SECRET in Vercel (see apps-script/cd-clients.gs).");
         return;
       }
-      cdEditing = client || null;
+      // Move to Active: the Active form, filled in from the lead (Location → City, Terms → Credit Period).
+      cdMoving = mode === "move" ? client : null;
+      if (cdMoving) client = { name: client.name, brand: client.brand, type: client.type, outlets: client.outlets, categories: client.categories, credit: client.terms, city: client.location, instagram: client.instagram };
+      cdEditing = cdMoving ? null : (client || null);
       const all = [...cd.data.active, ...cd.data.potential];
       fillDatalist("dlCdType", all.map((c) => c.type));
       fillDatalist("dlCdCredit", all.map((c) => c.credit || c.terms));
       fillDatalist("dlCdStage", cd.data.potential.map((c) => c.stage));
       fillDatalist("dlCdCategories", all.flatMap((c) => String(c.categories || "").split(",").map((x) => x.trim())));
-      const isActive = cd.view === "active";
-      $("cdModalTitle").textContent = `${client ? "Edit" : "Add"} ${isActive ? "Active Client" : "Potential Lead"}`;
-      $("cdModalTab").textContent = isActive ? "Active" : "Potential";
-      $("cdFormFields").innerHTML = CD_FIELDS[cd.view].map(([key, label, ph, list, type, wide]) => `
+      const isActive = cd.view === "active" || !!cdMoving;
+      $("cdModalTitle").textContent = cdMoving ? "Move to Active Clients" : `${client ? "Edit" : "Add"} ${isActive ? "Active Client" : "Potential Lead"}`;
+      $("cdModalNote").innerHTML = cdMoving
+        ? `Fill in what you know now (monthly value, margin, POC…). <b>Move to Active</b> adds it to the <strong>Active</strong> tab and takes it out of <strong>Potential</strong>.`
+        : `Saved straight into the <strong>${isActive ? "Active" : "Potential"}</strong> tab of the CD Google Sheet.`;
+      $("btnCdSave").textContent = cdMoving ? "Move to Active" : "Save to Sheet";
+      $("cdFormFields").innerHTML = CD_FIELDS[isActive ? "active" : "potential"].map(([key, label, ph, list, type, wide]) => `
         <div class="field" style="${wide ? "grid-column: 1 / -1;" : ""}">
           <label for="cdf_${key}">${escapeHtml(label)}</label>
           <input id="cdf_${key}" name="${key}" type="${type || "text"}" ${type === "number" ? 'step="any" min="0"' : ""} placeholder="${escapeHtml(ph)}" ${list ? `list="${list}"` : ""} value="${escapeHtml(client && client[key] != null ? client[key] : "")}" />
@@ -3812,8 +3821,37 @@
 
     $("btnCdAdd").onclick = () => openCdForm(null);
 
+    async function submitMove() {
+      const lead = cdMoving;
+      const client = {};
+      CD_FIELDS.active.forEach(([key]) => { client[key] = $(`cdf_${key}`).value.trim(); });
+      if (!client.name) { showToast("Customer Name is required."); $("cdf_name").focus(); return; }
+      const btn = $("btnCdSave");
+      btn.disabled = true; btn.textContent = "Moving...";
+      try {
+        const res = await fetch("/api/cd-clients", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "move", fromName: lead.name, client }) });
+        const data = await res.json().catch(() => ({ ok: false, error: "Unexpected response from server." }));
+        if (!data.ok) { showToast(data.error || "Could not move it.", "error"); return; }
+        const shown = { ...client, outlets: client.outlets === "" ? null : Number(client.outlets), monthlyValue: client.monthlyValue === "" ? null : Number(client.monthlyValue), margin: client.margin === "" ? null : Number(client.margin) };
+        const inActive = cd.data.active.find((c) => c.name.trim().toLowerCase() === client.name.toLowerCase());
+        if (inActive) Object.assign(inActive, shown); else cd.data.active.push(shown);
+        if (data.removed || data.marked) cd.data.potential = cd.data.potential.filter((c) => c !== lead);
+        cdMoving = null;
+        renderCdClients();
+        closeModal("cdModal");
+        if (data.warning) showToast(data.warning, "error", 12000);
+        else showToast(say(`Moved ${client.name} to Active clients.`, `${client.name} is now a client 🎉 Moved to Active.`), "success");
+        setTimeout(() => loadCdClients(true), 1500);
+      } catch {
+        showToast("Could not reach the server.", "error");
+      } finally {
+        btn.disabled = false; btn.textContent = cdMoving ? "Move to Active" : "Save to Sheet";
+      }
+    }
+
     $("cdForm").onsubmit = async (e) => {
       e.preventDefault();
+      if (cdMoving) return submitMove();
       const client = {};
       CD_FIELDS[cd.view].forEach(([key]) => { client[key] = $(`cdf_${key}`).value.trim(); });
       if (!client.name) { showToast("Customer Name is required."); $("cdf_name").focus(); return; }

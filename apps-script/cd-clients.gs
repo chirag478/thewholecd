@@ -9,9 +9,15 @@
  *      Execute as: Me.  Who has access: Anyone.  Deploy, then authorize.
  * 4. Copy the Web app URL into Vercel as CD_SHEET_WEBHOOK_URL.
  *
- * Request body (JSON): { secret, tab, action: "append" | "update", matchName?, cells: [[colIndex, value], ...] }
+ * Request body (JSON): { secret, tab, action: "append" | "update" | "delete", matchName?, cells: [[colIndex, value], ...] }
  * colIndex is 0-based (0 = column A).
+ * "delete" removes the row whose Customer Name is matchName and renumbers the # column below it.
+ * It is used by "Move to Active": the client is first added to Active, then removed from Potential.
+ *
+ * Updating from an older copy of this script: paste this file over the old code, Save, then
+ * Deploy → Manage deployments → (pencil) Edit → Version: New version → Deploy. The Web app URL stays the same.
  */
+var SCRIPT_VERSION = 2; // the app only asks for "delete" when a reply says version 2 or later
 function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents);
@@ -31,6 +37,25 @@ function doPost(e) {
       }
       if (headerRow < 0) return reply({ ok: false, error: "Header row with 'Customer Name' not found." });
       var nameCol = values[headerRow].map(function (c) { return String(c).trim().toLowerCase(); }).indexOf("customer name");
+
+      if (req.action === "delete") {
+        var del = String(req.matchName || "").trim().toLowerCase();
+        for (var d = headerRow + 1; d < values.length; d++) {
+          if (String(values[d][nameCol]).trim().toLowerCase() === del) {
+            var no = Number(values[d][0]);
+            sheet.deleteRow(d + 1);
+            // Keep the # column (A) in sequence: rows below move up one number.
+            if (nameCol > 0 && !isNaN(no) && no > 0) {
+              for (var k = d + 1; k < values.length; k++) {
+                var n = Number(values[k][0]);
+                if (String(values[k][0]).trim() !== "" && !isNaN(n) && n > 0) sheet.getRange(k, 1).setValue(n - 1);
+              }
+            }
+            return reply({ ok: true, deleted: true, row: d + 1, version: SCRIPT_VERSION });
+          }
+        }
+        return reply({ ok: false, error: "Client not found in sheet: " + req.matchName, version: SCRIPT_VERSION });
+      }
 
       var targetRow; // 1-based sheet row
       if (req.action === "update") {
@@ -53,7 +78,7 @@ function doPost(e) {
       (req.cells || []).forEach(function (cell) {
         sheet.getRange(targetRow, Number(cell[0]) + 1).setValue(cell[1]);
       });
-      return reply({ ok: true, row: targetRow });
+      return reply({ ok: true, row: targetRow, version: SCRIPT_VERSION });
     } finally {
       lock.releaseLock();
     }

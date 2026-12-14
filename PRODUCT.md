@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.6.1 (2026-12-14) — *Customer contacts at hand: contact name + phone (copyable) in the customer box, full-length phone numbers.* Before that, 1.6 (2026-12-11) — *Cleaner, calmer and more us: The Whole Truth look (all six brand features), clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** Team activity for admins (who signs in, when, on what device). Needs `supabase/app_activity.sql` run once before release. Candidate for 1.7 with the customer-sync fixes.
+- **Unreleased:** Move to Active for CD leads (needs the sheet script updated to v2 to delete the Potential row; otherwise marks Stage "Moved to Active"); Team activity for admins (who signs in, when, on what device). Needs `supabase/app_activity.sql` run once before release. Candidate for 1.7 with the customer-sync fixes.
 
 ## Design principles
 
