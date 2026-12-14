@@ -7,9 +7,14 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+Nothing yet.
+
+## 1.6.1 — 2026-12-14
+
+*Theme: customer contacts at hand — the contact person and phone right in the customer box, with every phone number in full.*
+
 - **Contact name and phone on the customer.** After picking a customer, *Address & contact* now shows the contact person and phone number from the customer sheet right under the address, each with a copy button (tap the phone to call on a phone). You can also search customers by contact name or phone number.
 - **Full phone numbers.** Some phone numbers in the customer sheet came through from Google as "9.88E+09" instead of the digits. The app now reads those again at full length.
-- **Team activity (admins).** A new *Team activity* item in the ⋯ menu shows everyone who has signed in to THE WHOLE CD: how many people so far, how many were active today and this week, and for each person their sign-ins, visits, device type and when they were last seen. Every confirmed IMS email code is counted, and opening the app again while already signed in counts as a visit (at most once an hour per device). Counting starts the day this goes live; sign-ins before that weren't recorded. Needs `supabase/app_activity.sql` run once. Sign-in never waits on it or fails because of it.
 - **Setup check shows admins.** `/api/health` now reports how many admins `ADMIN_EMAILS` lists (a number only, never the emails), so it's easy to confirm *Recently deleted* is switched on.
 
 ## 1.6 — 2026-12-11
