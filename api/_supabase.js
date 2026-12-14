@@ -45,6 +45,9 @@ export async function db(path, { method = "GET", body, prefer } = {}) {
     if (/pi_orders_deleted/i.test(msg) && /does not exist|Could not find the table/i.test(msg)) {
       throw Object.assign(new DbError("The deleted-orders log isn't set up yet. Run supabase/pi_orders_deleted.sql in the Supabase SQL Editor (one time), then try again.", 503), { setup: "deleted" });
     }
+    if (/app_activity/i.test(msg) && /does not exist|Could not find the table/i.test(msg)) {
+      throw Object.assign(new DbError("Team activity isn't set up yet. Run supabase/app_activity.sql in the Supabase SQL Editor (one time).", 503), { setup: "activity" });
+    }
     if (/relation .*pi_orders.* does not exist|Could not find the table/i.test(msg)) {
       throw new DbError("The pi_orders table doesn't exist yet. Run supabase/pi_orders.sql in the Supabase SQL Editor.", 503);
     }

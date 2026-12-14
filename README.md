@@ -81,6 +81,7 @@ Vercel serverless functions (api/*.js)
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid until the end of the day (IST). Every API route except `ims` and `health` requires it.
 - **Order status is read-only.** The server fetches the IMS order bundle with the user's own IMS session, keeps it for 3 minutes, and sends back only the orders that match. People see orders only if their IMS account can open the Order & Outbound dashboard.
 - **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves, and every delete is first copied to `pi_orders_deleted` (who, when, the full order) so nothing disappears without a record. Right after a delete, an **Undo** button (10 seconds) puts the order back; the server allows it only for the person who deleted it, within 15 minutes, and then removes that log entry. Admins (`ADMIN_EMAILS`) see the last 200 deleted orders under **Recently deleted** and can restore any of them, still under the person who placed it. Orders made offline are kept on the device and uploaded on the next sync.
+- **Team activity (admins).** Each confirmed sign-in is recorded in the Supabase table `app_activity` (email, time, device type such as "Android phone" or "Windows"), and so is opening the app again while signed in (at most once an hour per device). Admins open **⋯ → Team activity** to see how many people have used the app, who was active today and this week, and each person's last visit. Only the server can read the table; the emails are never in this repo.
 - **Payment status** is stored on each order (`payment_status`, `payment_updated_at`, `payment_updated_by`). The server only accepts a change from the order's creator, and syncing an order never overwrites its status.
 - **Installable (PWA).** `manifest.webmanifest` plus a minimal service worker. Nothing is cached, so everyone always gets the latest version. When a new version is deployed, open pages show a *"new version is ready — Refresh"* bar.
 
@@ -96,6 +97,7 @@ public/
 api/
   ims.js                 IMS proxy: sign-in codes, Instant PI PO, PI PDF, order status lookup
   orders.js              shared order history (Supabase)
+  activity.js            Team activity: visits in, admin summary out (Supabase)
   fetch-sheet.js         customers + SKUs from Google Sheets
   sku-master.js          SKU list only
   extra-customers.js     extra Unicom customer sheet
@@ -103,7 +105,7 @@ api/
   track-awb.js           courier lookup
   health.js              setup check (no sign-in needed)
   uniware-*.js           Uniware invoices (on hold)
-  _auth.js  _supabase.js  _sheets.js  _sheetscript.js  _uniware.js   shared helpers
+  _auth.js  _supabase.js  _activity.js  _sheets.js  _sheetscript.js  _uniware.js   shared helpers
 CHANGELOG.md                    every change, newest first
 CLAUDE.md                       working notes for Claude Code sessions
 PRODUCT.md                      product view: version, backlog, open questions
@@ -111,6 +113,7 @@ PRODUCT.md                      product view: version, backlog, open questions
 supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
 supabase/pi_orders_deleted.sql  log of deleted orders, run once
+supabase/app_activity.sql       sign-in and visit log for Team activity, run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker
 docs/screenshots/        images used in this README
 ```
@@ -125,7 +128,7 @@ Import this repo into Vercel. There's nothing to build: Vercel serves `public/` 
 
 ### 2. Connect a Supabase database
 
-In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log.
+In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log, and [`supabase/app_activity.sql`](supabase/app_activity.sql) for Team activity.
 
 ### 3. Environment variables
 
@@ -135,14 +138,14 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 | `SUPABASE_SERVICE_ROLE_KEY` | yes (added by Vercel) | Server-only database key. Never put it in the page or share it. |
 | `APP_AUTH_SECRET` | optional | Secret used to sign sign-in passes. If missing, a long Supabase secret is used. |
 | `IMS_BASE_URL` | optional | Defaults to `https://cs.twtsc.org` |
-| `ADMIN_EMAILS` | optional | Comma-separated emails of admins. Admins get **Recently deleted** in Order History (`GET /api/orders?view=deleted`) and can restore any deleted order at any time. |
+| `ADMIN_EMAILS` | optional | Comma-separated emails of admins. Admins get **Recently deleted** in Order History (`GET /api/orders?view=deleted`) and can restore any deleted order at any time, and see **Team activity** in the ⋯ menu (`GET /api/activity`). |
 | `IMS_ORDERS_BASE_URL` | optional | Where order status is read from. Defaults to `https://ims.twtsc.org` (falls back to `IMS_BASE_URL`) |
 | `CD_SHEET_WEBHOOK_URL`, `CD_SHEET_SECRET` | optional | Lets the CD Clients tab add/edit rows (via `apps-script/cd-clients.gs`) |
 | `UNIWARE_USERNAME`, `UNIWARE_PASSWORD`, `UNIWARE_TENANT` | optional | Uniware invoices (on hold) |
 
 ### 4. Check it
 
-Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` and `"deletedLog": "ok"`.
+Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` `"deletedLog": "ok"` and `"activityLog": "ok"`.
 
 Changed an environment variable? Vercel only uses it from the next deployment: in Vercel open **Deployments**, pick the latest Production one, **⋯ → Redeploy** (or push any commit to `main`).
 
