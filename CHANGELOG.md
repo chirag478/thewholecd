@@ -7,7 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-Nothing yet.
+- **Fresh README screenshots.** The README now shows the current look with made-up demo data, including the customer contact box and *Move to Active*.
 
 ## 1.6.2 — 2026-12-14
 

@@ -29,19 +29,35 @@
 
 ## Screenshots
 
+### Customer address and contact
+
+Pick a customer, then tap **Address & contact** for the full address, the contact person and phone (each with a copy button) and GST.
+
+![Customer address and contact](docs/screenshots/desktop-customer-contact.png)
+
 ### Upload to IMS, step by step
 
 | 1 · Check | 2 · Preview PI | 3 · Done |
 |---|---|---|
 | ![Check](docs/screenshots/desktop-ims-check.png) | ![Preview](docs/screenshots/desktop-ims-preview.png) | ![Done](docs/screenshots/desktop-ims-done.png) |
 
+*Done* shows the SO number with a copy button, the PI PDF, the PI value and a **Copy summary for WhatsApp** button; any short-stock SKUs are listed below it.
+
 ### Team order history
+
+Everyone's PIs in one list, with the SO number (tap to copy) and payment status (*Pending* or *Paid & Approved*).
 
 ![Order History](docs/screenshots/desktop-order-history.png)
 
 ### CD Clients
 
 ![CD Clients](docs/screenshots/desktop-cd-clients.png)
+
+### Move a won lead to Active
+
+On the *Potential* tab, **Move to Active** opens the Active client form filled in from the lead. Add the monthly value, margin and POC, save, and the client moves from *Potential* to the *Active* tab of the CD sheet.
+
+![Move to Active](docs/screenshots/desktop-move-to-active.png)
 
 ### Track AWB
 
@@ -53,7 +69,7 @@
 
 ### On the phone
 
-A bottom tab bar, bottom-sheet menus and an **Install** button (yellow, next to Sync). On Android it opens Chrome's install prompt; on iPhone it shows the *Add to Home Screen* steps.
+From left: the PI Order Builder, Order History cards, CD Clients leads with *Move to Active*, and the install sheet. A bottom tab bar, bottom-sheet menus and an **Install** button (yellow, next to Sync). On Android it opens Chrome's install prompt; on iPhone it shows the *Add to Home Screen* steps.
 
 ![Phone screens](docs/screenshots/phone-strip.png)
 
