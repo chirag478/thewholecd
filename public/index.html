@@ -394,6 +394,10 @@
     .pay-select.paid { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%231f7a4d' stroke-width='1.6'/%3E%3C/svg%3E"); }
     .pay-select:disabled { opacity: .6; cursor: progress; }
     .no-so { font-size: 12.5px; color: var(--mut); white-space: nowrap; }
+    .val-est { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--mut); border: 1px dashed var(--line); border-radius: 999px; padding: 0 6px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; cursor: help; }
+    .val-off { color: var(--mut); text-decoration: line-through; }
+    tr.row-cancelled .m-title { color: var(--mut); }
+    .val-note { display: block; font-size: 11px; color: var(--mut); white-space: nowrap; }
     .add-so { font: inherit; font-size: 12px; font-weight: 700; color: #732034; background: none; border: 1px dashed #c9a3ad; border-radius: 7px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
     .add-so:hover { background: #fbf3f5; }
     .add-so-form { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
@@ -1263,7 +1267,7 @@
         <div class="table-wrap" style="margin-top:12px;">
           <table class="table-compact">
             <thead>
-              <tr><th>Placed On</th><th>Placed By</th><th>SO Number</th><th>Customer</th><th>SKUs</th><th>Total Qty</th><th>Est. MRP Value</th><th>Payment</th><th></th></tr>
+              <tr><th>Placed On</th><th>Placed By</th><th>SO Number</th><th>Customer</th><th>SKUs</th><th>Total Qty</th><th>PI Value</th><th>Payment</th><th></th></tr>
             </thead>
             <tbody id="histBody" class="cards-on-mobile"></tbody>
           </table>
@@ -2493,6 +2497,36 @@
         people.map((e) => `<option value="${escapeHtml(e)}">${escapeHtml(personName(e))}</option>`).join("");
       if ([...sel.options].some((o) => o.value === cur)) sel.value = cur;
     }
+    // ---------- Order value ----------
+    // The PI value (after margin and GST, the total on the PI PDF) is saved when the PI is created in IMS.
+    // Orders made before that was saved, or never uploaded, only have the estimate at MRP.
+    // SOs cancelled in IMS (saved on the order by the server, or seen in this session's lookup) don't count.
+    const orderSos = (h) => (h.ims && h.ims.so_numbers) || [];
+    function cancelledSos(h) {
+      const saved = new Set(((h.ims && h.ims.cancelled_sos) || []).map((x) => String(x).toUpperCase()));
+      return orderSos(h).filter((n) => saved.has(String(n).toUpperCase()) || ord.statuses[String(n).toUpperCase()] === "cancelled");
+    }
+    function orderValue(h) {
+      const mrp = h.total_value ?? (h.rows || []).reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0);
+      const pi = h.ims && h.ims.pi_value != null && Number.isFinite(Number(h.ims.pi_value)) ? Number(h.ims.pi_value) : null;
+      const full = pi != null ? pi : Number(mrp) || 0;
+      const sos = orderSos(h), off = cancelledSos(h);
+      const cancelled = sos.length > 0 && off.length === sos.length;
+      let counted = cancelled ? 0 : full;
+      // Partly cancelled: leave out the cancelled SOs' share when the value per SO is known.
+      const per = h.ims && h.ims.so_values;
+      if (!cancelled && off.length && pi != null && per) counted = Math.max(0, full - off.reduce((t, n) => t + (Number(per[n]) || 0), 0));
+      return { full, counted, exact: pi != null, cancelled, partCancelled: !cancelled && off.length > 0, offSos: off };
+    }
+    const valInr = (n) => "&#8377;" + Math.round(Number(n) || 0).toLocaleString("en-IN");
+    const EST_TIP = "No PI value was saved for this order (made before the PI value was kept, or never uploaded to IMS), so this is the MRP total, before margin and GST.";
+    function orderValueHtml(v) {
+      if (v.cancelled) return `<span class="val-off">${valInr(v.full)}</span><span class="val-note">cancelled · not counted</span>`;
+      const main = v.partCancelled && v.counted !== v.full ? `${valInr(v.counted)} <span class="val-off">${valInr(v.full)}</span>` : valInr(v.full);
+      return main + (v.exact ? "" : `<span class="val-est" title="${EST_TIP}">MRP est.</span>`) + (v.partCancelled ? `<span class="val-note">${v.offSos.length} SO cancelled</span>` : "");
+    }
+    const shortInr = (v) => v >= 100000 ? (v / 100000).toFixed(1) + "L" : Math.round(v).toLocaleString("en-IN");
+
     function renderOrderHistory() {
       const all = getOrderHistory();
       renderPersonFilter(all);
@@ -2501,11 +2535,15 @@
       const list = filteredOrderHistory();
       const body = $("histBody");
       const me = appSession()?.email || "";
-      const sumQty = list.reduce((s, h) => s + Number(h.total_qty || 0), 0);
+      const vals = new Map(list.map((h) => [h, orderValue(h)]));
+      const live = list.filter((h) => !vals.get(h).cancelled);
+      const sumQty = live.reduce((s, h) => s + Number(h.total_qty || 0), 0);
+      const sumVal = live.reduce((s, h) => s + vals.get(h).counted, 0);
+      const nCancelled = list.length - live.length, nEst = live.filter((h) => !vals.get(h).exact).length;
       const waiting = all.filter((h) => !h.synced).length;
       const status = orderSync.running ? "syncing…" : orderSync.error ? `⚠ ${orderSync.error}` :
         orderSync.lastOk ? `team history · synced ${new Date(orderSync.lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "team history";
-      $("histSummary").innerHTML = `${list.length === all.length ? `${all.length} orders` : `${list.length} of ${all.length} orders`} · ${sumQty.toLocaleString("en-IN")} units${orderSync.running || orderSync.error ? ` · ${escapeHtml(status)}` : ""}` +
+      $("histSummary").innerHTML = `${list.length === all.length ? `${all.length} orders` : `${list.length} of ${all.length} orders`} · ${sumQty.toLocaleString("en-IN")} units · <span title="Total PI value (after margin and GST) of these orders. Cancelled PIs are left out.${nEst ? ` ${nEst} order${nEst === 1 ? " has" : "s have"} no saved PI value and ${nEst === 1 ? "is" : "are"} counted at MRP.` : ""}"><b>&#8377;${shortInr(sumVal)}</b> PI value${nEst ? "*" : ""}</span>${nCancelled ? ` · ${nCancelled} cancelled` : ""}${orderSync.running || orderSync.error ? ` · ${escapeHtml(status)}` : ""}` +
         (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "");
       if (!list.length) {
         body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
@@ -2514,23 +2552,24 @@
       body.innerHTML = "";
       list.forEach((h) => {
         const d = historyDate(h);
-        const value = h.total_value ?? (h.rows || []).reduce((s, r) => s + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0);
+        const val = vals.get(h), offSet = new Set(val.offSos);
         const tr = document.createElement("tr");
+        if (val.cancelled) tr.classList.add("row-cancelled");
         tr.innerHTML = `
           <td data-label="Placed" class="m-hide">${escapeHtml(d ? d.toLocaleString([], { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : h.timestamp || "")}${h.synced ? "" : ` <span class="sync-pill" title="Not shared with the team yet">not synced</span>`}</td>
           <td data-label="Placed By" class="m-hide"><span class="by-chip" title="${escapeHtml(h.placed_by || "Saved before sign-in")}"><span class="by-dot" style="background:${personColor(h.placed_by)}">${escapeHtml(personName(h.placed_by || me).slice(0, 1))}</span>${escapeHtml(h.placed_by ? (h.placed_by === me ? "You" : personName(h.placed_by)) : "You")}</span></td>
           <td data-label="SO Number" class="po-cell"><div class="po-stack">${(() => {
             // Only the Sales Order number (as printed on the PI PDF); it's filled in automatically when the PI is created.
             const so = (h.ims && h.ims.so_numbers) || [];
-            if (so.length) return so.map((n, k) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}${k === 0 && isFreshMine(h) ? '<span class="copy-me">← copy me!</span>' : ""}</span>${ordBadgeHtml(n)}`).join("");
+            if (so.length) return so.map((n, k) => `<span class="copy-num so-main"><strong>${escapeHtml(n)}</strong>${copyBtnHtml(n, "SO number")}${k === 0 && isFreshMine(h) ? '<span class="copy-me">← copy me!</span>' : ""}</span>${ordBadgeHtml(n) || (offSet.has(n) ? '<span class="ord-stage sm st-cancelled" title="Cancelled in IMS">Cancelled</span>' : "")}`).join("");
             return `<span class="no-so">No SO yet</span>`
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
           <td class="m-title">${escapeHtml(h.customer_name || "")}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}</div>` : ""}</td>
-          <td class="m-meta">&#8377;${Number(value || 0).toLocaleString("en-IN")} · ${Number(h.total_qty || 0).toLocaleString("en-IN")} units · ${escapeHtml(h.placed_by && h.placed_by !== me ? personName(h.placed_by) : "You")} · ${escapeHtml(d ? d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")}${h.synced ? "" : ` <span class="sync-pill">not synced</span>`}</td>
+          <td class="m-meta">${val.cancelled ? `<span class="val-off">${valInr(val.full)}</span> cancelled` : valInr(val.counted) + (val.exact ? "" : " MRP est.")} · ${Number(h.total_qty || 0).toLocaleString("en-IN")} units · ${escapeHtml(h.placed_by && h.placed_by !== me ? personName(h.placed_by) : "You")} · ${escapeHtml(d ? d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")}${h.synced ? "" : ` <span class="sync-pill">not synced</span>`}</td>
           <td data-label="SKUs" class="m-hide">${(h.rows || []).length}</td>
           <td data-label="Total Qty" class="m-hide">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
-          <td data-label="Est. Value" class="m-hide">&#8377;${Number(value || 0).toLocaleString("en-IN")}</td>
+          <td data-label="PI Value" class="m-hide">${orderValueHtml(val)}</td>
           <td class="pay-cell">${payCellHtml(h, me)}</td>
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
             <button class="btn btn-sm btn-primary" data-act="load">Load</button>
@@ -2570,12 +2609,13 @@
       const list = filteredOrderHistory();
       if (!list.length) { showToast("No orders to export."); return; }
       const esc = (v) => { const t = String(v ?? ""); return /[,"\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
-      const lines = ["Placed On,Placed By,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty,IMS PO,IMS Sales Orders,Payment Status,Payment Updated"];
-      list.forEach((h) => (h.rows || []).forEach((r) => lines.push([
+      const lines = ["Placed On,Placed By,PO Number,PO Date,Customer Code,Customer Name,PO Line Id,SKU,PO MRP,Order Qty,IMS PO,IMS Sales Orders,Payment Status,Payment Updated,Order PI Value,PI Value Basis,Cancelled"];
+      list.forEach((h) => { const v = orderValue(h); (h.rows || []).forEach((r) => lines.push([
         (historyDate(h) || "").toLocaleString?.() || h.timestamp, h.placed_by || "", h.po_number, r.po_date, h.customer_code, h.customer_name, r.po_line_id, r.sku, r.po_mrp, r.order_qty,
         ((h.ims && h.ims.po_numbers) || []).join(" "), ((h.ims && h.ims.so_numbers) || []).join(" "),
-        PAY_LABEL[payStatus(h)], h.payment_updated_at ? new Date(h.payment_updated_at).toLocaleString() : ""
-      ].map(esc).join(","))));
+        PAY_LABEL[payStatus(h)], h.payment_updated_at ? new Date(h.payment_updated_at).toLocaleString() : "",
+        Math.round(v.full), v.exact ? "PI (margin + GST)" : "MRP estimate", v.cancelled ? "Yes" : v.partCancelled ? `Partly: ${v.offSos.join(" ")}` : ""
+      ].map(esc).join(","))); });
       downloadText(lines.join("\n") + "\n", `PI_ORDER_HISTORY_${toIsoDate(new Date())}.csv`);
     };
 
@@ -3094,6 +3134,7 @@
         so_ids: placed.map((p) => p.so_id),
         po_numbers: [...new Set(placed.map((p) => p.po_number))],
         pi_value: r.totals ? r.totals.pi_value : null,
+        so_values: Object.fromEntries((r.bySo || []).filter((b) => b.so_number && b.pi_value != null).map((b) => [b.so_number, Number(b.pi_value)])),
         uploaded_at: new Date().toISOString()
       } });
       ims.pending = null;
@@ -3338,6 +3379,7 @@
           ord.statusAt = Date.now();
           (data.orders || []).forEach((o) => { if (o.soNumber) ord.statuses[o.soNumber.toUpperCase()] = o.stage; });
           if ($("viewHistory").style.display !== "none") renderOrderHistory();
+          renderBoard();
         }
       } catch { /* badges are a bonus: stay quiet if IMS is unreachable */ }
       finally { ord.statusLoading = false; }
@@ -4224,7 +4266,9 @@
       const all = getOrderHistory(), from = weekStartIST();
       const week = all.filter((h) => { const d = historyDate(h); return d && d.getTime() >= from; });
       const pis = week.filter((h) => ((h.ims && h.ims.so_numbers) || []).length);
-      const value = week.reduce((s, h) => s + Number(h.total_value ?? (h.rows || []).reduce((t, r) => t + Number(r.order_qty || 0) * Number(r.po_mrp || 0), 0)), 0);
+      const wv = week.map(orderValue);
+      const value = wv.reduce((s, v) => s + v.counted, 0);
+      const someEst = wv.some((v) => !v.cancelled && !v.exact);
       const paid = all.filter((h) => payStatus(h) === "paid" && h.payment_updated_at && new Date(h.payment_updated_at).getTime() >= from).length;
       const sos = [...new Set(all.flatMap((h) => (h.ims && h.ims.so_numbers) || []))];
       const known = sos.filter((n) => ord.statuses[n.toUpperCase()]);
@@ -4233,11 +4277,11 @@
       const seen = new Set();
       const recent = all.filter((h) => h.id && !seen.has(h.id) && seen.add(h.id)).map((h) => ({ h, d: historyDate(h) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 8);
       const me = appSession()?.email || "";
-      const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(h.customer_name || h.customer_code || "an order")} · ₹${Number(h.total_value || 0).toLocaleString("en-IN")} · ${escapeHtml(timeAgo(d))}</span>`).join("");
+      const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(h.customer_name || h.customer_code || "an order")} · ${(() => { const v = orderValue(h); return v.cancelled ? "cancelled" : valInr(v.counted); })()} · ${escapeHtml(timeAgo(d))}</span>`).join("");
       box.innerHTML = `<div class="board-head"><h3>Team this week</h3><span class="hand">${pis.length >= 10 ? "on fire this week 🔥" : pis.length ? "keep 'em coming!" : "fresh week, fresh start ✨"}</span></div>
         <div class="board-kpis">
           <div class="bk"><div class="v">${week.length}</div><div class="l">order${week.length === 1 ? "" : "s"} made</div><div class="s">${pis.length} uploaded as PIs</div></div>
-          <div class="bk"><div class="v"><span class="d-only">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : Math.round(value).toLocaleString("en-IN")}</span><span class="m-only">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : value >= 1000 ? (value / 1000).toFixed(value >= 10000 ? 0 : 1) + "K" : Math.round(value)}</span></div><div class="l">order value</div><div class="s">est. at MRP</div></div>
+          <div class="bk"><div class="v"><span class="d-only">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : Math.round(value).toLocaleString("en-IN")}</span><span class="m-only">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : value >= 1000 ? (value / 1000).toFixed(value >= 10000 ? 0 : 1) + "K" : Math.round(value)}</span></div><div class="l">PI value</div><div class="s">${someEst ? "some est. at MRP" : "after margin &amp; GST"}</div></div>
           <div class="bk"><div class="v">${paid}</div><div class="l">payment${paid === 1 ? "" : "s"} approved</div><div class="s">marked this week</div></div>
           <div class="bk"><div class="v">${known.length ? disp : "—"}</div><div class="l">dispatched</div><div class="s">${known.length ? `of ${known.length} tracked SOs` : "open History to load"}</div></div>
         </div>

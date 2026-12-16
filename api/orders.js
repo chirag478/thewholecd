@@ -26,6 +26,14 @@ function cleanRows(rows) {
   }));
 }
 
+// PI value per SO (from the IMS create reply), so a partly cancelled order can leave out just that SO.
+function cleanSoValues(v) {
+  if (!v || typeof v !== "object") return undefined;
+  const out = {};
+  Object.entries(v).slice(0, 20).forEach(([k, n]) => { if (Number.isFinite(Number(n))) out[String(k).slice(0, 40)] = Number(n); });
+  return Object.keys(out).length ? out : undefined;
+}
+
 function toRecord(o, email) {
   const rows = cleanRows(o.rows);
   const placed = new Date(o.placed_at);
@@ -43,6 +51,8 @@ function toRecord(o, email) {
       so_numbers: (o.ims.so_numbers || []).map(String).slice(0, 20),
       so_ids: (o.ims.so_ids || []).map(String).slice(0, 20),
       pi_value: o.ims.pi_value == null ? null : Number(o.ims.pi_value),
+      so_values: cleanSoValues(o.ims.so_values),
+      cancelled_sos: (o.ims.cancelled_sos || []).map(String).slice(0, 20),
       uploaded_at: txt(o.ims.uploaded_at, 40)
     } : null,
     rows
@@ -160,11 +170,18 @@ export default async function handler(req, res) {
       const orders = (Array.isArray(b.orders) ? b.orders : []).filter((o) => o && o.id).slice(0, 200);
       if (!orders.length) return res.status(200).json({ ok: true, saved: [], skipped: [] });
       // Never overwrite an order someone else placed.
-      const existing = await db(`pi_orders?select=id,placed_by&id=in.${encodeURIComponent(inList(orders.map((o) => o.id)))}`);
+      const existing = await db(`pi_orders?select=id,placed_by,ims&id=in.${encodeURIComponent(inList(orders.map((o) => o.id)))}`);
       const theirs = new Set((existing || []).filter((r) => r.placed_by !== email).map((r) => r.id));
       const mine = orders.filter((o) => !theirs.has(String(o.id)));
       if (mine.length) {
-        await db("pi_orders?on_conflict=id", { method: "POST", body: mine.map((o) => toRecord(o, email)), prefer: "resolution=merge-duplicates,return=minimal" });
+        // A cancellation seen in IMS is saved by the server; an older copy from a browser must not drop it.
+        const wasCancelled = Object.fromEntries((existing || []).map((r) => [r.id, (r.ims && r.ims.cancelled_sos) || []]));
+        const records = mine.map((o) => {
+          const rec = toRecord(o, email), prev = wasCancelled[rec.id] || [];
+          if (rec.ims && prev.length) rec.ims.cancelled_sos = [...new Set([...rec.ims.cancelled_sos, ...prev.map(String)])].slice(0, 20);
+          return rec;
+        });
+        await db("pi_orders?on_conflict=id", { method: "POST", body: records, prefer: "resolution=merge-duplicates,return=minimal" });
       }
       return res.status(200).json({ ok: true, saved: mine.map((o) => String(o.id)), skipped: [...theirs] });
     }
