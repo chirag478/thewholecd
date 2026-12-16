@@ -387,9 +387,9 @@
     .pay-pill, .pay-select { font: inherit; font-size: 12px; font-weight: 800; border-radius: 999px; white-space: nowrap; border: 1px solid; }
     /* Every payment pill has the same size, whether it's your dropdown or someone else's read-only status, so the column lines up. */
     /* Text is centred, so a short label like "Pending" doesn't leave a gap on one side. */
-    .pay-pill, .pay-select { box-sizing: border-box; width: 146px; height: 30px; vertical-align: middle; text-align: center; }
+    .pay-pill, .pay-select { box-sizing: border-box; width: 154px; height: 30px; vertical-align: middle; text-align: center; }
     .pay-pill { display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; }
-    .pay-select { text-align-last: center; height: 30px; padding: 0 21px; cursor: pointer; min-width: 0; appearance: none; -webkit-appearance: none;
+    .pay-select { text-align-last: center; height: 30px; padding: 0 24px; cursor: pointer; min-width: 0; appearance: none; -webkit-appearance: none;
       background-repeat: no-repeat; background-position: right 9px center; background-size: 10px; }
     .pay-pill.pending, .pay-select.pending { background-color: #fff6e0; color: #8a5a00; border-color: #f0c36d; }
     .pay-pill.paid, .pay-select.paid { background-color: #e9f8ef; color: #1f7a4d; border-color: #9fd8b8; }
@@ -785,7 +785,7 @@
       tbody.cards-on-mobile tr.row-new { animation: rowFlash 1.4s ease-out; }
       tbody.cards-on-mobile td.m-actions { grid-column: 1 / -1; display: flex; gap: 8px; justify-content: stretch; margin-top: 4px; }
       tbody.cards-on-mobile td.m-actions .btn { flex: 1; height: 38px; }
-      tbody.cards-on-mobile td.m-actions .del-ph { display: none; }
+      /* Someone else's order keeps an invisible × in its place, so Load and CSV are the same size on every card. */
       tbody.cards-on-mobile .add-so-form input { flex: 1; min-width: 0; width: auto; height: 38px; }
       tbody.cards-on-mobile .add-so-form .btn { height: 38px; }
       tbody.cards-on-mobile td.m-corner { position: absolute; top: 6px; right: 6px; }
