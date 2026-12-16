@@ -2546,7 +2546,9 @@
     const EST_TIP = "No PI value was saved for this order (made before the PI value was kept, or never uploaded to IMS), so this is the MRP total, before margin and GST.";
     function orderValueHtml(v) {
       if (v.cancelled) return `<span class="val-off">${valInr(v.full)}</span><span class="val-note">cancelled · not counted</span>`;
-      const main = v.partCancelled && v.counted !== v.full ? `${valInr(v.counted)} <span class="val-off">${valInr(v.full)}</span>` : valInr(v.full);
+      // A saved PI value is shown to the paisa, exactly as the Grand Total on the PI PDF.
+      const fmt = v.exact ? (n) => "&#8377;" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : valInr;
+      const main = v.partCancelled && v.counted !== v.full ? `${fmt(v.counted)} <span class="val-off">${fmt(v.full)}</span>` : fmt(v.full);
       return main + (v.exact ? "" : `<span class="val-est" title="${EST_TIP}">MRP est.</span>`) + (v.partCancelled ? `<span class="val-note">${v.offSos.length} SO cancelled</span>` : "");
     }
     const shortInr = (v) => v >= 100000 ? (v / 100000).toFixed(1) + "L" : Math.round(v).toLocaleString("en-IN");
