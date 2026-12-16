@@ -4,11 +4,14 @@
 // through this function. Nothing is stored here: the IMS session token comes from the user's own
 // OTP sign-in, is kept in their browser, and is sent along on each call. Only the Instant PI PO
 // endpoints, the OTP login and the read-only order lookup (op "orders") are reachable here.
+// When a lookup shows an SO as cancelled in IMS, that is saved on the matching Order History entry
+// (ims.cancelled_sos), so the order stays out of the PI value totals after IMS drops it (45 days).
 // Each confirmed sign-in is noted (email, time, device type) in Supabase app_activity for Team activity.
 
 import crypto from "node:crypto";
 import { authConfigured, signSession } from "./_auth.js";
 import { logActivity } from "./_activity.js";
+import { db, dbConfigured } from "./_supabase.js";
 
 const IMS_BASE = process.env.IMS_BASE_URL || "https://cs.twtsc.org";
 // The IMS "Order & Outbound" dashboard (ims.twtsc.org/app/oodashboard.html) loads every open
@@ -86,6 +89,26 @@ async function loadBundle(token, fresh) {
   throw last || Object.assign(new Error("IMS order lookup failed."), { status: 502 });
 }
 
+// SOs already saved as cancelled by this server instance, so repeat lookups don't query Supabase again.
+const savedCancelled = new Set();
+async function rememberCancelled(orders) {
+  if (!dbConfigured()) return;
+  const sos = [...new Set(orders.filter((o) => o.status === "Cancelled" && o.soNumber).map((o) => String(o.soNumber).trim()))]
+    .filter((so) => so && !savedCancelled.has(so.toUpperCase())).slice(0, 20);
+  for (const so of sos) {
+    try {
+      const rows = await db(`pi_orders?select=id,ims&ims->so_numbers=cs.${encodeURIComponent(JSON.stringify([so]))}`);
+      for (const r of rows || []) {
+        const ims = r.ims && typeof r.ims === "object" ? r.ims : {};
+        const have = (ims.cancelled_sos || []).map(String);
+        if (have.some((x) => x.toUpperCase() === so.toUpperCase())) continue;
+        await db(`pi_orders?id=eq.${encodeURIComponent(r.id)}`, { method: "PATCH", prefer: "return=minimal", body: { ims: { ...ims, cancelled_sos: [...have, so].slice(0, 20) } } });
+      }
+      savedCancelled.add(so.toUpperCase());
+    } catch (e) { console.error("Could not save a cancelled SO:", e.message); }
+  }
+}
+
 async function ordersLookup(token, b, res) {
   if (!token) return res.status(401).json({ error: "Please sign in to IMS again." });
   try {
@@ -102,6 +125,7 @@ async function ordersLookup(token, b, res) {
     }
     list.sort((a, c) => String(c.poDate || "").localeCompare(String(a.poDate || "")));
     const total = list.length;
+    await rememberCancelled(list.slice(0, 200));
     return res.status(200).json({ ok: true, total, asOf, orders: list.slice(0, 40).map(slimOrder) });
   } catch (e) {
     if (e.status === 401) return res.status(403).json({ error: "IMS didn't accept your sign-in for order lookup. Sign out and sign in again.", sessionRejected: true });
