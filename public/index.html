@@ -1037,7 +1037,7 @@
         <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
         <div>
           <h1>THE WHOLE CD</h1>
-          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.6.2</button></div>
+          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.6.3</button></div>
         </div>
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
@@ -4397,9 +4397,13 @@
 
     // ---------- Version + "What's new" ----------
     // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
-    const APP_VERSION = "1.6.2";
-    const NEWS_ID = "1.6.2"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
+    const APP_VERSION = "1.6.3";
+    const NEWS_ID = "1.6.3"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
     const WHATS_NEW = [
+      { v: "1.6.3", date: "16 Dec 2026", items: [
+        "Order History now shows the PI value — the same Grand Total as on the PI PDF, after margin and GST — instead of the much higher MRP estimate. Older orders without a saved PI value are marked MRP est.",
+        "Cancelled PIs are crossed out and no longer counted in the totals.",
+      ] },
       { v: "1.6.2", date: "14 Dec 2026", items: [
         "Closed a lead? In CD Clients → Potential, tap Move to Active. The form comes filled in from the lead; add the monthly value and margin, save, and the client moves from Potential to the Active tab of the sheet.",
       ] },
