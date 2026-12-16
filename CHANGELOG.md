@@ -9,6 +9,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 - Nothing yet.
 
+## 1.6.4 — 2026-12-16
+
+*Theme: tidy-up — a silent update (no What's new popup).*
+
+- **Payment column lines up.** In Order History, the payment status pills are now all the same size, whether it's your own order (with the dropdown) or someone else's (read-only), so the column is a clean, straight line.
+
 ## 1.6.3 — 2026-12-16
 
 *Theme: honest numbers — Order History shows the real PI value and leaves cancelled PIs out.*
