@@ -3714,8 +3714,8 @@
         } else {
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
-            <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}${c.instagram ? `<div class="result-sub m-hide">${instaLink(c.instagram)}</div>` : ""}</td>
-            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? ` <span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}${c.instagram ? ` · ${instaLink(c.instagram)}` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
+            <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
+            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? ` <span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
             <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
             <td data-label="Location" class="m-hide">${escapeHtml(c.location)}</td>
