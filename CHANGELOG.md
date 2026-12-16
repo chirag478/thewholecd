@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.6.3 — 2026-12-16
+
+*Theme: honest numbers — Order History shows the real PI value and leaves cancelled PIs out.*
+
 - **Order History shows the real PI value.** The value column used to be the MRP total, which was far above the PI because it left out margin and GST. It now shows the **PI value**, the same Grand Total as on the PI PDF (to the paisa), for every order uploaded to IMS. Orders with no saved PI value (made before the value was kept, or never uploaded) still show the MRP total, marked **MRP est.** The *Team this week* value and the CSV export use the PI value too.
 - **Cancelled PIs don't count.** When IMS shows a PI as cancelled, Order History marks it (crossed-out value, *Cancelled* tag) and leaves it out of the total value and unit count. The cancellation is saved with the order, so it stays out even after IMS stops listing it. Order History now also shows the total PI value of the orders you're looking at. Cancellations are picked up whenever someone signed in to IMS opens Order History or looks up the order in Track.
 - **Instagram shown once on phones.** In *CD Clients → Potential*, a lead's Instagram handle appeared twice on phone cards. It now shows once, under the name.
