@@ -7,8 +7,13 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- **Payment column lines up.** In Order History, the payment status pills are now all the same size, whether it's your own order (with the dropdown) or someone else's (read-only), so the column is a clean, straight line.
 - **Team activity (admins).** A new *Team activity* item in the ⋯ menu shows everyone who has signed in to THE WHOLE CD: how many people so far, how many were active today and this week, and for each person their sign-ins, visits, device type and when they were last seen. Every confirmed IMS email code is counted, and opening the app again while already signed in counts as a visit (at most once an hour per device). Counting starts the day this goes live; sign-ins before that weren't recorded. Needs `supabase/app_activity.sql` run once. Sign-in never waits on it or fails because of it.
+
+## 1.6.4 — 2026-12-16
+
+*Theme: tidy-up — a silent update (no What's new popup).*
+
+- **Payment column lines up.** In Order History, the payment status pills are now all the same size, whether it's your own order (with the dropdown) or someone else's (read-only), so the column is a clean, straight line.
 
 ## 1.6.3 — 2026-12-16
 
