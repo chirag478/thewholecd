@@ -9,6 +9,13 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 - Nothing yet.
 
+## 1.6.5 — 2026-12-17
+
+*Theme: tidy-up, part two — a silent update (no What's new popup).*
+
+- **Payment pills, centred.** The status text now sits in the middle of each payment pill, so short labels like *Pending* no longer leave a gap on one side.
+- **Phone history cards match.** On someone else's order, *Load* and *CSV* used to stretch wider because there's no delete button; they're now the same size on every card.
+
 ## 1.6.4 — 2026-12-16
 
 *Theme: tidy-up — a silent update (no What's new popup).*
