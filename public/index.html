@@ -409,7 +409,6 @@
     .no-so { font-size: 12.5px; color: var(--mut); white-space: nowrap; }
     .val-est { display: inline-block; font-size: 10.5px; font-weight: 700; color: var(--mut); border: 1px dashed var(--line); border-radius: 999px; padding: 0 6px; margin-left: 4px; white-space: nowrap; vertical-align: 1px; cursor: help; }
     .val-off { color: var(--mut); text-decoration: line-through; }
-    tr.row-cancelled .m-title { color: var(--mut); }
     .val-note { display: block; font-size: 11px; color: var(--mut); white-space: nowrap; }
     .add-so { font: inherit; font-size: 12px; font-weight: 700; color: #732034; background: none; border: 1px dashed #c9a3ad; border-radius: 7px; padding: 3px 8px; cursor: pointer; white-space: nowrap; }
     .add-so:hover { background: #fbf3f5; }
@@ -2123,7 +2122,7 @@
       state.selectedCustomer = c;
       $("cxResults").style.display = "none";
       $("cxSearch").value = "";
-      $("selCxName").textContent = c.name || c.code;
+      $("selCxName").textContent = niceName(c.name) || c.code;
       const addrParts = [c.address1, c.address2, c.city, c.state, c.pincode].filter(Boolean);
       $("selCxAddress").textContent = addrParts.join(", ") || "No shipping address listed";
       // Contact name and phone right under the address, each with a copy button.
@@ -2178,7 +2177,7 @@
         const addr = [c.address1, c.city, c.state, c.pincode].filter(Boolean).join(", ");
         div.innerHTML = `
           <div>
-            <div class="result-main">${escapeHtml(c.name)}</div>
+            <div class="result-main">${escapeHtml(niceName(c.name))}</div>
             <div class="result-sub">${escapeHtml(addr || "No address")}${c.location ? " · Loc: " + escapeHtml(c.location) : ""}</div>
           </div>
           <span class="code-pill">${escapeHtml(c.code)}</span>`;
@@ -2594,7 +2593,7 @@
             return `<span class="no-so">No SO yet</span>`
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
-          <td class="m-title">${escapeHtml(h.customer_name || "")}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}</div>` : ""}</td>
+          <td class="m-title">${escapeHtml(niceName(h.customer_name || ""))}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}</div>` : ""}</td>
           <td class="m-meta">${val.cancelled ? `<span class="val-off">${valInr(val.full)}</span> cancelled` : valInr(val.counted) + (val.exact ? "" : " MRP est.")} · ${Number(h.total_qty || 0).toLocaleString("en-IN")} units · ${escapeHtml(h.placed_by && h.placed_by !== me ? personName(h.placed_by) : "You")} · ${escapeHtml(d ? d.toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")}${h.synced ? "" : ` <span class="sync-pill">not synced</span>`}</td>
           <td data-label="SKUs" class="m-hide">${(h.rows || []).length}</td>
           <td data-label="Total Qty" class="m-hide">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
@@ -3211,6 +3210,22 @@
       showToast(`Added ${added} new, merged ${merged} duplicate SKU(s).`);
     };
 
+    // Customer names come from the sheets in mixed styles ("JALAPENO FOODS PRIVATE LIMITED" next to
+    // "James Hotels Limited"). Names written all in capitals are shown in Title Case so the lists look
+    // even; short letter-only codes without vowels (LLP, KFC) and words with digits stay as written.
+    // Display only: the sheets and saved orders keep the original text.
+    const KEEP_UPPER = new Set(["LLP", "LLC", "OPC", "HUF", "FMCG", "HORECA", "QSR", "USA", "UK", "UAE", "ITC"]);
+    const TITLE_ALWAYS = new Set(["pvt", "ltd", "co", "st", "rd", "mr", "mrs", "dr", "bros", "pty"]);
+    function niceName(name) {
+      const t = String(name ?? "");
+      if (!/[A-Z]/.test(t) || /[a-z]/.test(t)) return t;
+      return t.toLowerCase().replace(/[a-z0-9]+/g, (w, at, all) => {
+        if (all[at - 1] === "'" && w.length === 1) return w;                     // Raj's, not Raj'S
+        if (TITLE_ALWAYS.has(w)) return w.charAt(0).toUpperCase() + w.slice(1);
+        if (KEEP_UPPER.has(w.toUpperCase()) || /\d/.test(w) || (w.length <= 4 && !/[aeiouy]/.test(w))) return w.toUpperCase();
+        return w.charAt(0).toUpperCase() + w.slice(1);
+      });
+    }
     function escapeHtml(str) {
       return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
@@ -3323,7 +3338,7 @@
               <span class="copy-num"><span class="lbl">PO</span>${escapeHtml(o.poNumber || "—")}${copyBtnHtml(o.poNumber, "PO number", true)}</span>
             </div>
             ${ordStageHtml(o.stage)}
-            <div class="ord-sub"><b>${escapeHtml(o.customerName || o.customerCode)}</b>${o.customerName && o.customerCode ? `<span>${escapeHtml(o.customerCode)}</span>` : ""}${o.serviceWh ? `<span>${escapeHtml(o.serviceWh)}</span>` : ""}<span>PO ${escapeHtml(ordDate(o.poDate))}</span><span>₹${ordNum(t.value)}</span></div>
+            <div class="ord-sub"><b>${escapeHtml(niceName(o.customerName) || o.customerCode)}</b>${o.customerName && o.customerCode ? `<span>${escapeHtml(o.customerCode)}</span>` : ""}${o.serviceWh ? `<span>${escapeHtml(o.serviceWh)}</span>` : ""}<span>PO ${escapeHtml(ordDate(o.poDate))}</span><span>₹${ordNum(t.value)}</span></div>
             <div class="ord-bars">${ordBar("Ordered", t.order, t.order, "ord")}${ordBar("Allocated", Math.min(t.order, Math.max(t.alloc, t.picked, t.disp)), t.order, "")}${ordBar("Dispatched", t.disp, t.order, "disp")}</div>
           </div>
           ${open ? ordDetailHtml(o) : ""}
@@ -3765,7 +3780,7 @@
           const cityPoc = [c.city, c.poc, c.contact].filter(Boolean).map(escapeHtml).join(" · ");
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
-            <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}${cityPoc ? `<div class="result-sub">${cityPoc}</div>` : ""}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
+            <td class="cell-name m-title"><strong>${escapeHtml(niceName(c.name))}</strong>${brand}${cityPoc ? `<div class="result-sub">${cityPoc}</div>` : ""}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
             <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.monthlyValue ? `${inr(c.monthlyValue)}/mo` : "", c.margin != null ? `${escapeHtml(c.margin)}% margin` : ""].filter(Boolean).join(" · ")}${c.credit ? ` <span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}${orders.length ? ` · <a href="#" data-act="hist">${orders.length} PI${orders.length > 1 ? "s" : ""}</a>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
             <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
@@ -3785,7 +3800,7 @@
         } else {
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
-            <td class="cell-name m-title"><strong>${escapeHtml(c.name)}</strong>${brand}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
+            <td class="cell-name m-title"><strong>${escapeHtml(niceName(c.name))}</strong>${brand}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
             <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? ` <span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
             <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
@@ -3956,7 +3971,7 @@
       const who = (e) => e === me ? "you" : personName(e || "");
       const when = (t) => t ? new Date(t).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
       list.innerHTML = d.deleted.map((x) => `<div class="del-item">
-        <div class="t">${escapeHtml(x.customer_name || x.customer_code || "Order")}${x.so_numbers ? ` <span class="muted" style="font-weight:600;">· ${escapeHtml(x.so_numbers)}</span>` : ""}</div>
+        <div class="t">${escapeHtml(niceName(x.customer_name) || x.customer_code || "Order")}${x.so_numbers ? ` <span class="muted" style="font-weight:600;">· ${escapeHtml(x.so_numbers)}</span>` : ""}</div>
         <div class="m">₹${Number(x.total_value || 0).toLocaleString("en-IN")} · placed by ${escapeHtml(who(x.placed_by))} ${escapeHtml(when(x.placed_at))} · deleted by ${escapeHtml(who(x.deleted_by))} ${escapeHtml(when(x.deleted_at))}</div>
         <button type="button" class="btn btn-sm" data-restore="${Number(x.log_id)}">Restore</button>
       </div>`).join("");
@@ -4290,7 +4305,7 @@
       const short = (r.allocations && r.allocations.length ? imsShortfalls(r.allocations) : (ims.short || []));
       const code = placed[0].customer_code || (ims.rows[0] && ims.rows[0].customer_code) || "";
       const sc = state.selectedCustomer;
-      const cust = (sc && (!code || sc.code === code) && sc.name) || (state.customers.find((c) => c.code === code) || {}).name || code;
+      const cust = niceName((sc && (!code || sc.code === code) && sc.name) || (state.customers.find((c) => c.code === code) || {}).name) || code;
       const name = personName(appSession()?.email || "").split(" ")[0];
       const units = Number(t.qty) || 0, value = Number(t.pi_value) || 0;
       // The mood follows the result: celebrate a full PI, stay calm when stock fell short or nothing could be placed.
@@ -4353,7 +4368,7 @@
       const seen = new Set();
       const recent = all.filter((h) => h.id && !seen.has(h.id) && seen.add(h.id)).map((h) => ({ h, d: historyDate(h) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 8);
       const me = appSession()?.email || "";
-      const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(h.customer_name || h.customer_code || "an order")} · ${(() => { const v = orderValue(h); return v.cancelled ? "cancelled" : valInr(v.counted); })()} · ${escapeHtml(timeAgo(d))}</span>`).join("");
+      const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(niceName(h.customer_name) || h.customer_code || "an order")} · ${(() => { const v = orderValue(h); return v.cancelled ? "cancelled" : valInr(v.counted); })()} · ${escapeHtml(timeAgo(d))}</span>`).join("");
       box.innerHTML = `<div class="board-head"><h3>Team this week</h3><span class="hand">${pis.length >= 10 ? "on fire this week 🔥" : pis.length ? "keep 'em coming!" : "fresh week, fresh start ✨"}</span></div>
         <div class="board-kpis">
           <div class="bk"><div class="v">${week.length}</div><div class="l">order${week.length === 1 ? "" : "s"} made</div><div class="s">${pis.length} uploaded as PIs</div></div>

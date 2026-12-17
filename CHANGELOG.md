@@ -7,6 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- **Customer names look the same everywhere.** Names written in ALL CAPS in the sheets (like "JALAPENO FOODS PRIVATE LIMITED") are now shown in the same style as the rest ("Jalapeno Foods Private Limited") in Order History, customer search, the customer box, CD Clients, Track and the Done screen. Short codes like LLP, OPC or KFC stay in capitals. Only the display changes; the sheets keep the original text. Cancelled orders keep the customer name in the normal colour too (the crossed-out value and *Cancelled* tag already show it).
 - **Team activity (admins).** A new *Team activity* item in the ⋯ menu shows everyone who has signed in to THE WHOLE CD: how many people so far, how many were active today and this week, and for each person their sign-ins, visits, device type and when they were last seen. Every confirmed IMS email code is counted, and opening the app again while already signed in counts as a visit (at most once an hour per device). Counting starts the day this goes live; sign-ins before that weren't recorded. Needs `supabase/app_activity.sql` run once. Sign-in never waits on it or fails because of it.
 
 ## 1.6.5 — 2026-12-17
