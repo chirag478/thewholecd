@@ -7,6 +7,10 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- **CD Clients and Track look consistent.**
+  - CD Clients: type, city, POC, location, terms and stage typed ALL IN CAPS or all in lower case in the sheet show in the same style as the rest ("HOTEL/RESORTS" and "Hotel/Resorts" are now one type, also in the Type filter). Credit periods read the same way ("15 Days" → "15 days"). A missing margin shows "—" like a missing monthly value. Instagram links use the brand colour instead of browser blue. On phones, the credit or stage tag always sits on its own line. *Edit* and *Move to Active* still use the sheet's text exactly as it is.
+  - Track: the page is as wide as Order History and CD Clients, so the header no longer jumps when switching tabs. SO, PO and saved AWB numbers use the same copy button as Order History (the separate *Copy AWB* button is gone; the icon next to the number does it).
+  - The quick-pick customer chips in the PI Order Builder show names in the same style too.
 - **Team activity (admins).** A new *Team activity* item in the ⋯ menu shows everyone who has signed in to THE WHOLE CD: how many people so far, how many were active today and this week, and for each person their sign-ins, visits, device type and when they were last seen. Every confirmed IMS email code is counted, and opening the app again while already signed in counts as a visit (at most once an hour per device). Counting starts the day this goes live; sign-ins before that weren't recorded. Needs `supabase/app_activity.sql` run once. Sign-in never waits on it or fails because of it.
 
 ## 1.6.6 — 2026-12-17

@@ -614,7 +614,11 @@
     .copy-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .copy-btn:hover { color: #732034; border-color: #c9a3ad; background: #fbf3f5; }
     .copy-btn.done { color: #1f7a4d; border-color: #9fd8b8; background: #eefaf3; }
-    .copy-btn.sm { width: 20px; height: 20px; border: 0; background: transparent; color: #1f7a4d; margin-left: 2px; }
+    .copy-btn.sm { width: 22px; height: 22px; border-radius: 6px; margin-left: 4px; }
+    .copy-btn.sm svg { width: 12px; height: 12px; }
+    /* Links inside lists (Instagram handles, "2 PIs") use the brand colour, not the browser's default blue. */
+    #cdBody a, #awbHistoryList a:not(.btn) { color: var(--brand); text-decoration: none; font-weight: 600; }
+    #cdBody a:hover, #awbHistoryList a:not(.btn):hover { text-decoration: underline; }
     .copy-btn.sm svg { width: 12px; height: 12px; }
     .ims-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: #eefaf3; color: #1f7a4d; border: 1px solid #9fd8b8; margin-left: 6px; white-space: nowrap; }
     @media (max-width: 720px) { .ims-row { flex-direction: column; align-items: stretch; } .ims-row input, .ims-row select { flex: none; } }
@@ -780,6 +784,7 @@
       #viewClients .cd-filters > #btnCdMore, #viewClients .cd-filters > #btnCdAdd { flex: 1 1 40% !important; }
       #cdKpis .kpi-label { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       #cdBody td.m-meta .tag { font-size: 11px; padding: 1px 7px; }
+      .m-tagline { margin: 3px 0 1px; line-height: 1.4; }
       .m-cats { color: var(--mut); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.4; }
       tbody.cards-on-mobile td.po-cell { grid-column: 1 / -1; }
       tbody.cards-on-mobile td.pay-cell { grid-column: 1 / -1; }
@@ -2109,7 +2114,7 @@
         const btn = document.createElement("button");
         btn.className = "chip";
         btn.type = "button";
-        btn.textContent = mc.store ? `${mc.entity} (${mc.store})` : mc.entity;
+        btn.textContent = mc.store ? `${niceName(mc.entity)} (${niceName(mc.store)})` : niceName(mc.entity);
         btn.onclick = () => {
           const match = state.customers.find((c) => c.code === mc.code);
           selectCustomer(match || { code: mc.code, name: mc.entity, address1: mc.store || "" });
@@ -3226,6 +3231,17 @@
         return w.charAt(0).toUpperCase() + w.slice(1);
       });
     }
+    // Short sheet fields (type, city, POC, location, terms, stage) typed ALL IN CAPS or all in lower case
+    // are shown in Title Case too ("LONAVALA" and "pune" -> "Lonavala", "Pune"). Mixed-case text is left as typed.
+    function tidyText(v) {
+      const t = String(v ?? "").trim();
+      if (!t) return t;
+      if (!/[a-z]/.test(t)) return niceName(t);
+      if (!/[A-Z]/.test(t)) return niceName(t.toUpperCase());
+      return t;
+    }
+    // Credit periods read the same way everywhere: "15 Days", "30 DAYS" -> "15 days".
+    const tidyCredit = (v) => tidyText(v).replace(/(\d+)\s*days?\b/i, (m, n) => `${n} day${n === "1" ? "" : "s"}`);
     function escapeHtml(str) {
       return String(str ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
     }
@@ -3238,7 +3254,7 @@
         $(btn).classList.toggle("active", key === tab);
         if (key === tab) { el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
       });
-      document.body.classList.toggle("wide", tab === "clients" || tab === "history");
+      document.body.classList.toggle("wide", tab === "clients" || tab === "history" || tab === "awb");
       // Bottom tab bar (phones) mirrors the top tabs.
       document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === views[tab][1]));
       const phone = isPhone();
@@ -3334,8 +3350,8 @@
         return `<div class="ord-item${open ? " open" : ""}" data-i="${i}">
           <div class="ord-head" role="button" tabindex="0" aria-expanded="${open}">
             <div class="ord-nums">
-              <span class="copy-num"><span class="lbl">SO</span>${escapeHtml(o.soNumber || "—")}${copyBtnHtml(o.soNumber, "SO number", true)}</span>
-              <span class="copy-num"><span class="lbl">PO</span>${escapeHtml(o.poNumber || "—")}${copyBtnHtml(o.poNumber, "PO number", true)}</span>
+              <span class="copy-num"><span class="lbl">SO</span>${escapeHtml(o.soNumber || "—")}${copyBtnHtml(o.soNumber, "SO number")}</span>
+              <span class="copy-num"><span class="lbl">PO</span>${escapeHtml(o.poNumber || "—")}${copyBtnHtml(o.poNumber, "PO number")}</span>
             </div>
             ${ordStageHtml(o.stage)}
             <div class="ord-sub"><b>${escapeHtml(niceName(o.customerName) || o.customerCode)}</b>${o.customerName && o.customerCode ? `<span>${escapeHtml(o.customerCode)}</span>` : ""}${o.serviceWh ? `<span>${escapeHtml(o.serviceWh)}</span>` : ""}<span>PO ${escapeHtml(ordDate(o.poDate))}</span><span>₹${ordNum(t.value)}</span></div>
@@ -3460,13 +3476,12 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <div>
               <div class="result-main">
-                <span class="code-pill" data-copy style="cursor:pointer;" title="Click to copy AWB">${escapeHtml(it.awb)}</span> &middot; ${escapeHtml(it.carrier)}
+                <span class="copy-num"><strong>${escapeHtml(it.awb)}</strong>${copyBtnHtml(it.awb, "AWB")}</span> &middot; ${escapeHtml(it.carrier)}
                 ${it.status ? `<span class="status-pill confirmed" style="margin-left:6px; margin-top:0;">${escapeHtml(it.status)}</span>` : ""}
               </div>
               <div class="result-sub">${escapeHtml(it.timestamp)}</div>
             </div>
             <div class="actions">
-              <button class="btn btn-sm" data-copy-btn type="button">Copy AWB</button>
               <button class="btn btn-sm" data-recheck type="button">Search Again</button>
               <a class="btn btn-sm btn-primary" data-open href="${escapeHtml(it.url)}" target="_blank" rel="noopener">Open Site ↗</a>
               <button class="btn btn-danger-ghost" data-del type="button" title="Remove">&times;</button>
@@ -3479,8 +3494,9 @@
           if (navigator.clipboard) navigator.clipboard.writeText(it.awb).catch(() => {});
           showToast(`Copied AWB ${it.awb}`);
         };
-        div.querySelector("[data-copy]").onclick = copyAwb;
-        div.querySelector("[data-copy-btn]").onclick = copyAwb;
+        // Same copy button as SO numbers in Order History.
+        const cb = div.querySelector("[data-copy]");
+        cb.onclick = () => copyNumber(it.awb, cb, `AWB ${it.awb}`);
         div.querySelector("[data-open]").addEventListener("click", copyAwb);
         div.querySelector("[data-recheck]").onclick = () => { $("awbInput").value = it.awb; runAwbSearch(); };
         div.querySelector("[data-del]").onclick = () => {
@@ -3747,7 +3763,10 @@
       if (!cd.data) return;
       renderCdKpis();
       const isActive = cd.view === "active";
-      const list = isActive ? cd.data.active : cd.data.potential;
+      // Show the sheet's text in one style; Edit / Move still get the row exactly as it is in the sheet.
+      const list = (isActive ? cd.data.active : cd.data.potential).map((c) => ({ ...c, _raw: c,
+        type: tidyText(c.type), city: tidyText(c.city), poc: tidyText(c.poc), location: tidyText(c.location),
+        terms: tidyText(c.terms), stage: tidyText(c.stage), credit: tidyCredit(c.credit) }));
       fillSelect("cdType", list.map((c) => c.type), true);
       $("cdFilter2Label").textContent = isActive ? "Credit Period" : "Stage";
       fillSelect("cdFilter2", list.map((c) => isActive ? c.credit : c.stage), true);
@@ -3781,12 +3800,12 @@
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
             <td class="cell-name m-title"><strong>${escapeHtml(niceName(c.name))}</strong>${brand}${cityPoc ? `<div class="result-sub">${cityPoc}</div>` : ""}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}${c.remarks ? `<div class="result-sub">${escapeHtml(c.remarks)}</div>` : ""}</td>
-            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.monthlyValue ? `${inr(c.monthlyValue)}/mo` : "", c.margin != null ? `${escapeHtml(c.margin)}% margin` : ""].filter(Boolean).join(" · ")}${c.credit ? ` <span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}${orders.length ? ` · <a href="#" data-act="hist">${orders.length} PI${orders.length > 1 ? "s" : ""}</a>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
+            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.monthlyValue ? `${inr(c.monthlyValue)}/mo` : "", c.margin != null ? `${escapeHtml(c.margin)}% margin` : ""].filter(Boolean).join(" · ")}${orders.length ? ` · <a href="#" data-act="hist">${orders.length} PI${orders.length > 1 ? "s" : ""}</a>` : ""}${c.credit ? `<div class="m-tagline"><span class="tag ${creditTag}">${escapeHtml(c.credit)}</span></div>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
             <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
             <td class="cell-cats m-hide" data-label="Categories">${escapeHtml(c.categories)}</td>
             <td class="num m-hide" data-label="Monthly ₹">${c.monthlyValue ? inr(c.monthlyValue) : '<span class="muted">—</span>'}</td>
-            <td class="num m-hide" data-label="Margin">${c.margin != null ? `${c.margin}%` : ""}</td>
+            <td class="num m-hide" data-label="Margin">${c.margin != null ? `${c.margin}%` : '<span class="muted">—</span>'}</td>
             <td data-label="Credit" class="m-hide">${c.credit ? `<span class="tag ${creditTag}">${escapeHtml(c.credit)}</span>` : ""}</td>
             ${showOrders ? `<td data-label="PI Orders" class="m-hide">${orders.length ? `<a href="#" data-act="hist">${orders.length} order${orders.length > 1 ? "s" : ""}</a>` : '<span class="muted">—</span>'}</td>` : ""}
             <td class="cell-actions m-actions"><button class="btn btn-sm btn-primary" data-act="pi">New PI</button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
@@ -3801,7 +3820,7 @@
           tr.innerHTML = `
             <td class="m-hide">${i + 1}</td>
             <td class="cell-name m-title"><strong>${escapeHtml(niceName(c.name))}</strong>${brand}${c.instagram ? `<div class="result-sub">${instaLink(c.instagram)}</div>` : ""}</td>
-            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? ` <span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
+            <td class="m-meta">${[c.type ? escapeHtml(c.type) : "", c.outlets ? `${escapeHtml(c.outlets)} outlet${Number(c.outlets) === 1 ? "" : "s"}` : "", c.location ? escapeHtml(c.location) : "", c.terms ? escapeHtml(c.terms) : ""].filter(Boolean).join(" · ")}${c.stage ? `<div class="m-tagline"><span class="tag warn">${escapeHtml(c.stage)}</span></div>` : ""}${c.categories ? `<div class="m-cats">${escapeHtml(c.categories)}</div>` : ""}</td>
             <td data-label="Type" class="m-hide">${c.type ? `<span class="tag">${escapeHtml(c.type)}</span>` : ""}</td>
             <td class="num m-hide" data-label="Outlets">${c.outlets ?? ""}</td>
             <td data-label="Location" class="m-hide">${escapeHtml(c.location)}</td>
@@ -3809,9 +3828,9 @@
             <td data-label="Terms" class="m-hide">${escapeHtml(c.terms)}</td>
             <td data-label="Stage" class="m-hide">${c.stage ? `<span class="tag warn">${escapeHtml(c.stage)}</span>` : ""}</td>
             <td class="cell-actions m-actions"><button class="btn btn-sm btn-primary" data-act="move" title="This lead is now a client: add it to Active and take it out of Potential"><span class="d-only">&rarr; Active</span><span class="m-only">Move to Active</span></button> <button class="btn btn-sm" data-act="edit">Edit</button></td>`;
-          tr.querySelector('[data-act="move"]').onclick = () => openCdForm(c, "move");
+          tr.querySelector('[data-act="move"]').onclick = () => openCdForm(c._raw, "move");
         }
-        tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c);
+        tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c._raw);
         body.appendChild(tr);
       });
     }
