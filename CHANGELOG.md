@@ -9,6 +9,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 - Nothing yet.
 
+## 1.6.6 — 2026-12-17
+
+*Theme: tidy-up, part three — a silent update (no What's new popup).*
+
+- **Customer names look the same everywhere.** Names written in ALL CAPS in the sheets (like "JALAPENO FOODS PRIVATE LIMITED") are now shown in the same style as the rest ("Jalapeno Foods Private Limited") in Order History, customer search, the customer box, CD Clients, Track and the Done screen. Short codes like LLP, OPC or KFC stay in capitals. Only the display changes; the sheets keep the original text. Cancelled orders keep the customer name in the normal colour too (the crossed-out value and *Cancelled* tag already show it).
+
 ## 1.6.5 — 2026-12-17
 
 *Theme: tidy-up, part two — a silent update (no What's new popup).*
