@@ -9,6 +9,15 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 - Nothing yet.
 
+## 1.6.7 — 2026-12-17
+
+*Theme: tidy-up, part four — CD Clients and Track made consistent (silent update, no What's new popup).*
+
+- **CD Clients and Track look consistent.**
+  - CD Clients: type, city, POC, location, terms and stage typed ALL IN CAPS or all in lower case in the sheet show in the same style as the rest ("HOTEL/RESORTS" and "Hotel/Resorts" are now one type, also in the Type filter). Credit periods read the same way ("15 Days" → "15 days"). A missing margin shows "—" like a missing monthly value. Instagram links use the brand colour instead of browser blue. On phones, the credit or stage tag always sits on its own line. *Edit* and *Move to Active* still use the sheet's text exactly as it is.
+  - Track: the page is as wide as Order History and CD Clients, so the header no longer jumps when switching tabs. SO, PO and saved AWB numbers use the same copy button as Order History (the separate *Copy AWB* button is gone; the icon next to the number does it).
+  - The quick-pick customer chips in the PI Order Builder show names in the same style too.
+
 ## 1.6.6 — 2026-12-17
 
 *Theme: tidy-up, part three — a silent update (no What's new popup).*
