@@ -6,6 +6,10 @@
 // endpoints, the OTP login and the read-only order lookup (op "orders") are reachable here.
 // When a lookup shows an SO as cancelled in IMS, that is saved on the matching Order History entry
 // (ims.cancelled_sos), so the order stays out of the PI value totals after IMS drops it (45 days).
+// When a lookup shows an SO at Picking or later (Picking, Packing, On Hold, Dispatched), the warehouse
+// has started on it, so the client's payment has been approved: the matching Order History entry is set to
+// "Paid & Approved" automatically (payment_updated_by "ims-auto"), for everyone's orders. This happens once
+// per order (ims.auto_paid_at), so if someone sets it back to Pending by hand, it stays Pending.
 // Each confirmed sign-in is noted (email, time, device type) in Supabase app_activity for Team activity.
 
 import crypto from "node:crypto";
@@ -104,8 +108,40 @@ async function rememberCancelled(orders) {
         if (have.some((x) => x.toUpperCase() === so.toUpperCase())) continue;
         await db(`pi_orders?id=eq.${encodeURIComponent(r.id)}`, { method: "PATCH", prefer: "return=minimal", body: { ims: { ...ims, cancelled_sos: [...have, so].slice(0, 20) } } });
       }
-      savedCancelled.add(so.toUpperCase());
+      if ((rows || []).length) savedCancelled.add(so.toUpperCase());
     } catch (e) { console.error("Could not save a cancelled SO:", e.message); }
+  }
+}
+
+// IMS stages that mean the warehouse is working on the order, so payment has been approved.
+const PAID_STAGES = new Set(["picking", "on_table", "in_reserve", "dispatched"]);
+const AUTO_PAID_BY = "ims-auto";
+const savedPaid = new Set();
+async function rememberPaid(orders) {
+  if (!dbConfigured()) return;
+  const sos = [...new Set(orders.filter((o) => o.soNumber && PAID_STAGES.has(stageOf(o))).map((o) => String(o.soNumber).trim()))]
+    .filter((so) => so && !savedPaid.has(so.toUpperCase())).slice(0, 30);
+  for (const so of sos) {
+    try {
+      const rows = await db(`pi_orders?select=id,ims,payment_status&ims->so_numbers=cs.${encodeURIComponent(JSON.stringify([so]))}`);
+      for (const r of rows || []) {
+        const ims = r.ims && typeof r.ims === "object" ? r.ims : {};
+        if (r.payment_status === "paid" || ims.auto_paid_at) continue; // already paid, or auto-set once before
+        const stage = stageOf(orders.find((o) => String(o.soNumber).trim() === so) || {});
+        const now = new Date().toISOString();
+        await db(`pi_orders?id=eq.${encodeURIComponent(r.id)}`, {
+          method: "PATCH", prefer: "return=minimal",
+          body: { payment_status: "paid", payment_updated_at: now, payment_updated_by: AUTO_PAID_BY, ims: { ...ims, auto_paid_at: now, auto_paid_stage: stage } }
+        });
+      }
+      // Remember the SO only once its order was found: an order not synced to the team history yet
+      // gets another chance on the next lookup.
+      if ((rows || []).length) savedPaid.add(so.toUpperCase());
+    } catch (e) {
+      // Payment status columns not set up yet (supabase/pi_orders_payment.sql): nothing to do.
+      if (/payment_(status|updated)/i.test(String(e && e.message))) return;
+      console.error("Could not auto-mark an SO as paid:", e.message);
+    }
   }
 }
 
@@ -126,7 +162,10 @@ async function ordersLookup(token, b, res) {
     list.sort((a, c) => String(c.poDate || "").localeCompare(String(a.poDate || "")));
     const total = list.length;
     await rememberCancelled(list.slice(0, 200));
-    return res.status(200).json({ ok: true, total, asOf, orders: list.slice(0, 40).map(slimOrder) });
+    const paidBefore = savedPaid.size;
+    await rememberPaid(list.slice(0, 200));
+    const autoPaid = savedPaid.size > paidBefore;
+    return res.status(200).json({ ok: true, total, asOf, autoPaid, orders: list.slice(0, 40).map(slimOrder) });
   } catch (e) {
     if (e.status === 401) return res.status(403).json({ error: "IMS didn't accept your sign-in for order lookup. Sign out and sign in again.", sessionRejected: true });
     if (e.status === 403) return res.status(403).json({ error: "Your IMS account doesn't have access to the order dashboard. Ask the IMS team for the Order & Outbound dashboard role.", noAccess: true });

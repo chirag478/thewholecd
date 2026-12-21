@@ -53,6 +53,8 @@ function toRecord(o, email) {
       pi_value: o.ims.pi_value == null ? null : Number(o.ims.pi_value),
       so_values: cleanSoValues(o.ims.so_values),
       cancelled_sos: (o.ims.cancelled_sos || []).map(String).slice(0, 20),
+      auto_paid_at: txt(o.ims.auto_paid_at, 40) || undefined,
+      auto_paid_stage: txt(o.ims.auto_paid_stage, 20) || undefined,
       uploaded_at: txt(o.ims.uploaded_at, 40)
     } : null,
     rows
@@ -171,11 +173,13 @@ export default async function handler(req, res) {
       const theirs = new Set((existing || []).filter((r) => r.placed_by !== email).map((r) => r.id));
       const mine = orders.filter((o) => !theirs.has(String(o.id)));
       if (mine.length) {
-        // A cancellation seen in IMS is saved by the server; an older copy from a browser must not drop it.
-        const wasCancelled = Object.fromEntries((existing || []).map((r) => [r.id, (r.ims && r.ims.cancelled_sos) || []]));
+        // A cancellation or an automatic "paid" seen in IMS is saved by the server; an older copy from a
+        // browser must not drop it.
+        const before = Object.fromEntries((existing || []).map((r) => [r.id, r.ims || {}]));
         const records = mine.map((o) => {
-          const rec = toRecord(o, email), prev = wasCancelled[rec.id] || [];
-          if (rec.ims && prev.length) rec.ims.cancelled_sos = [...new Set([...rec.ims.cancelled_sos, ...prev.map(String)])].slice(0, 20);
+          const rec = toRecord(o, email), prev = before[rec.id] || {};
+          if (rec.ims && (prev.cancelled_sos || []).length) rec.ims.cancelled_sos = [...new Set([...rec.ims.cancelled_sos, ...prev.cancelled_sos.map(String)])].slice(0, 20);
+          if (rec.ims && prev.auto_paid_at && !rec.ims.auto_paid_at) { rec.ims.auto_paid_at = prev.auto_paid_at; rec.ims.auto_paid_stage = prev.auto_paid_stage; }
           return rec;
         });
         await db("pi_orders?on_conflict=id", { method: "POST", body: records, prefer: "resolution=merge-duplicates,return=minimal" });

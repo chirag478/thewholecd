@@ -382,10 +382,6 @@
     .pay-tabs button .n { font-size: 11.5px; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--card-2, #f3f4f6); color: var(--ink); text-align: center; }
     .pay-tabs button.on { background: #732034; border-color: #732034; color: #fff; }
     .pay-tabs button.on .n { background: rgba(255,255,255,.2); color: #fff; }
-    /* "₹X awaiting payment": the PI value of uploaded PIs still marked Pending (cancelled ones left out). */
-    .pay-tabs .pay-due { gap: 5px; border: 0; background: none; padding: 7px 4px; margin-left: 4px; color: #8a5a00; font-weight: 600; }
-    .pay-tabs .pay-due b { font-weight: 800; color: #6b4500; }
-    .pay-tabs .pay-due:hover b { text-decoration: underline; }
     .pay-tabs .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
     .pay-tabs .dot.pending { background: #e0a100; } .pay-tabs .dot.paid { background: #1f9d55; }
     /* Narrower laptops: let history headers wrap and stack the row buttons so the Payment column fits */
@@ -796,7 +792,6 @@
       tbody.cards-on-mobile td.pay-cell .pay-pill { padding: 0 12px; }
       .pay-tabs { display: grid; grid-template-columns: auto 1fr 1.4fr; }
       .pay-tabs button { justify-content: center; padding: 8px 8px; font-size: 12.5px; }
-      .pay-tabs .pay-due { grid-column: 1 / -1; justify-content: flex-start; margin: 0; padding: 2px 2px 0; font-size: 13px; }
       tbody.cards-on-mobile td.po-cell .po-stack { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
       tbody.cards-on-mobile td.m-title { grid-column: 1 / -1; font-size: 15px; padding-right: 40px; order: -1; }
       tbody.cards-on-mobile td[data-label="Line Id"] { order: 5; }
@@ -1283,7 +1278,6 @@
           <button type="button" role="tab" data-pay="" class="on">All <span class="n" id="payCountAll">0</span></button>
           <button type="button" role="tab" data-pay="pending"><span class="dot pending"></span>Pending <span class="n" id="payCountPending">0</span></button>
           <button type="button" role="tab" data-pay="paid"><span class="dot paid"></span>Paid &amp; Approved <span class="n" id="payCountPaid">0</span></button>
-          <button type="button" class="pay-due" id="payDue" style="display:none;" title="Show the PIs awaiting payment"></button>
         </div>
         <div id="payNudge" style="display:none;"></div>
         <div class="pay-setup" id="paySetup" style="display:none;">Payment status needs a one-time setup: run <code>supabase/pi_orders_payment.sql</code> in the Supabase SQL Editor.</div>
@@ -2468,7 +2462,11 @@
     function payCellHtml(h, me) {
       const st = payStatus(h);
       const when = h.payment_updated_at ? new Date(h.payment_updated_at).toLocaleString([], { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-      const tip = h.payment_updated_by ? `${PAY_LABEL[st]} · set by ${personName(h.payment_updated_by)}${when ? " on " + when : ""}` : PAY_LABEL[st];
+      // "ims-auto": set to Paid & Approved by the server because IMS showed the SO at Picking or later.
+      const auto = h.payment_updated_by === "ims-auto";
+      const autoStage = auto && h.ims && h.ims.auto_paid_stage ? ORD_LABEL[h.ims.auto_paid_stage] || h.ims.auto_paid_stage : "";
+      const tip = auto ? `${PAY_LABEL[st]} · set automatically${autoStage ? ` (IMS showed it at ${autoStage})` : ""}${when ? " on " + when : ""}`
+        : h.payment_updated_by ? `${PAY_LABEL[st]} · set by ${personName(h.payment_updated_by)}${when ? " on " + when : ""}` : PAY_LABEL[st];
       const mine = !h.placed_by || h.placed_by === me;
       if (!mine) return `<span class="pay-pill ${st}" title="${escapeHtml(tip)} · only ${escapeHtml(personName(h.placed_by))} can change this">${PAY_LABEL[st]}</span>`;
       return `<select class="pay-select ${st}" data-pay-select title="${escapeHtml(tip)}" aria-label="Payment status">
@@ -2482,18 +2480,10 @@
       $("payCountAll").textContent = all.length;
       $("payCountPaid").textContent = paid;
       $("payCountPending").textContent = all.length - paid;
-      // Money still to come in: uploaded PIs (with an SO) still Pending, at their PI value; cancelled PIs don't count.
-      const due = all.filter((h) => payStatus(h) !== "paid" && orderSos(h).length).map(orderValue).filter((v) => !v.cancelled && v.counted > 0);
-      const dueSum = due.reduce((t, v) => t + v.counted, 0), dueEst = due.filter((v) => !v.exact).length;
-      const dueBtn = $("payDue");
-      dueBtn.style.display = due.length && orderSync.paymentReady !== false ? "" : "none";
-      dueBtn.innerHTML = `<b>${valInr(dueSum)}</b><span>awaiting payment</span>`;
-      dueBtn.title = `${due.length} PI${due.length === 1 ? "" : "s"} still marked Pending, at their PI value (cancelled PIs left out).${dueEst ? ` ${dueEst} ${dueEst === 1 ? "has" : "have"} no saved PI value and ${dueEst === 1 ? "is" : "are"} counted at MRP.` : ""} Tap to see them.`;
       document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { const on = b.dataset.pay === payFilter; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
       $("paySetup").style.display = orderSync.paymentReady === false ? "" : "none";
     }
     document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { b.onclick = () => { payFilter = b.dataset.pay; fx.tap && fx.tap(); renderOrderHistory(); }; });
-    $("payDue").onclick = () => { payFilter = "pending"; fx.tap && fx.tap(); renderOrderHistory(); };
     async function setPaymentStatus(h, status, sel) {
       const prev = payStatus(h);
       if (status === prev) return;
@@ -3402,6 +3392,7 @@
         const pick = ord.list.length === 1 ? ord.list[0] : (autoOpen ? exact : null);
         ord.openKey = pick ? String(pick.soId ?? pick.soNumber) : null;
         ord.list.forEach((o) => { if (o.soNumber) ord.statuses[o.soNumber.toUpperCase()] = o.stage; });
+        if (data.autoPaid) syncOrders();
         const asOf = data.asOf ? new Date(data.asOf) : null;
         msg.className = "ord-msg";
         msg.innerHTML = ord.list.length
@@ -3454,6 +3445,8 @@
           (data.orders || []).forEach((o) => { if (o.soNumber) ord.statuses[o.soNumber.toUpperCase()] = o.stage; });
           if ($("viewHistory").style.display !== "none") renderOrderHistory();
           renderBoard();
+          // The server just marked some PIs as Paid & Approved (SO at Picking or later): fetch them.
+          if (data.autoPaid) syncOrders();
         }
       } catch { /* badges are a bonus: stay quiet if IMS is unreachable */ }
       finally { ord.statusLoading = false; }
