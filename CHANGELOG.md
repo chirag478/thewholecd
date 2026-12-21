@@ -7,6 +7,8 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- **₹ awaiting payment.** Next to the payment tabs in Order History, a line now shows how much money is still to come in: the PI value of every uploaded PI still marked *Pending*, across the whole team (cancelled PIs and orders never uploaded to IMS are left out). Tap it to open the *Pending* tab. Older PIs without a saved PI value are counted at MRP; hover or long-press the line to see how many.
+- **Pending dot on small phones.** On narrow phones the yellow dot on the *Pending* tab no longer disappears.
 - **Team activity (admins).** A new *Team activity* item in the ⋯ menu shows everyone who has signed in to THE WHOLE CD: how many people so far, how many were active today and this week, and for each person their sign-ins, visits, device type and when they were last seen. Every confirmed IMS email code is counted, and opening the app again while already signed in counts as a visit (at most once an hour per device). Counting starts the day this goes live; sign-ins before that weren't recorded. Needs `supabase/app_activity.sql` run once. Sign-in never waits on it or fails because of it.
 
 ## 1.6.7 — 2026-12-17
