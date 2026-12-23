@@ -12,6 +12,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 - **Buttons show progress.** While IMS prices or creates a PI (or prepares a PI PDF), the button fills up like a progress bar, then turns back into a button.
 - **The ⋯ menu drops from its button** on computers, instead of appearing in the middle of the screen. Pop-up questions grow out of the button you pressed.
 - **CD Clients loads smoothly.** While the sheet loads you see grey placeholders shaped like the list, and the clients sweep in when they arrive.
+- **Payment status changes instantly.** Picking *Paid & Approved* or *Pending* moves the order and the tab counts straight away, before the server answers. If the save fails, it moves back and tells you why. Once saved, the status and its tab count give a small green pulse.
+- **Copy buttons confirm with a tick.** The copy icon morphs into a tick and the button pulses.
+- **Track: the order you open grows in place**, and the other results fade back so the open one stands out. Closing shrinks it back.
+- **A shorter ⋯ menu.** Items already one tap away in the top bar (Sync, Sounds, Install, Open IMS on computers) no longer repeat in the menu.
+- **Bigger tap targets on phones** for the small copy and delete buttons.
+- **Less fanfare for regulars.** The opening intro gets shorter after your first few visits, and the PI-done confetti calms down after your first 10 PIs (a quick pulse after 30).
 - All of this switches off if your phone or computer is set to reduce motion.
 
 ## 1.7 — 2026-12-23
