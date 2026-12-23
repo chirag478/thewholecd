@@ -4,8 +4,8 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 
 ## Status
 
-- **Live:** 1.6.7 (2026-12-17) — *Silent tidy-up: CD Clients and Track made consistent (text style, credit periods, dashes, link colour, copy buttons, page width).* Before that, 1.6.6 (2026-12-17) — *Silent tidy-up: customer names shown in one consistent style.* Before that, 1.6.5 (2026-12-17) — *Silent tidy-up: payment pill text centred, Load/CSV same size on every phone card.* Before that, 1.6.4 (2026-12-16) — *Silent tidy-up: payment pills in Order History all the same size.* Before that, 1.6.3 (2026-12-16) — *Honest numbers: Order History shows the PI value (as on the PI PDF) instead of the MRP estimate, cancelled PIs left out of totals; Instagram shown once on phone lead cards.* Before that, 1.6.2 (2026-12-14) — *Move to Active: a won CD lead moves from Potential to Active in one step (sheet script v2).* Before that, 1.6.1 (2026-12-14) — *Customer contacts at hand: contact name + phone (copyable) in the customer box, full-length phone numbers.* Before that, 1.6 (2026-12-11) — *Cleaner, calmer and more us: The Whole Truth look (all six brand features), clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** 7-day app sign-in (IMS features ask for a fresh code once a day). Payment status set to Paid & Approved automatically when IMS shows the SO at Picking or later. Team activity for admins (who signs in, when, on what device). Needs `supabase/app_activity.sql` run once before release. Candidate for 1.7 with the customer-sync fixes.
+- **Live:** 1.7 (2026-12-23) — *Less signing in, less chasing: 7-day sign-in (IMS asks for a fresh code once a day), payment status set to Paid & Approved automatically from IMS.* Before that, 1.6.7 (2026-12-17) — *Silent tidy-up: CD Clients and Track made consistent (text style, credit periods, dashes, link colour, copy buttons, page width).* Before that, 1.6.6 (2026-12-17) — *Silent tidy-up: customer names shown in one consistent style.* Before that, 1.6.5 (2026-12-17) — *Silent tidy-up: payment pill text centred, Load/CSV same size on every phone card.* Before that, 1.6.4 (2026-12-16) — *Silent tidy-up: payment pills in Order History all the same size.* Before that, 1.6.3 (2026-12-16) — *Honest numbers: Order History shows the PI value (as on the PI PDF) instead of the MRP estimate, cancelled PIs left out of totals; Instagram shown once on phone lead cards.* Before that, 1.6.2 (2026-12-14) — *Move to Active: a won CD lead moves from Potential to Active in one step (sheet script v2).* Before that, 1.6.1 (2026-12-14) — *Customer contacts at hand: contact name + phone (copyable) in the customer box, full-length phone numbers.* Before that, 1.6 (2026-12-11) — *Cleaner, calmer and more us: The Whole Truth look (all six brand features), clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
+- **Unreleased:** nothing yet.
 
 ## Design principles
 
@@ -37,7 +37,7 @@ Brand cues: huge bold condensed headlines, typewriter (mono) body text, handwrit
 - **Pastel colour-blocking per tab** and new fonts (free look-alikes, or the brand fonts if design shares the licence). *M*
 
 ### Next (1.7 — "Team & data")
-- **Team activity** — built, unreleased.
+- **Team activity** — live in 1.7, admin-only; kept out of the changelog and What's new on purpose.
 - **Customer sync fixes:** Excel upload / linked sheet stops new customers arriving on Sync; read only the `Unicom_Master_CD` tab. *S* (owner to confirm)
 - **Customer source line** in ⋯ (source, count, last updated). *S*
 

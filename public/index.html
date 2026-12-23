@@ -1046,7 +1046,7 @@
         <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
         <div>
           <h1>THE WHOLE CD</h1>
-          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.6.7</button></div>
+          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.7</button></div>
         </div>
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
@@ -4482,9 +4482,14 @@
 
     // ---------- Version + "What's new" ----------
     // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
-    const APP_VERSION = "1.6.7";
-    const NEWS_ID = "1.6.3"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
+    const APP_VERSION = "1.7";
+    const NEWS_ID = "1.7"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
     const WHATS_NEW = [
+      { v: "1.7", date: "23 Dec 2026", items: [
+        "Stay signed in for 7 days. One email code now keeps you in THE WHOLE CD all week.",
+        "IMS still needs a fresh code once a day: the first time you upload a PI, download a PI PDF or check order status, enter the code and the app carries on where you were.",
+        "Payment status updates itself: when IMS shows a PI at Picking or later, it's marked Paid & Approved automatically. You can still change it by hand.",
+      ] },
       { v: "1.6.3", date: "16 Dec 2026", items: [
         "Order History now shows the PI value — the same Grand Total as on the PI PDF, after margin and GST — instead of the much higher MRP estimate. Older orders without a saved PI value are marked MRP est.",
         "Cancelled PIs are crossed out and no longer counted in the totals.",
