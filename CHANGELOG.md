@@ -8,7 +8,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 ## Unreleased
 
 - **Dark mode.** A moon button in the top bar (*Dark mode* in the ⋯ menu on phones) switches the whole app to a dark theme. The new theme spreads out in a circle from the button you pressed. Your choice is remembered on that device.
-- **Festive season (all of December, India time).** Snow falls across the app and drifts away from your cursor or finger. A Christmas tree in the top bar turns the snow on or off, and turning it back on throws a flurry out of the tree. On phones it's *Snow* in the ⋯ menu. A Santa cap sits on your name (on the logo on phones). It all goes away by itself at midnight on 31 December and comes back next December.
+- **Festive season (all of December, India time).** Snow falls across the app and drifts away from your cursor or finger. A Christmas tree in the top bar turns the snow on or off, and turning it back on throws a flurry out of the tree. On phones it's *Snow* in the ⋯ menu. A Santa cap sits on the round avatar with your initial in the top bar (on the logo's corner on phones). It all goes away by itself at midnight on 31 December and comes back next December.
 - The snow never gets in the way of clicks and pauses when the app is in the background. It stays off if your device is set to reduce motion.
 
 ## 1.7.1 — 2026-12-23

@@ -1239,18 +1239,24 @@
     @keyframes starPulse { 50% { transform: scale(1.18); } }
     #btnTheme .theme-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .user-chip { overflow: visible; }
-    .name-wrap { position: relative; display: inline-block; max-width: 170px; vertical-align: bottom; }
+    /* Your initial in a little round avatar; in December it wears the Santa cap. */
+    .user-av { position: relative; flex: none; width: 24px; height: 24px; border-radius: 50%; display: inline-grid; place-items: center; background: rgba(255, 255, 255, 0.92); color: var(--brand); margin-left: -4px; }
+    .user-av b { font-size: 12.5px; font-weight: 800; line-height: 1; }
+    html.dark .user-av { color: #732034; }
     #btnUserText { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
-    .santa { position: absolute; width: 19px; height: 19px; left: -9px; top: -13px; transform: rotate(-22deg); pointer-events: none; display: none; }
+    .santa { position: absolute; pointer-events: none; display: none; filter: drop-shadow(0 1.5px 1.5px rgba(0, 0, 0, .28)); }
+    /* On the avatar: the brim sits across the top of the head, tilted, the tip flopping to the right. */
+    .user-av .santa { width: 27px; height: 24px; left: -6px; top: -15px; transform: rotate(-16deg); }
     .brand-logo { position: relative; }
-    .brand-logo .santa { width: 24px; height: 24px; left: -10px; top: -14px; }
-    html.festive .name-wrap .santa { display: block; }
+    /* On the logo (phones): hung on the box's top-left corner, the brim resting across the corner. */
+    .brand-logo .santa { width: 28px; height: 25px; left: -9px; top: -15px; transform: rotate(-14deg); }
+    html.festive .user-av .santa { display: block; }
     @media (max-width: 760px) { html.festive .brand-logo .santa { display: block; } }
     .fest-btn { display: none !important; }
     html.festive .topbar .actions #btnTree { display: inline-flex !important; }
     @media (min-width: 761px) { .topbar .actions #btnTheme { display: inline-flex !important; } }
     @media (max-width: 760px) { html .topbar .actions #btnTheme, html.festive .topbar .actions #btnTree { display: none !important; } }
-    .santa .pom { transform-origin: 20px 4px; }
+    .santa .pom { transform-box: fill-box; transform-origin: center; }
     .user-chip:hover .santa .pom { animation: pomWiggle .6s ease; }
     @keyframes pomWiggle { 30% { transform: translate(1px, -1px); } 60% { transform: translate(-1px, 1px); } }
 
@@ -1292,7 +1298,7 @@
   <div class="topbar-wrap">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /><svg class="santa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5C5 11 9 5.5 15 5c3 .2 5 2.5 5.4 5.4L17 12c-.6-2-1.8-3-3.3-2.8C10.5 9.8 8 14 7.6 18.5z" fill="#d72631"/><path d="M15 5c3 .2 5 2.5 5.4 5.4L17 12c-.3-1.6-1-2.5-2-2.7z" fill="#a81c26"/><rect x="2" y="17.2" width="8.6" height="3.8" rx="1.9" fill="#fff" transform="rotate(-6 6 19)"/><circle class="pom" cx="20.2" cy="11.4" r="2.3" fill="#fff"/></svg></div>
+        <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /><svg class="santa" viewBox="0 0 34 30" aria-hidden="true"><path d="M4.5 21.5C5.2 12.5 10.5 5 18.2 4.3c5.2-.5 9.6 2.7 11.3 7.4l-3.6 2.6c-1-2.7-3.1-4-5.4-3.2-3.9 1.4-6.3 5.7-6.9 10.4z" fill="#d7263d"/><path d="M18.2 4.3c5.2-.5 9.6 2.7 11.3 7.4l-3.6 2.6c-.9-2.4-2.6-3.7-4.6-3.4 1-2.6.3-5-3.1-6.6z" fill="#a3172b"/><path d="M8 19.5c2-6.5 5.8-11 10.6-12.4" stroke="#ff6b7d" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".55"/><rect x="2" y="19.2" width="25.5" height="8.2" rx="4.1" fill="#fff"/><path d="M4.5 25.6c4 .9 13.5 1.1 20.8-.2" stroke="#d9dee5" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle class="pom" cx="29.2" cy="13" r="3.9" fill="#fff"/><circle cx="30.2" cy="14.2" r="1.7" fill="#e3e7ed"/></svg></div>
         <div>
           <h1>THE WHOLE CD</h1>
           <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.7.1</button></div>
@@ -1304,7 +1310,7 @@
         <button class="btn btn-top-ghost" id="btnSyncAll" type="button" title="Re-read your Google Sheets (customers, SKUs, CD clients)"><span class="sync-ico" aria-hidden="true">&#8635;</span> <span id="btnSyncAllText">Sync Now</span></button>
         <button class="btn btn-top-ghost icon-btn fest-btn" id="btnTree" type="button" title="Let it snow: click to turn the snow off" aria-label="Toggle snow" aria-pressed="true"><svg class="tree-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 6.8 11h2.6L5.5 16h3.3L4.2 21h15.6l-4.6-5h3.3l-3.9-5h2.6z" fill="#3fae5a"/><path d="M12 4.5 9 8.3l3 .4 3-.4z" fill="#5fcf78"/><rect x="10.6" y="20.6" width="2.8" height="2.6" rx=".6" fill="#8a5a3c"/><circle class="bulb" cx="10.2" cy="11.6" r="1" fill="#ff5a5f"/><circle class="bulb" cx="14" cy="13.2" r="1" fill="#ffd34d"/><circle class="bulb" cx="9" cy="17" r="1.05" fill="#5ab8ff"/><circle class="bulb" cx="15" cy="18.2" r="1.05" fill="#ff5a5f"/><circle class="bulb" cx="12.2" cy="15.6" r=".9" fill="#fff"/><path class="star" d="M12 .9l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2L9.1 3l2-.2z" fill="#ffd34d"/></svg></button>
         <button class="btn btn-top-ghost icon-btn" id="btnTheme" type="button" title="Switch to dark mode" aria-label="Switch to dark mode" style="display:none;"></button>
-        <button class="btn btn-top-ghost user-chip" id="btnUser" type="button" style="display:none;">&#128100; <span class="name-wrap"><svg class="santa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5C5 11 9 5.5 15 5c3 .2 5 2.5 5.4 5.4L17 12c-.6-2-1.8-3-3.3-2.8C10.5 9.8 8 14 7.6 18.5z" fill="#d72631"/><path d="M15 5c3 .2 5 2.5 5.4 5.4L17 12c-.3-1.6-1-2.5-2-2.7z" fill="#a81c26"/><rect x="2" y="17.2" width="8.6" height="3.8" rx="1.9" fill="#fff" transform="rotate(-6 6 19)"/><circle class="pom" cx="20.2" cy="11.4" r="2.3" fill="#fff"/></svg><span id="btnUserText"></span></span></button>
+        <button class="btn btn-top-ghost user-chip" id="btnUser" type="button" style="display:none;"><span class="user-av" id="btnUserAv"><svg class="santa" viewBox="0 0 34 30" aria-hidden="true"><path d="M4.5 21.5C5.2 12.5 10.5 5 18.2 4.3c5.2-.5 9.6 2.7 11.3 7.4l-3.6 2.6c-1-2.7-3.1-4-5.4-3.2-3.9 1.4-6.3 5.7-6.9 10.4z" fill="#d7263d"/><path d="M18.2 4.3c5.2-.5 9.6 2.7 11.3 7.4l-3.6 2.6c-.9-2.4-2.6-3.7-4.6-3.4 1-2.6.3-5-3.1-6.6z" fill="#a3172b"/><path d="M8 19.5c2-6.5 5.8-11 10.6-12.4" stroke="#ff6b7d" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".55"/><rect x="2" y="19.2" width="25.5" height="8.2" rx="4.1" fill="#fff"/><path d="M4.5 25.6c4 .9 13.5 1.1 20.8-.2" stroke="#d9dee5" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle class="pom" cx="29.2" cy="13" r="3.9" fill="#fff"/><circle cx="30.2" cy="14.2" r="1.7" fill="#e3e7ed"/></svg><b id="btnUserInitial"></b></span><span id="btnUserText"></span></button>
         <button class="btn btn-top-ghost" id="btnInstallTop" type="button" title="Install THE WHOLE CD as an app" aria-label="Install app" style="display:none;">
           <svg class="inst-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="lbl-full">Install app</span><span class="lbl-inst">Install</span>
         </button>
@@ -4849,7 +4855,7 @@
     function renderUser() {
       const s = appSession();
       $("btnUser").style.display = s ? "" : "none";
-      if (s) { $("btnUserText").textContent = personName(s.email); $("btnUser").title = `Signed in as ${s.email} — click to sign out`; }
+      if (s) { $("btnUserText").textContent = personName(s.email); $("btnUserInitial").textContent = personName(s.email).charAt(0); $("btnUser").title = `Signed in as ${s.email} — click to sign out`; }
       $("menuSignOutText").textContent = s ? `Sign out (${s.email})` : "Sign out";
     }
     $("btnUser").onclick = signOut;
