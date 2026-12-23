@@ -321,6 +321,8 @@
     .auth-brand strong { display: block; font-size: 17px; letter-spacing: .01em; }
     .auth-brand span { font-size: 12px; color: var(--mut); }
     .auth-note { background: #fff7e6; color: #7a5200; border: 1px solid #f1d9a6; border-radius: 10px; padding: 9px 12px; font-size: 13px; margin-bottom: 8px; }
+    .hist-ims { padding: 0; font-size: inherit; }
+    .auth-cancel { display: block; margin: 12px auto 0; font-size: 13.5px; }
     .auth-foot { text-align: center; color: var(--mut); font-size: 12px; margin: 14px 0 0; }
     .user-chip { font-weight: 700; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
     .by-chip { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
@@ -1438,8 +1440,8 @@
             <div class="otp-ico" aria-hidden="true">
               <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 7l8.5 6 8.5-6"/></svg>
             </div>
-            <h3 class="otp-h">Sign in</h3>
-            <p class="otp-sub">Use your IMS email. We'll send you a 6-digit code; you stay signed in for the rest of the day.</p>
+            <h3 class="otp-h" id="authTitle">Sign in</h3>
+            <p class="otp-sub" id="authSub">Use your IMS email. We'll send you a 6-digit code; you stay signed in for 7 days.</p>
             <div class="field otp-field">
               <label for="imsEmail">Your IMS email</label>
               <input id="imsEmail" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="name@thewholetruthfoods.com" />
@@ -1471,6 +1473,7 @@
             </div>
           </form>
         </div>
+      <button type="button" class="otp-link auth-cancel" id="authCancel" style="display:none;">Not now</button>
       <p class="auth-foot">Only people with IMS access can sign in. Every order you place is saved with your name.</p>
     </div>
   </div>
@@ -2580,8 +2583,12 @@
       const waiting = all.filter((h) => !h.synced).length;
       const status = orderSync.running ? "syncing…" : orderSync.error ? `⚠ ${orderSync.error}` :
         orderSync.lastOk ? `team history · synced ${new Date(orderSync.lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "team history";
+      const noIms = !imsSession() && all.some((h) => orderSos(h).length);
       $("histSummary").innerHTML = `${list.length === all.length ? `${all.length} orders` : `${list.length} of ${all.length} orders`} · ${sumQty.toLocaleString("en-IN")} units · <span title="Total PI value (after margin and GST) of these orders. Cancelled PIs are left out.${nEst ? ` ${nEst} order${nEst === 1 ? " has" : "s have"} no saved PI value and ${nEst === 1 ? "is" : "are"} counted at MRP.` : ""}"><b>&#8377;${shortInr(sumVal)}</b> PI value${nEst ? "*" : ""}</span>${nCancelled ? ` · ${nCancelled} cancelled` : ""}${orderSync.running || orderSync.error ? ` · ${escapeHtml(status)}` : ""}` +
-        (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "");
+        (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "") +
+        (noIms ? ` · <button type="button" class="otp-link hist-ims" id="histConnectIms" title="IMS needs a fresh code once a day to show order status">Show IMS status</button>` : "");
+      const ci = $("histConnectIms");
+      if (ci) ci.onclick = () => needIms(() => loadHistoryStatuses(true));
       if (!list.length) {
         body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
         return;
@@ -2764,18 +2771,27 @@
     // ---------- Upload to IMS (Instant PI PO on cs.twtsc.org, through /api/ims) ----------
     const ims = { rows: [], csvRows: [], meta: null, pending: null };
 
+    // Two expiries: exp = the app's own pass (7 days), imsExp = the IMS session (ends at midnight).
+    // Older saved sessions have only exp, which then covers both.
     function imsSession() {
       try {
         const t = JSON.parse(localStorage.getItem(IMS_KEY) || "null");
-        if (t && t.token && t.exp > Date.now()) return t;
+        if (t && t.token && (t.imsExp ?? t.exp) > Date.now()) return t;
       } catch {}
       return null;
     }
-    function imsSaveSession(token, email, appToken, exp) {
-      const d = new Date(); d.setHours(23, 59, 59, 999); // sessions end at end of day
-      const end = Math.min(d.getTime(), exp || d.getTime());
-      localStorage.setItem(IMS_KEY, JSON.stringify({ token, appToken, email: email.toLowerCase(), exp: end }));
+    function imsSaveSession(token, email, appToken, exp, imsExp) {
+      const d = new Date(); d.setHours(23, 59, 59, 999); // IMS ends emailed-code sessions at midnight
+      const imsEnd = Math.min(d.getTime(), imsExp || d.getTime());
+      localStorage.setItem(IMS_KEY, JSON.stringify({ token, appToken, email: email.toLowerCase(), exp: exp || imsEnd, imsExp: imsEnd }));
       localStorage.setItem("twt_ims_email", email.toLowerCase());
+    }
+    // IMS turned the token down: forget it, but stay signed in to the app.
+    function imsExpireToken() {
+      try {
+        const t = JSON.parse(localStorage.getItem(IMS_KEY) || "null");
+        if (t) { t.imsExp = 0; localStorage.setItem(IMS_KEY, JSON.stringify(t)); }
+      } catch {}
     }
     function imsSignOut() { signOut(); }
 
@@ -2790,8 +2806,9 @@
       if (!data) throw new Error(`IMS sent an unexpected reply (HTTP ${r.status}).`);
       if (r.status === 401 && op !== "otp" && op !== "verify") {
         closeModal("imsModal");
-        authExpired();
-        throw new Error(data.error || "Your IMS session has expired. Please sign in again.");
+        imsExpireToken();
+        needIms();
+        throw new Error("IMS needs a fresh code. Enter it, then try again.");
       }
       return { status: r.status, data };
     }
@@ -2841,7 +2858,7 @@
       ims.pending = { rows, filename: `PI_ORDER_${$("poNumber").value.trim() || "PO"}_${state.selectedCustomer.code}.csv`, customer: state.selectedCustomer };
       ims.csvRows = imsCsvRows(rows);
       openModal("imsModal");
-      if (imsSession()) imsEnter(); else { closeModal("imsModal"); authExpired(); }
+      if (imsSession()) imsEnter(); else { closeModal("imsModal"); needIms(() => { openModal("imsModal"); imsEnter(); }); }
     };
 
     // ---- IMS sign-in: email -> 6-digit code (auto-verifies, paste-friendly, resend timer) ----
@@ -2951,7 +2968,7 @@
         if (status >= 400 || !data.token) throw new Error(/invalid|incorrect|wrong|expired/i.test(data.error || "") ? `${data.error}. Try again or resend the code.` : (data.error || "That code didn't work. Try again."));
         $("imsOtpBoxes").classList.add("good");
         clearInterval(resendTimer);
-        imsSaveSession(data.token, email, data.appToken, data.exp);
+        imsSaveSession(data.token, email, data.appToken, data.exp, data.imsExp);
         fx.success();
         onSignedIn();
       } catch (e) {
@@ -3179,10 +3196,11 @@
 
     async function imsDownloadPdf(p, btn) {
       const s = imsSession();
-      if (!s) { showToast("Please sign in to IMS again.", "error"); return; }
+      if (!s) { needIms(() => imsDownloadPdf(p, btn)); return; }
       imsBusy(btn, true, "Preparing…");
       try {
         const r = await fetch(`/api/ims?op=pdf&soId=${encodeURIComponent(p.so_id)}&email=${encodeURIComponent(s.email)}`, { headers: { "x-ims-token": s.token } });
+        if (r.status === 401) { imsBusy(btn, false); imsExpireToken(); needIms(() => imsDownloadPdf(p, btn)); return; }
         if (!r.ok || !(r.headers.get("content-type") || "").includes("application/pdf")) {
           const j = await r.json().catch(() => ({}));
           throw new Error(j.error || `PI download failed (HTTP ${r.status})`);
@@ -3380,11 +3398,13 @@
       q = String(q || "").trim();
       const msg = $("ordMsg");
       if (q.length < 2) { msg.className = "ord-msg err"; msg.textContent = "Type at least 2 characters of a PO, SO, customer name or code."; return; }
+      if (!imsSession()) { needIms(() => searchOrders(q, { fresh, autoOpen })); return; }
       const btn = $("btnOrdSearch");
       btn.disabled = true; btn.textContent = "Looking up…";
       msg.className = "ord-msg"; msg.textContent = "Checking IMS…";
       try {
         const { status, data } = await imsCall("orders", { q, fresh });
+        if (data.sessionRejected) { imsExpireToken(); needIms(() => searchOrders(q, { fresh, autoOpen })); throw new Error("IMS needs a fresh code. Enter it, then the lookup runs again."); }
         if (status >= 400 || !data.ok) throw new Error(data.error || `Order lookup failed (HTTP ${status}).`);
         ord.list = data.orders || [];
         // Open the order straight away when there's one result, or an exact SO/PO match (e.g. from Order History).
@@ -4199,14 +4219,32 @@
     state.lastSync = Date.now();
 
     // ---------- Sign-in screen, start-up, sign-out ----------
-    function showAuth(note) {
+    function showAuth(note, imsOnly) {
       $("authNote").style.display = note ? "" : "none";
       $("authNote").textContent = note || "";
+      // imsOnly: still signed in to the app; only IMS wants a fresh code, so it can be skipped for now.
+      $("authCancel").style.display = imsOnly ? "" : "none";
+      $("authTitle").textContent = imsOnly ? "Connect IMS" : "Sign in";
+      $("authSub").textContent = imsOnly ? "We'll email a 6-digit code to your IMS email. It works until midnight." : "Use your IMS email. We'll send you a 6-digit code; you stay signed in for 7 days.";
+      if (!imsOnly) imsAfter = null;
       $("authScreen").style.display = "flex";
       document.body.classList.add("signed-out");
       if ($("imsEmail").value === "") $("imsEmail").value = localStorage.getItem("twt_ims_email") || "";
       imsLoginStep("email");
     }
+    // IMS needs a fresh email code once a day (IMS ends emailed-code sessions at midnight), while the app's own
+    // sign-in lasts 7 days. Features that talk to IMS call this; `then` runs once the code is entered.
+    let imsAfter = null;
+    function needIms(then) {
+      if ($("authScreen").style.display === "flex") { if (then) imsAfter = then; return; }
+      imsAfter = typeof then === "function" ? then : null;
+      showAuth("IMS needs a fresh code once a day, for uploading PIs, PI PDFs and order status. You're still signed in to THE WHOLE CD.", true);
+    }
+    $("authCancel").onclick = () => {
+      imsAfter = null;
+      $("authScreen").style.display = "none";
+      document.body.classList.remove("signed-out");
+    };
     function authExpired() {
       if ($("authScreen").style.display === "flex") return;
       localStorage.removeItem(IMS_KEY);
@@ -4220,7 +4258,10 @@
       if (!state.started) startApp();
       else { syncAll(true); syncOrders(); }
       const s = appSession();
-      showToast(`Signed in as ${s ? s.email : ""}`, "success");
+      const after = imsAfter; imsAfter = null;
+      showToast(after ? "Connected to IMS — carrying on." : `Signed in as ${s ? s.email : ""}`, "success");
+      if (after) setTimeout(after, 50);
+      loadHistoryStatuses(true);
       setTimeout(() => showInstallPrompt(false), 1500);
     }
     async function signOut() {

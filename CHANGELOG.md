@@ -7,6 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- **Stay signed in for 7 days.** One email code now keeps you signed in to THE WHOLE CD for a week instead of until midnight: Order History, CD Clients, the PI Order Builder, CSV downloads and AWB tracking all open straight away. IMS itself still ends emailed-code sessions at midnight, so the first time each day you upload a PI, download a PI PDF or look up an order's status, the app asks for a fresh code (*Connect IMS*) and then carries on with what you were doing. *Not now* takes you back to the app. In Order History, *Show IMS status* connects IMS to load the order-status badges. Every fresh code also restarts the 7 days.
 - **Payment status updates itself.** When IMS shows a PI's Sales Order at *Picking* or later (*Packing*, *On Hold*, *Dispatched*), the warehouse is working on it, so the payment has been approved: the order is now set to **Paid & Approved** automatically, for everyone's orders. This happens whenever someone signed in to IMS opens Order History or looks the order up in Track. Hover the status to see "set automatically (IMS showed it at Picking)". It's done once per order: if someone sets it back to *Pending* by hand, it stays *Pending*. Cancelled PIs are never changed.
 - **Pending dot on small phones.** On narrow phones the yellow dot on the *Pending* tab no longer disappears.
 - **Fix:** an order that wasn't in the team history yet when IMS was first checked is now still picked up later (for cancelled PIs too).

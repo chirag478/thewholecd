@@ -25,8 +25,11 @@ function secret() {
 const b64u = (buf) => Buffer.from(buf).toString("base64").replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
 const unb64u = (s) => Buffer.from(String(s).replace(/-/g, "+").replace(/_/g, "/"), "base64");
 
-// Passes last until the end of the day in India, like the IMS session they come from.
-function endOfDayIST(now = Date.now()) {
+// The app's own pass lasts 7 days, so people stay signed in to THE WHOLE CD all week. The IMS session
+// from the same email code is separate: IMS ends emailed-code sessions at midnight (India), so features
+// that talk to IMS (upload a PI, PI PDF, order status) ask for a fresh code once a day.
+export const APP_PASS_DAYS = 7;
+export function endOfDayIST(now = Date.now()) {
   const IST = 5.5 * 3600 * 1000;
   const d = new Date(now + IST);
   d.setUTCHours(23, 59, 59, 999);
@@ -38,7 +41,7 @@ export function authConfigured() {
 }
 
 export function signSession(email) {
-  const payload = { email: String(email).trim().toLowerCase(), exp: endOfDayIST() };
+  const payload = { email: String(email).trim().toLowerCase(), exp: Date.now() + APP_PASS_DAYS * 24 * 3600 * 1000 };
   const body = b64u(JSON.stringify(payload));
   const sig = b64u(crypto.createHmac("sha256", secret()).update(body).digest());
   return { token: `${body}.${sig}`, ...payload };

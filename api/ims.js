@@ -13,7 +13,7 @@
 // Each confirmed sign-in is noted (email, time, device type) in Supabase app_activity for Team activity.
 
 import crypto from "node:crypto";
-import { authConfigured, signSession } from "./_auth.js";
+import { authConfigured, signSession, endOfDayIST } from "./_auth.js";
 import { logActivity } from "./_activity.js";
 import { db, dbConfigured } from "./_supabase.js";
 
@@ -250,7 +250,8 @@ export default async function handler(req, res) {
       if (!authConfigured()) return res.status(503).json({ error: "Sign-in isn't set up on the server (no server secret found in Vercel)." });
       const app = signSession(b.email);
       await logActivity(app.email, "signin", req.headers["user-agent"]); // Team activity; never blocks sign-in
-      return res.status(200).json({ token: parsed.token, appToken: app.token, email: app.email, exp: app.exp });
+      // exp: the app pass (7 days). imsExp: the IMS session itself, which IMS ends at midnight India time.
+      return res.status(200).json({ token: parsed.token, appToken: app.token, email: app.email, exp: app.exp, imsExp: endOfDayIST() });
     }
     if (r.status === 401 && op.auth !== false) {
       return res.status(401).json({ ...parsed, error: "Your IMS session has expired. Please sign in again.", expired: true });

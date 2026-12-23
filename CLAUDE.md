@@ -28,6 +28,6 @@ With **every** change, in the same commit:
 ## Code
 
 - No build step. The whole UI is `public/index.html`; each `api/*.js` is a Vercel function (`_*.js` are helpers).
-- Sign-in: IMS email OTP (`api/ims.js`) → server-signed pass (`api/_auth.js`, header `x-app-token`), valid until end of day IST.
+- Sign-in: IMS email OTP (`api/ims.js`) → server-signed pass (`api/_auth.js`, header `x-app-token`), valid for 7 days; the IMS session token from the same code ends at midnight IST, so IMS features ask for a fresh code (`needIms()` in `public/index.html`).
 - Order history: Supabase table `public.pi_orders` (`supabase/*.sql`), via `api/orders.js`. Users may only change their own orders; payment status is owner-only.
 - Test on desktop widths (1440 / 1280 / 1100 / 1024 / 800) and phones (Pixel 7, iPhone 14, Galaxy S8 360px): no clipped or misaligned elements.
