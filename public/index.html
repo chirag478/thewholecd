@@ -1008,8 +1008,71 @@
       .bottom-nav button { font-size: 10.5px; }
     }
 
+    /* ---------- Motion details ---------- */
+    /* Tab pill glide: one pill slides behind the chosen tab; the front edge moves first, the back edge catches up. */
+    .has-glide { position: relative; isolation: isolate; }
+    .has-glide > .glide { position: absolute; z-index: -1; pointer-events: none; left: 0; width: 0; top: 0; height: 0; opacity: 0; border-radius: var(--glide-r, 999px); background: var(--glide-bg, var(--brand)); }
+    .nav-tabs.has-glide { --glide-r: 10px; }
+    .nav-tabs.has-glide .nav-tab { background: transparent; }
+    .nav-tabs.has-glide .nav-tab.active { border-color: transparent; }
+    .nav-tabs.has-glide .nav-tab { transition: color .2s ease, border-color .2s ease; }
+    .pay-tabs.has-glide { --glide-bg: #732034; }
+    .pay-tabs.has-glide button { background: transparent; }
+    .pay-tabs.has-glide button.on { border-color: transparent; }
+    .pay-tabs.has-glide button { transition: color .2s ease, border-color .2s ease; }
+    .seg.has-glide { --glide-r: 0; background: var(--card); }
+    .seg.has-glide button, .seg.has-glide button.active { background: transparent; transition: color .2s ease; }
+    .bottom-nav.has-glide { --glide-bg: rgba(115, 32, 52, 0.11); }
+    .bottom-nav.has-glide button.on svg { background: transparent; }
+
+    /* Hold to confirm (risky actions): the fill grows while held and drains back if let go early. */
+    #askOk.hold { position: relative; overflow: hidden; isolation: isolate; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: none; }
+    #askOk.hold::before { content: ""; position: absolute; inset: 0; z-index: -1; background: rgba(0, 0, 0, 0.28); transform: scaleX(var(--hold, 0)); transform-origin: left center; }
+    #askOk.hold.nudge { animation: holdNudge .35s ease; }
+    @keyframes holdNudge { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+    .ask-hint { font-size: 12px; color: var(--mut); margin: 10px 0 0; }
+
+    /* Menus and dialogs grow out of the button that opened them (desktop; phones keep the bottom sheet). */
+    .modal.grow { animation: growIn .26s cubic-bezier(.2, .9, .3, 1.08) both; }
+    @keyframes growIn { from { opacity: 0; transform: scale(.3); } to { opacity: 1; transform: none; } }
+    @media (min-width: 761px) {
+      #moreModal.anchored { align-items: flex-start; justify-content: flex-end; background: rgba(24, 32, 44, 0.2); backdrop-filter: none; }
+      #moreModal.anchored .modal { max-width: 360px; padding: 14px 16px; }
+    }
+
+    /* Button to progress: the button turns into its own progress bar, then back. */
+    .btn { --pb-track: var(--card-2); --pb-fill: rgba(115, 32, 52, 0.16); }
+    .btn-primary { --pb-track: #b08390; --pb-fill: var(--brand); }
+    .btn-success { --pb-track: #86c3a0; --pb-fill: var(--good); }
+    .btn.as-progress, .btn.prog-done { position: relative; overflow: hidden; isolation: isolate; }
+    .btn.as-progress:disabled { opacity: 1; cursor: progress; }
+    .btn.as-progress { background: var(--pb-track); border-color: var(--pb-track); }
+    .btn.as-progress::before, .btn.prog-done::before { content: ""; position: absolute; inset: 0; z-index: -1; transform-origin: left center; background: var(--pb-fill); }
+    .btn.as-progress::before { animation: progRun 9s cubic-bezier(.1, .7, .2, 1) both; }
+    @keyframes progRun { from { transform: scaleX(0); } to { transform: scaleX(.92); } }
+    .btn.prog-done::before { animation: progDone .5s ease both; }
+    @keyframes progDone { from { transform: scaleX(var(--from, .5)); opacity: 1; } 55% { transform: scaleX(1); opacity: 1; } to { transform: scaleX(1); opacity: 0; } }
+    .btn.prog-done { animation: progBase .5s ease; }
+    @keyframes progBase { 0%, 55% { background: var(--pb-track); border-color: var(--pb-track); } }
+
+    /* Skeleton handoff: grey placeholders while a list loads, then the shimmer sweeps the real rows in. */
+    .skel { display: block; height: 12px; border-radius: 6px; background: linear-gradient(90deg, #eceef1 25%, #f7f8fa 45%, #eceef1 65%); background-size: 300% 100%; animation: skelShine 1.3s linear infinite; }
+    @keyframes skelShine { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    .skel-row td { padding: 14px 12px !important; }
+    .skel-line { display: grid; grid-template-columns: 1.6fr 1fr 0.8fr 1fr 0.7fr; gap: 18px; align-items: center; }
+    .kpi.skel-kpi .skel + .skel { margin-top: 10px; }
+    @media (max-width: 760px) {
+      tbody.cards-on-mobile tr.skel-row td[colspan] { padding: 4px 0; }
+      .skel-line { grid-template-columns: 1fr 1fr; gap: 10px 14px; }
+      .skel-line .skel:first-child { grid-column: 1 / -1; height: 15px; width: 70%; }
+    }
+    .reveal { -webkit-mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.15) 50%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, rgba(0,0,0,.15) 50%, transparent 60%);
+      -webkit-mask-size: 300% 100%; mask-size: 300% 100%; animation: revealSweep .6s cubic-bezier(.3, .6, .3, 1) both; }
+    @keyframes revealSweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { -webkit-mask-image: none; mask-image: none; }
     }
   </style>
 </head>
@@ -1506,6 +1569,7 @@
         <button type="button" class="btn" id="askCancel">Cancel</button>
         <button type="button" class="btn btn-primary" id="askOk">OK</button>
       </div>
+      <p class="ask-hint" id="askHint" style="display:none;">Press and hold. Let go early to cancel.</p>
     </div>
   </div>
 
@@ -1776,6 +1840,56 @@
 
     function openModal(id) { $(id).style.display = "flex"; }
     function closeModal(id) { $(id).style.display = "none"; }
+    // Origin-aware: on desktop a dialog grows out of the button that opened it.
+    function growFrom(modal, from) {
+      modal.classList.remove("grow");
+      if (!from || !from.getBoundingClientRect || isPhone()) return;
+      const b = from.getBoundingClientRect(), m = modal.getBoundingClientRect();
+      if (!b.width || !m.width) return;
+      modal.style.transformOrigin = `${b.left + b.width / 2 - m.left}px ${b.top + b.height / 2 - m.top}px`;
+      modal.classList.remove("grow"); void modal.offsetWidth; modal.classList.add("grow");
+    }
+    // Tab pill glide. Moves the container's pill to the selected tab; the edge in the direction of travel
+    // leads and the other edge catches up, so the pill stretches a little on the way.
+    const calmMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function glide(container, selector) {
+      if (!container) return;
+      let pill = container.querySelector(":scope > .glide");
+      if (!pill) {
+        pill = document.createElement("span"); pill.className = "glide"; pill.setAttribute("aria-hidden", "true"); container.prepend(pill); container.classList.add("has-glide");
+        // Keep the pill on its tab when the row changes size (wider pages, counts changing, rotating a phone).
+        if (window.ResizeObserver) new ResizeObserver(() => glide(container, container.dataset.glideSel)).observe(container);
+      }
+      container.dataset.glideSel = selector;
+      const on = container.querySelector(selector);
+      const c = container.getBoundingClientRect();
+      const t = on && on.getBoundingClientRect();
+      if (!t || !t.width || !c.width) { pill.dataset.ready = ""; return; }
+      const L = t.left - c.left + container.scrollLeft - container.clientLeft, W = t.width;
+      const top = t.top - c.top - container.clientTop, H = t.height;
+      const was = pill.dataset.ready ? { L: Number(pill.dataset.l), W: Number(pill.dataset.w), top: Number(pill.dataset.t), H: Number(pill.dataset.h) } : null;
+      Object.assign(pill.style, { left: L + "px", width: W + "px", top: top + "px", height: H + "px", opacity: 1 });
+      Object.assign(pill.dataset, { l: L, w: W, t: top, h: H, ready: "1" });
+      if (!was || Math.abs(was.L - L) < 2 || calmMotion() || !pill.animate) return;
+      const R0 = was.L + was.W, R1 = L + W, right = L > was.L;
+      // Halfway: the leading edge is nearly there, the trailing edge has only just started.
+      const midL = right ? was.L + (L - was.L) * 0.2 : L + (was.L - L) * 0.06;
+      const midR = right ? R1 - (R1 - R0) * 0.06 : R0 - (R0 - R1) * 0.2;
+      pill.getAnimations().forEach((a) => a.cancel());
+      pill.animate([
+        { left: was.L + "px", width: was.W + "px", top: was.top + "px", height: was.H + "px" },
+        { left: midL + "px", width: (midR - midL) + "px", offset: 0.5 },
+        { left: L + "px", width: W + "px", top: top + "px", height: H + "px" },
+      ], { duration: 380, easing: "cubic-bezier(.3,.7,.3,1)" });
+    }
+    function refreshGlides() {
+      glide(document.querySelector(".nav-tabs"), ".nav-tab.active");
+      glide($("payTabs"), "button.on");
+      glide(document.querySelector("#cdFilters .seg"), "button.active");
+      glide($("bottomNav"), "button.on svg");
+    }
+    window.addEventListener("resize", () => { document.querySelectorAll(".glide").forEach((g) => { g.dataset.ready = ""; }); refreshGlides(); });
+    window.addEventListener("load", () => setTimeout(refreshGlides, 300));
 
     // Themed yes/no dialog. Resolves true (OK) or false (Cancel, Esc, tap outside).
     const ASK_ICONS = {
@@ -1783,33 +1897,66 @@
       trash: '<svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>',
       warn: '<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3z"/><path d="M12 10v4M12 17h.01"/></svg>',
     };
-    function askConfirm({ title = "Are you sure?", message = "", okText = "OK", cancelText = "Cancel", danger = false, icon = "warn" } = {}) {
+    // hold: the OK button must be pressed and held (safer deletes). from: the button that opened it (dialog grows from it).
+    function askConfirm({ title = "Are you sure?", message = "", okText = "OK", cancelText = "Cancel", danger = false, icon = "warn", hold = false, from = null } = {}) {
       return new Promise((resolve) => {
-        const m = $("askModal");
+        const m = $("askModal"), ok = $("askOk");
+        const HOLD_MS = 900;
+        let prog = 0, holding = false, raf = null, last = 0, finished = false;
         $("askBox").classList.toggle("danger", !!danger);
         $("askIco").innerHTML = ASK_ICONS[icon] || ASK_ICONS.warn;
         $("askTitle").textContent = title;
         $("askMsg").textContent = message;
         $("askMsg").style.display = message ? "" : "none";
-        $("askOk").textContent = okText;
+        ok.textContent = hold ? `Hold to ${okText.toLowerCase()}` : okText;
+        ok.classList.toggle("hold", hold); ok.style.setProperty("--hold", 0);
+        $("askHint").style.display = hold ? "" : "none";
         $("askCancel").textContent = cancelText;
+        const tick = (now) => {
+          const dt = Math.min(64, now - last); last = now;
+          prog = Math.max(0, Math.min(1, prog + (holding ? dt / HOLD_MS : -dt / (HOLD_MS * 0.5))));
+          ok.style.setProperty("--hold", prog);
+          if (prog >= 1) { raf = null; if (navigator.vibrate) try { navigator.vibrate(18); } catch (_) {} done(true); return; }
+          raf = (holding || prog > 0) ? requestAnimationFrame(tick) : null;
+        };
+        const startHold = () => { if (holding || finished) return; holding = true; if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+        const stopHold = () => { holding = false; };
         const prevFocus = document.activeElement;
         const done = (v) => {
+          if (finished) return; finished = true;
+          if (raf) cancelAnimationFrame(raf); raf = null; holding = false;
           m.style.display = "none";
-          m.onclick = null; $("askOk").onclick = null; $("askCancel").onclick = null;
+          m.onclick = null; ok.onclick = null; $("askCancel").onclick = null;
+          ok.onpointerdown = ok.onpointerup = ok.onpointercancel = ok.onpointerleave = ok.oncontextmenu = null;
+          ok.classList.remove("hold", "nudge"); ok.style.setProperty("--hold", 0);
           document.removeEventListener("keydown", onKey, true);
+          document.removeEventListener("keyup", onKeyUp, true);
           if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (_) {}
           resolve(v);
         };
         const onKey = (e) => {
           if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(false); }
-          else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); done(true); }
+          else if (e.key === "Enter" || (hold && e.key === " " && document.activeElement === ok)) {
+            e.preventDefault(); e.stopPropagation();
+            if (!hold) done(true);
+            else if (document.activeElement === ok && !e.repeat) startHold();
+            else if (document.activeElement !== ok) ok.focus();
+          }
         };
-        $("askOk").onclick = () => done(true);
+        const onKeyUp = (e) => { if (hold && (e.key === "Enter" || e.key === " ")) stopHold(); };
+        if (hold) {
+          ok.onpointerdown = (e) => { e.preventDefault(); try { ok.setPointerCapture(e.pointerId); } catch (_) {} startHold(); };
+          ok.onpointerup = ok.onpointercancel = ok.onpointerleave = stopHold;
+          ok.oncontextmenu = (e) => e.preventDefault();
+          // A quick tap isn't enough: give a little shake as a hint.
+          ok.onclick = () => { if (prog < 0.5) { ok.classList.remove("nudge"); void ok.offsetWidth; ok.classList.add("nudge"); } };
+        } else ok.onclick = () => done(true);
         $("askCancel").onclick = () => done(false);
         m.onclick = (e) => { if (e.target === m) done(false); };
         document.addEventListener("keydown", onKey, true);
+        document.addEventListener("keyup", onKeyUp, true);
         m.style.display = "flex";
+        growFrom($("askBox"), from);
         setTimeout(() => (danger ? $("askCancel") : $("askOk")).focus(), 30);
       });
     }
@@ -2484,6 +2631,7 @@
       $("payCountPaid").textContent = paid;
       $("payCountPending").textContent = all.length - paid;
       document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { const on = b.dataset.pay === payFilter; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
+      glide($("payTabs"), "button.on");
       $("paySetup").style.display = orderSync.paymentReady === false ? "" : "none";
     }
     document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { b.onclick = () => { payFilter = b.dataset.pay; fx.tap && fx.tap(); renderOrderHistory(); }; });
@@ -2630,7 +2778,7 @@
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
         const delBtn = tr.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = async () => {
-          if (!(await askConfirm({ title: `Delete ${((h.ims && h.ims.so_numbers) || [])[0] || "this order"}?`, message: `${h.customer_name || h.customer_code}\n\nThis removes it from the team history for everyone.`, okText: "Delete", danger: true, icon: "trash" }))) return;
+          if (!(await askConfirm({ title: `Delete ${((h.ims && h.ims.so_numbers) || [])[0] || "this order"}?`, message: `${h.customer_name || h.customer_code}\n\nThis removes it from the team history for everyone.`, okText: "Delete", danger: true, icon: "trash", hold: true, from: delBtn }))) return;
           let logId = null;
           if (h.synced) {
             const r = await fetch("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "delete", id: h.id }) });
@@ -2835,10 +2983,19 @@
       }
     }
 
+    // Button to progress: while IMS works the button fills like a progress bar, then finishes and turns back.
     function imsBusy(btn, on, label) {
       if (!btn) return;
-      if (on) { btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || "Working…"; }
-      else { btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label; }
+      if (on) {
+        btn.dataset.label = btn.innerHTML; btn.disabled = true; btn.innerHTML = label || "Working…";
+        btn.classList.remove("prog-done"); btn.classList.add("as-progress");
+      } else {
+        const m = /matrix\(([-\d.e]+)/.exec(getComputedStyle(btn, "::before").transform || "");
+        btn.style.setProperty("--from", m ? m[1] : ".5");
+        btn.classList.remove("as-progress"); void btn.offsetWidth; btn.classList.add("prog-done");
+        clearTimeout(btn._progT); btn._progT = setTimeout(() => btn.classList.remove("prog-done"), 520);
+        btn.disabled = false; if (btn.dataset.label) btn.innerHTML = btn.dataset.label;
+      }
     }
 
     const rupee = (n) => (n == null || n === "" || isNaN(Number(n))) ? "—"
@@ -3139,7 +3296,7 @@
             (e.so_numbers && e.so_numbers.length ? `\n\nOrders created then: ${e.so_numbers.join(", ")}` : "") +
             `\n\nCreating it again will duplicate the order and allocate the stock a second time.`;
           imsBusy($("btnImsCreate"), false);
-          if (await askConfirm({ title: "Already uploaded", message: msg, okText: "Create anyway", cancelText: "Don't create", danger: true, icon: "warn" })) return imsCreate(true);
+          if (await askConfirm({ title: "Already uploaded", message: msg, okText: "Create anyway", cancelText: "Don't create", danger: true, icon: "warn", hold: true, from: $("btnImsCreate") })) return imsCreate(true);
           return;
         }
         if (data.error && !data.rejected) throw new Error(data.error);
@@ -3279,6 +3436,7 @@
       document.body.classList.toggle("wide", tab === "clients" || tab === "history" || tab === "awb");
       // Bottom tab bar (phones) mirrors the top tabs.
       document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === views[tab][1]));
+      requestAnimationFrame(refreshGlides);
       const phone = isPhone();
       if (phone) window.scrollTo(0, 0);
       // Don't pop the keyboard open on phones just for switching tabs.
@@ -3744,6 +3902,7 @@
       if (cd.loading || (cd.data && !force)) { renderCdClients(); return Boolean(cd.data); }
       cd.loading = true;
       $("cdStatus").textContent = "Loading from Google Sheet...";
+      if (!cd.data) { renderCdSkeleton(); cd.reveal = true; }
       try {
         const res = await fetch("/api/cd-clients");
         const data = await res.json();
@@ -3755,6 +3914,7 @@
         return true;
       } catch (e) {
         $("cdStatus").textContent = "Could not load the sheet";
+        if (!cd.data) { cd.reveal = false; $("cdKpis").innerHTML = ""; $("cdBody").innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center; padding:24px;">Couldn't load the CD sheet. Try Sync now from the ⋯ menu.</td></tr>`; }
         if (!silent) showToast(e.message || "Could not load CD clients.");
         return false;
       } finally { cd.loading = false; }
@@ -3813,6 +3973,7 @@
 
       const body = $("cdBody");
       if (!rows.length) {
+        cd.reveal = false;
         body.innerHTML = `<tr><td colspan="11" class="muted" style="text-align:center; padding:24px;">${list.length ? "No clients match these filters." : "No rows in this tab yet."}</td></tr>`;
         return;
       }
@@ -3858,8 +4019,17 @@
           tr.querySelector('[data-act="move"]').onclick = () => openCdForm(c._raw, "move");
         }
         tr.querySelector('[data-act="edit"]').onclick = () => openCdForm(c._raw);
+        // Skeleton handoff: on first load the shimmer sweeps the real rows in, top to bottom.
+        if (cd.reveal && i < 14) { tr.classList.add("reveal"); tr.style.animationDelay = `${i * 45}ms`; }
         body.appendChild(tr);
       });
+      if (cd.reveal) { cd.reveal = false; $("cdKpis").querySelectorAll(".kpi").forEach((k, i) => { k.classList.add("reveal"); k.style.animationDelay = `${i * 40}ms`; }); }
+    }
+    // Grey placeholders shaped like the table, shown while the sheet loads the first time.
+    function renderCdSkeleton() {
+      $("cdKpis").innerHTML = Array.from({ length: 5 }, () => `<div class="kpi skel-kpi" aria-hidden="true"><span class="skel" style="width:55%"></span><span class="skel" style="width:40%; height:20px;"></span></div>`).join("");
+      const w = [[70, 60, 50, 65, 40], [55, 75, 40, 50, 55], [80, 50, 60, 45, 35], [60, 65, 45, 70, 50]];
+      $("cdBody").innerHTML = Array.from({ length: 6 }, (_, r) => `<tr class="skel-row" aria-hidden="true"><td colspan="11"><div class="skel-line">${w[r % 4].map((x) => `<span class="skel" style="width:${x}%"></span>`).join("")}</div></td></tr>`).join("");
     }
 
     const CD_FIELDS = {
@@ -3999,6 +4169,7 @@
       cd.view = v;
       $("cdSegActive").classList.toggle("active", v === "active");
       $("cdSegPotential").classList.toggle("active", v === "potential");
+      glide(document.querySelector("#cdFilters .seg"), "button.active");
       $("cdType").value = ""; $("cdFilter2").value = "";
       renderCdClients();
     }
@@ -4137,7 +4308,21 @@
       $("moreSync").textContent = " " + ($("syncBadge").textContent || "");
       $("menuInstall").style.display = isStandalone() ? "none" : "";
     }
-    $("btnMore").onclick = () => { fx.tap(); renderMoreMenu(); openModal("moreModal"); };
+    $("btnMore").onclick = () => {
+      fx.tap(); renderMoreMenu();
+      const mm = $("moreModal"), b = $("btnMore").getBoundingClientRect();
+      mm.classList.toggle("anchored", !isPhone());
+      // Desktop: the menu drops from the ⋯ button itself, not from the middle of the screen.
+      const roomLeft = b.right >= 372; // enough room to line the menu up with the button's right edge?
+      mm.style.paddingTop = isPhone() ? "" : `${Math.round(b.bottom + 8)}px`;
+      mm.style.paddingRight = isPhone() || !roomLeft ? "" : `${Math.max(12, Math.round(window.innerWidth - b.right))}px`;
+      mm.style.paddingLeft = isPhone() || roomLeft ? "" : `${Math.max(12, Math.round(b.left))}px`;
+      mm.style.justifyContent = isPhone() ? "" : (roomLeft ? "flex-end" : "flex-start");
+      mm.querySelector(".modal").style.maxHeight = isPhone() ? "" : `calc(100vh - ${Math.round(b.bottom + 20)}px)`;
+      mm.querySelector(".modal").style.overflow = isPhone() ? "" : "auto";
+      openModal("moreModal");
+      growFrom(mm.querySelector(".modal"), $("btnMore"));
+    };
     $("menuSync").onclick = () => { closeModal("moreModal"); syncAll(false); };
     $("menuSound").onclick = () => { $("btnSound").click(); renderMoreMenu(); };
     $("menuData").onclick = () => { closeModal("moreModal"); openModal("dataModal"); };
@@ -4265,7 +4450,7 @@
       setTimeout(() => showInstallPrompt(false), 1500);
     }
     async function signOut() {
-      if (!(await askConfirm({ title: say("Sign out?", "Leaving already?"), message: say("You'll need your IMS email code to sign in again on this device.", "Your orders are safe with the team. You'll need a fresh IMS code to get back in on this device."), okText: "Sign out", icon: "out" }))) return;
+      if (!(await askConfirm({ title: say("Sign out?", "Leaving already?"), message: say("You'll need your IMS email code to sign in again on this device.", "Your orders are safe with the team. You'll need a fresh IMS code to get back in on this device."), okText: "Sign out", icon: "out", from: document.activeElement }))) return;
       localStorage.removeItem(IMS_KEY);
       closeModal("moreModal"); closeModal("imsModal");
       showAuth();
