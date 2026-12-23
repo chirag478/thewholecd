@@ -1301,7 +1301,7 @@
         <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /><svg class="santa" viewBox="0 0 34 30" aria-hidden="true"><path d="M4.5 21.5C5.2 12.5 10.5 5 18.2 4.3c5.2-.5 9.6 2.7 11.3 7.4l-3.6 2.6c-1-2.7-3.1-4-5.4-3.2-3.9 1.4-6.3 5.7-6.9 10.4z" fill="#d7263d"/><path d="M18.2 4.3c5.2-.5 9.6 2.7 11.3 7.4l-3.6 2.6c-.9-2.4-2.6-3.7-4.6-3.4 1-2.6.3-5-3.1-6.6z" fill="#a3172b"/><path d="M8 19.5c2-6.5 5.8-11 10.6-12.4" stroke="#ff6b7d" stroke-width="1.4" stroke-linecap="round" fill="none" opacity=".55"/><rect x="2" y="19.2" width="25.5" height="8.2" rx="4.1" fill="#fff"/><path d="M4.5 25.6c4 .9 13.5 1.1 20.8-.2" stroke="#d9dee5" stroke-width="1.6" stroke-linecap="round" fill="none"/><circle class="pom" cx="29.2" cy="13" r="3.9" fill="#fff"/><circle cx="30.2" cy="14.2" r="1.7" fill="#e3e7ed"/></svg></div>
         <div>
           <h1>THE WHOLE CD</h1>
-          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.7.1</button></div>
+          <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.8</button></div>
         </div>
         <span class="badge" id="syncBadge">No sheet loaded</span>
       </div>
@@ -5056,9 +5056,13 @@
 
     // ---------- Version + "What's new" ----------
     // Keep APP_VERSION in step with package.json, and add the release's highlights to the top of WHATS_NEW.
-    const APP_VERSION = "1.7.1";
-    const NEWS_ID = "1.7.1"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
+    const APP_VERSION = "1.8";
+    const NEWS_ID = "1.8"; // changes when the notes change, so everyone sees them once (1.6 notes gained the brand features)
     const WHATS_NEW = [
+      { v: "1.8", date: "23 Dec 2026", items: [
+        "Dark mode: tap the moon in the top bar (on phones: Dark mode in the ⋯ menu). Your choice is remembered on this device.",
+        "Happy holidays! Snow falls until 31 December and drifts away from your cursor or finger. Tap the tree (on phones: Snow in the ⋯ menu) to turn it off.",
+      ] },
       { v: "1.7.1", date: "23 Dec 2026", items: [
         "Deleting an order now needs a press and hold on Hold to delete. Let go early and nothing happens.",
         "Payment status changes instantly, with a small green pulse once it's saved. Plus smoother tabs, menus and loading all round.",
