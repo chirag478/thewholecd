@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.7.1 — 2026-12-23
+
+*Theme: feels faster — instant feedback, safer deletes and smoother motion.*
+
 - **Hold to delete.** Deleting an order now asks you to press and hold *Hold to delete*. Let go early and it drains back, so a slip of the thumb can't delete anything. The same goes for *Create anyway* when IMS says a PI was already uploaded.
 - **Smoother tabs.** The highlight on the top tabs, the phone's bottom bar, *All / Pending / Paid & Approved* and *Active / Potential* now slides to the tab you pick instead of jumping.
 - **Buttons show progress.** While IMS prices or creates a PI (or prepares a PI PDF), the button fills up like a progress bar, then turns back into a button.
