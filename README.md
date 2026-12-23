@@ -26,6 +26,7 @@
 | **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. When a lead becomes a client, **Move to Active** (on each Potential lead) opens the Active form filled in from the lead (Location → City, Terms → Credit Period); saving adds it to the *Active* tab and takes it out of *Potential*. |
 | **Track** | **Order Status (IMS):** look up any open or recent order by PO, SO, customer or code and see its stage (in the warehouse, picking, packing, dispatched), quantities, dates and per-SKU allocation, the same data as the IMS Order Lookup. Order History shows each SO's stage as a badge. **AWB lookup:** paste any tracking number; the app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
 | **Sign-in** | Only people with IMS access can get in: enter your IMS email, then the 6-digit code IMS emails you. You stay signed in to the app for 7 days. IMS itself ends emailed-code sessions at midnight, so uploading a PI, PI PDFs and order status ask for a fresh code (*Connect IMS*) once a day, then carry on. |
+| **Dark mode & festive touches** | A moon/sun button switches between light and dark (saved per device). Every December (India time) snow falls across the app and moves away from the cursor; the tree button turns it off, and a Santa cap sits on your name. It all ends by itself at midnight on 31 December. |
 
 ## Screenshots
 

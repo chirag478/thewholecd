@@ -11,6 +11,11 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="preload" as="image" href="/twt-logo.png" />
   <meta name="theme-color" content="#732034" />
+  <script>
+    // Apply the saved theme and the festive season before the first paint (no flash).
+    try { if (localStorage.getItem("twt_theme") === "dark") document.documentElement.classList.add("dark"); } catch (e) {}
+    (function () { var ist = new Date(Date.now() + 5.5 * 3600 * 1000); if (ist.getUTCMonth() === 11) document.documentElement.classList.add("festive"); })();
+  </script>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1090,6 +1095,165 @@
       -webkit-mask-size: 300% 100%; mask-size: 300% 100%; animation: revealSweep .6s cubic-bezier(.3, .6, .3, 1) both; }
     @keyframes revealSweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 
+    /* ---------- Dark theme (html.dark), chosen with the sun/moon button ---------- */
+    html.dark {
+      color-scheme: dark;
+      --bg: #0e1014; --card: #171a20; --card-2: #1d2128; --line: #2c323b; --line-2: #22272f;
+      --ink: #e7eaee; --mut: #9aa3ae; --brand: #b8405f; --brand-dk: #9c3350; --good: #2fb36f; --bad: #e0566a;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    html.dark body { background: var(--bg); color: var(--ink); }
+    html.dark #splash { background: radial-gradient(120% 90% at 50% 40%, #1d2128 0%, #14161b 60%, #0e1014 100%); }
+    html.dark .topbar-wrap { background: linear-gradient(135deg, #4a1222, #2a0a14); }
+    html.dark .modal-backdrop { background: rgba(0, 0, 0, 0.62); }
+    html.dark .bottom-nav { background: rgba(23, 26, 32, 0.94); border-top-color: var(--line); }
+    html.dark .nav-tabs { background: transparent; }
+    @media (max-width: 760px) { html.dark .nav-tabs { background: rgba(14, 16, 20, 0.9); } }
+    html.dark a { color: #e58ba3; }
+    html.dark a.menu-item, html.dark a.btn:not(.btn-top-light) { color: var(--ink); }
+    html.dark .btn:not(.btn-primary):not(.btn-success):not(.btn-top-ghost):not(.btn-top-light) { background: var(--card-2); border-color: var(--line); color: var(--ink); }
+    html.dark .btn-danger-ghost { color: #f07a8b !important; }
+    html.dark .skel { background: linear-gradient(90deg, #22262e 25%, #2c313a 45%, #22262e 65%); background-size: 300% 100%; }
+    html.dark .table-compact th, html.dark thead th { background: var(--card-2); color: var(--mut); }
+    html.dark td, html.dark th { border-color: var(--line-2); }
+    html.dark .has-glide.pay-tabs { --glide-bg: #b8405f; }
+    html.dark .bottom-nav.has-glide { --glide-bg: rgba(229, 139, 163, 0.16); }
+    html.dark .bottom-nav button.on { color: #e58ba3; }
+    html.dark img[src*="twt-logo"] { background: #fff; border-radius: 8px; }
+    html.dark .news-ver h4 .tag { background-color: rgba(69,211,126,.16); color: #8de2b8; border: 1px solid rgba(91,188,134,.45); }
+    html.dark input, html.dark select, html.dark textarea { background-color: var(--card); }
+    html.dark .chip:hover { background-color: rgba(241,39,75,.16); }
+    html.dark .search-results { background-color: var(--card); }
+    html.dark .result-item:hover { background-color: rgba(241,39,75,.16); }
+    html.dark .dropdown-list { background-color: var(--card); }
+    html.dark .ims-steps span.done { color: #8de2b8; border-color: rgba(91,188,134,.45); background-color: rgba(65,215,127,.16); }
+    html.dark .auth-box { background-color: var(--card); }
+    html.dark .auth-note { background-color: rgba(255,181,25,.16); color: #ffd070; border: 1px solid rgba(223,170,56,.45); }
+    html.dark .sync-pill { background-color: rgba(255,181,25,.16); color: #ffcd70; border: 1px solid rgba(223,170,56,.45); }
+    html.dark .otp-ico { background-color: rgba(241,39,75,.16); }
+    html.dark .otp-boxes input:not(:placeholder-shown), html.dark .otp-boxes input.filled { background-color: var(--card); border-color: rgba(124,136,155,.45); }
+    html.dark .otp-boxes.bad input { background-color: rgba(251,28,55,.16); }
+    html.dark .otp-boxes.good input { background-color: rgba(65,215,127,.16); }
+    html.dark .ims-alert.err { background-color: rgba(251,28,55,.16); color: #e68895; border: 1px solid rgba(217,63,85,.45); }
+    html.dark .ims-alert.warn { background-color: rgba(255,181,25,.16); color: #ffd070; border: 1px solid rgba(223,170,56,.45); }
+    html.dark .ims-table tr.row-err td { background-color: rgba(251,28,55,.16); }
+    html.dark .ims-table tr.row-warn td { background-color: rgba(255,181,25,.16); }
+    html.dark .ims-note-err { color: #e38b94; }
+    html.dark .ims-note-warn { color: #ffd470; }
+    html.dark .so-main .so-tag { color: #8de2b8; background-color: rgba(65,215,127,.16); border: 1px solid rgba(91,188,134,.45); }
+    html.dark .pay-tabs button { background-color: var(--card); }
+    html.dark .pay-setup { color: #ffd470; background-color: rgba(255,190,25,.16); border: 1px solid rgba(233,169,46,.45); }
+    html.dark .pay-pill.pending, html.dark .pay-select.pending { background-color: rgba(255,188,25,.16); color: #ffcd70; border-color: rgba(233,169,46,.45); }
+    html.dark .pay-pill.paid, html.dark .pay-select.paid { background-color: rgba(69,211,126,.16); color: #8de2b8; border-color: rgba(91,188,134,.45); }
+    html.dark .add-so { color: #df8fa2; }
+    html.dark .add-so:hover { background-color: rgba(209,71,105,.16); }
+    html.dark .ord-item { background-color: var(--card); }
+    html.dark .ord-stage.st-received { background-color: rgba(156,123,134,.16); color: #df8fa2; border-color: rgba(166,113,128,.45); }
+    html.dark .ord-stage.st-soft_reserved, html.dark .ord-stage.st-hard_allocated, html.dark .ord-stage.st-picking, html.dark .ord-stage.st-on_table { background-color: rgba(255,188,25,.16); color: #ffcd70; border-color: rgba(233,169,46,.45); }
+    html.dark .ord-stage.st-in_reserve { background-color: rgba(251,28,55,.16); color: #e58a91; border-color: rgba(220,59,75,.45); }
+    html.dark .ord-stage.st-dispatched { background-color: rgba(69,211,126,.16); color: #8de2b8; border-color: rgba(91,188,134,.45); }
+    html.dark .ord-stage.st-cancelled { background-color: rgba(123,134,156,.16); border-color: rgba(124,137,156,.45); }
+    html.dark .ord-flag { background-color: rgba(255,188,25,.16); color: #ffcd70; border: 1px solid rgba(233,169,46,.45); }
+    html.dark .ord-tl .n .d { background-color: var(--card); }
+    html.dark .ord-tl .n.skip .d { background-color: rgba(123,134,156,.16); }
+    html.dark .ord-next { background-color: rgba(65,215,127,.16); border: 1px solid rgba(91,188,134,.45); color: #93dbb6; }
+    html.dark .hand { color: #d897b1; }
+    html.dark #payNudge { color: #ffbd70; background-color: rgba(255,188,25,.16); border: 1px solid rgba(233,169,46,.45); }
+    html.dark .stale-chip { background-color: rgba(255,188,25,.16); border: 1px solid rgba(233,169,46,.45); color: #ffcd70; }
+    html.dark .stale-chip button { color: #ffcd70; }
+    html.dark .done-card .hi { color: #d897b1; }
+    html.dark .done-card .sub { color: var(--ink); }
+    html.dark .done-card .so { background-color: var(--card); border: 1px solid rgba(187,93,138,.45); }
+    html.dark .done-card .so .k { color: #d897b1; }
+    html.dark .done-card .chip { border: 1px solid rgba(175,104,138,.45); }
+    html.dark .done-card .chip.good { color: #8de2b8; border-color: rgba(91,188,134,.45); background-color: rgba(65,215,127,.16); }
+    html.dark .done-card .chip.warn { color: #ffcd70; border-color: rgba(233,169,46,.45); background-color: rgba(255,188,25,.16); }
+    html.dark .done-card .doodle { color: #d897b1; }
+    html.dark .done-card.calm { background-color: var(--card); border-color: rgba(163,117,139,.45); }
+    html.dark .done-card.calm .hi { color: #cca2b7; }
+    html.dark .done-card .meta { color: var(--ink); }
+    html.dark .done-card .meta b { color: var(--ink); }
+    html.dark .done-card details { color: var(--ink); }
+    html.dark .bk:nth-child(1) { background-color: rgba(255,25,156,.16); }
+    html.dark .bk:nth-child(2) { background-color: rgba(255,191,25,.16); }
+    html.dark .bk:nth-child(3) { background-color: rgba(128,34,246,.16); }
+    html.dark .bk:nth-child(4) { background-color: rgba(65,215,127,.16); }
+    html.dark .bk .v { color: var(--ink); }
+    html.dark .bk .l { color: var(--ink); }
+    html.dark .ticker-track span b { color: #d897b1; }
+    html.dark body.lab-path .ord-tl .n::before { border-top: 3px dashed rgba(166,114,135,.45); }
+    html.dark body.lab-path .ord-tl .n .d { background-color: var(--card); border: 2px dashed rgba(166,114,135,.45); }
+    html.dark body.lab-path .ord-tl .n.done .d { background-color: rgba(255,25,117,.16); }
+    html.dark body.lab-path .ord-tl .n.cur .d { background-color: rgba(255,198,25,.16); }
+    html.dark body.lab-path .ord-tl .n.cur .l::after { color: #d897b1; }
+    @media (max-width: 760px) { html.dark body.lab-path .ord-tl .n::before { border-left: 3px dashed rgba(166,114,135,.45); } }
+    html.dark body.lab-style .card-title { color: var(--ink); }
+    html.dark body.lab-style #viewOrders > .card, html.dark body.lab-style #viewOrders > section.card { border-top: 4px solid rgba(255,25,194,.45); }
+    html.dark body.lab-style #viewHistory > .card, html.dark body.lab-style #viewHistory > section.card { border-top: 4px solid rgba(255,182,25,.45); }
+    html.dark body.lab-style #viewClients > .card, html.dark body.lab-style #viewClients > section.card { border-top: 4px solid rgba(142,56,223,.45); }
+    html.dark body.lab-style #viewTrackAwb > .card, html.dark body.lab-style #viewTrackAwb > section.card { border-top: 4px solid rgba(86,194,131,.45); }
+    html.dark body.lab-style .hist-title::after { color: #d897b1; }
+    html.dark .copy-me { color: #d897b1; }
+    html.dark #tipBar { background-color: rgba(255,178,25,.16); border: 1px dashed rgba(215,165,65,.45); }
+    html.dark #tipBar button { color: #d897b1; }
+    html.dark #updateBar .btn { background-color: rgba(255,198,25,.16); border-color: rgba(255,198,25,.45); color: #e589a2; }
+    html.dark .copy-btn { background-color: var(--card); }
+    html.dark .copy-btn:hover { color: #df8fa2; background-color: rgba(209,71,105,.16); }
+    html.dark .copy-btn.done { color: #8de2b8; border-color: rgba(91,188,134,.45); background-color: rgba(65,215,127,.16); }
+    html.dark .ims-badge { background-color: rgba(65,215,127,.16); color: #8de2b8; border: 1px solid rgba(91,188,134,.45); }
+    html.dark .tag.warn { color: #ffcd70; }
+    html.dark tbody tr:hover { background-color: rgba(193,87,108,.16); }
+    html.dark .ims-short { border: 1px solid rgba(233,169,46,.45); background-color: rgba(255,190,25,.16); }
+    html.dark .ims-short-title { color: #ffc670; }
+    html.dark .ims-short-sub { color: #ffd470; }
+    html.dark .ims-short table { background-color: var(--card); }
+    html.dark .ims-short th { color: #ffd470; background-color: rgba(255,191,25,.16); }
+    html.dark .ims-short td { border-top: 1px solid rgba(230,178,50,.45); }
+    html.dark .ims-short td.zero { color: #e38b94; }
+    html.dark .ims-short .chip.none { background-color: rgba(255,25,42,.16); color: #e38b94; }
+    html.dark .ims-short .chip.part { background-color: rgba(255,188,25,.16); color: #ffc670; }
+    html.dark .ims-short.ok { border-color: rgba(91,188,134,.45); background-color: rgba(65,215,127,.16); }
+    html.dark .ims-short.ok .ims-short-title { color: #8de2b8; }
+    html.dark .ask-ico { color: #df8fa2; }
+    html.dark .mi-ico { background-color: rgba(241,39,75,.16); }
+    html.dark .install-steps .k { background-color: var(--card); }
+    @media (max-width: 760px) { html.dark .modal::before { background-color: rgba(117,136,162,.16); } }
+    html.dark .btn-top-light, html.dark .btn-top-light:hover { color: #732034; }
+
+    /* Theme switch: the new theme spreads out in a circle from the button (View Transitions). */
+    ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    ::view-transition-new(root) { z-index: 2; }
+
+    /* ---------- Festive season (December, India time) ---------- */
+    #snow { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 36; pointer-events: none; }
+    .fest-btn svg { width: 25px; height: 25px; overflow: visible; }
+    .tree-ico { filter: drop-shadow(0 0 4px rgba(255, 210, 90, .75)); transition: transform .2s ease; }
+    #btnTree:hover .tree-ico { transform: rotate(-6deg) scale(1.08); }
+    #btnTree.shake .tree-ico { animation: treeShake .5s ease; }
+    @keyframes treeShake { 20% { transform: rotate(-12deg); } 45% { transform: rotate(10deg); } 70% { transform: rotate(-6deg); } 100% { transform: none; } }
+    #btnTree.snow-off .tree-ico { filter: grayscale(.6) brightness(.85); }
+    .tree-ico .bulb { animation: twinkle 1.6s ease-in-out infinite; }
+    .tree-ico .bulb:nth-of-type(2) { animation-delay: .4s; } .tree-ico .bulb:nth-of-type(3) { animation-delay: .8s; } .tree-ico .bulb:nth-of-type(4) { animation-delay: 1.2s; } .tree-ico .bulb:nth-of-type(5) { animation-delay: .2s; }
+    @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    .tree-ico .star { transform-origin: 12px 3.4px; animation: starPulse 2.4s ease-in-out infinite; }
+    @keyframes starPulse { 50% { transform: scale(1.18); } }
+    #btnTheme .theme-ico { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .user-chip { overflow: visible; }
+    .name-wrap { position: relative; display: inline-block; max-width: 170px; vertical-align: bottom; }
+    #btnUserText { display: inline-block; max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+    .santa { position: absolute; width: 19px; height: 19px; left: -9px; top: -13px; transform: rotate(-22deg); pointer-events: none; display: none; }
+    .brand-logo { position: relative; }
+    .brand-logo .santa { width: 24px; height: 24px; left: -10px; top: -14px; }
+    html.festive .name-wrap .santa { display: block; }
+    @media (max-width: 760px) { html.festive .brand-logo .santa { display: block; } }
+    .fest-btn { display: none !important; }
+    html.festive .topbar .actions #btnTree { display: inline-flex !important; }
+    @media (min-width: 761px) { .topbar .actions #btnTheme { display: inline-flex !important; } }
+    @media (max-width: 760px) { html .topbar .actions #btnTheme, html.festive .topbar .actions #btnTree { display: none !important; } }
+    .santa .pom { transform-origin: 20px 4px; }
+    .user-chip:hover .santa .pom { animation: pomWiggle .6s ease; }
+    @keyframes pomWiggle { 30% { transform: translate(1px, -1px); } 60% { transform: translate(-1px, 1px); } }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition: none !important; }
       .reveal { -webkit-mask-image: none; mask-image: none; }
@@ -1128,7 +1292,7 @@
   <div class="topbar-wrap">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /></div>
+        <div class="brand-logo"><img src="/twt-logo.png" alt="The Whole Truth" /><svg class="santa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5C5 11 9 5.5 15 5c3 .2 5 2.5 5.4 5.4L17 12c-.6-2-1.8-3-3.3-2.8C10.5 9.8 8 14 7.6 18.5z" fill="#d72631"/><path d="M15 5c3 .2 5 2.5 5.4 5.4L17 12c-.3-1.6-1-2.5-2-2.7z" fill="#a81c26"/><rect x="2" y="17.2" width="8.6" height="3.8" rx="1.9" fill="#fff" transform="rotate(-6 6 19)"/><circle class="pom" cx="20.2" cy="11.4" r="2.3" fill="#fff"/></svg></div>
         <div>
           <h1>THE WHOLE CD</h1>
           <div class="brand-sub">PI Orders &middot; CD Clients &middot; Tracking <button type="button" class="ver-chip" id="btnVersion" title="What's new">v1.7.1</button></div>
@@ -1138,7 +1302,9 @@
       <div class="actions">
         <button class="btn btn-top-ghost" id="btnDataSetup" title="Load Sheet / Excel"><span class="lbl-full">Load Sheet / Excel</span><span class="lbl-short">&#8679; Load</span></button>
         <button class="btn btn-top-ghost" id="btnSyncAll" type="button" title="Re-read your Google Sheets (customers, SKUs, CD clients)"><span class="sync-ico" aria-hidden="true">&#8635;</span> <span id="btnSyncAllText">Sync Now</span></button>
-        <button class="btn btn-top-ghost user-chip" id="btnUser" type="button" style="display:none;">&#128100; <span id="btnUserText"></span></button>
+        <button class="btn btn-top-ghost icon-btn fest-btn" id="btnTree" type="button" title="Let it snow: click to turn the snow off" aria-label="Toggle snow" aria-pressed="true"><svg class="tree-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.5 6.8 11h2.6L5.5 16h3.3L4.2 21h15.6l-4.6-5h3.3l-3.9-5h2.6z" fill="#3fae5a"/><path d="M12 4.5 9 8.3l3 .4 3-.4z" fill="#5fcf78"/><rect x="10.6" y="20.6" width="2.8" height="2.6" rx=".6" fill="#8a5a3c"/><circle class="bulb" cx="10.2" cy="11.6" r="1" fill="#ff5a5f"/><circle class="bulb" cx="14" cy="13.2" r="1" fill="#ffd34d"/><circle class="bulb" cx="9" cy="17" r="1.05" fill="#5ab8ff"/><circle class="bulb" cx="15" cy="18.2" r="1.05" fill="#ff5a5f"/><circle class="bulb" cx="12.2" cy="15.6" r=".9" fill="#fff"/><path class="star" d="M12 .9l.9 1.9 2 .2-1.5 1.4.4 2-1.8-1-1.8 1 .4-2L9.1 3l2-.2z" fill="#ffd34d"/></svg></button>
+        <button class="btn btn-top-ghost icon-btn" id="btnTheme" type="button" title="Switch to dark mode" aria-label="Switch to dark mode" style="display:none;"></button>
+        <button class="btn btn-top-ghost user-chip" id="btnUser" type="button" style="display:none;">&#128100; <span class="name-wrap"><svg class="santa" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18.5C5 11 9 5.5 15 5c3 .2 5 2.5 5.4 5.4L17 12c-.6-2-1.8-3-3.3-2.8C10.5 9.8 8 14 7.6 18.5z" fill="#d72631"/><path d="M15 5c3 .2 5 2.5 5.4 5.4L17 12c-.3-1.6-1-2.5-2-2.7z" fill="#a81c26"/><rect x="2" y="17.2" width="8.6" height="3.8" rx="1.9" fill="#fff" transform="rotate(-6 6 19)"/><circle class="pom" cx="20.2" cy="11.4" r="2.3" fill="#fff"/></svg><span id="btnUserText"></span></span></button>
         <button class="btn btn-top-ghost" id="btnInstallTop" type="button" title="Install THE WHOLE CD as an app" aria-label="Install app" style="display:none;">
           <svg class="inst-ico" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 19h14"/></svg><span class="lbl-full">Install app</span><span class="lbl-inst">Install</span>
         </button>
@@ -1600,6 +1766,8 @@
       <div class="sheet-head"><img src="/twt-logo.png" alt="" /><div><strong>THE WHOLE CD</strong><span id="moreSync" class="muted"></span></div></div>
       <button type="button" class="menu-item" id="menuSync"><span class="mi-ico">&#8635;</span>Sync now<small>Customers, SKUs &amp; CD clients</small></button>
       <a class="menu-item" id="menuOpenIms" href="https://login.twtsc.org/app/" target="_blank" rel="noopener"><span class="mi-ico">&#8599;</span>Open The Whole Truth IMS</a>
+      <button type="button" class="menu-item" id="menuTheme"><span class="mi-ico" id="menuThemeIco"></span><span id="menuThemeText">Dark mode</span></button>
+      <button type="button" class="menu-item" id="menuSnow"><span class="mi-ico">&#10052;</span><span id="menuSnowText">Snow</span></button>
       <button type="button" class="menu-item" id="menuSound"><span class="mi-ico" id="menuSoundIco">&#128266;</span><span id="menuSoundText">Sounds on</span></button>
       <button type="button" class="menu-item" id="menuInstall"><span class="mi-ico">&#11015;</span>Install app on this phone</button>
       <button type="button" class="menu-item" id="menuData"><span class="mi-ico">&#9881;</span>Load a different customer sheet</button>
@@ -1913,7 +2081,7 @@
     // Crossfade an icon through a blur, so the change reads as a morph rather than a glitch.
     function swapIcon(el, html) {
       if (!el || el.innerHTML === html) return;
-      if (calmMotion() || !el.animate) { el.innerHTML = html; return; }
+      if (!el.innerHTML.trim() || calmMotion() || !el.animate) { el.innerHTML = html; return; }
       el.animate([{ filter: "blur(0)", opacity: 1, transform: "scale(1)" }, { filter: "blur(5px)", opacity: 0, transform: "scale(.7)" }], { duration: 120, easing: "ease-in" }).onfinish = () => {
         el.innerHTML = html;
         el.animate([{ filter: "blur(5px)", opacity: 0, transform: "scale(.7)" }, { filter: "blur(0)", opacity: 1, transform: "scale(1)" }], { duration: 180, easing: "ease-out" });
@@ -4382,7 +4550,146 @@
       $("menuSound").style.display = phone ? "" : "none";
       $("menuInstall").style.display = isStandalone() || !phone ? "none" : "";
       $("menuOpenIms").style.display = phone ? "" : "none";
+      $("menuTheme").style.display = phone ? "" : "none";
+      $("menuSnow").style.display = phone && isFestive() ? "" : "none";
+      renderThemeBtn(); renderSnowBtn();
     }
+
+    // ---------- Light / dark theme ----------
+    const THEME_KEY = "twt_theme";
+    const ICON_MOON = '<svg class="theme-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z"/></svg>';
+    const ICON_SUN = '<svg class="theme-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>';
+    const isDark = () => document.documentElement.classList.contains("dark");
+    function renderThemeBtn() {
+      const d = isDark();
+      // Show where you'd go: a moon in light mode, a sun in dark mode.
+      swapIcon($("btnTheme"), d ? ICON_SUN : ICON_MOON);
+      $("btnTheme").title = d ? "Switch to light mode" : "Switch to dark mode";
+      $("btnTheme").setAttribute("aria-label", $("btnTheme").title);
+      $("menuThemeIco").innerHTML = d ? "&#9728;&#65039;" : "&#127769;";
+      $("menuThemeText").textContent = d ? "Light mode" : "Dark mode";
+      document.querySelector('meta[name="theme-color"]').setAttribute("content", d ? "#2a0a14" : "#732034");
+    }
+    function setTheme(dark, fromEl) {
+      const apply = () => {
+        document.documentElement.classList.toggle("dark", dark);
+        try { localStorage.setItem(THEME_KEY, dark ? "dark" : "light"); } catch (_) {}
+        renderThemeBtn();
+      };
+      if (!document.startViewTransition || calmMotion()) { apply(); return; }
+      const r = fromEl && fromEl.getBoundingClientRect && fromEl.getBoundingClientRect();
+      const x = r && r.width ? r.left + r.width / 2 : innerWidth - 60, y = r && r.width ? r.top + r.height / 2 : 40;
+      const R = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+      const t = document.startViewTransition(apply);
+      t.ready.then(() => {
+        document.documentElement.animate({ clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${R}px at ${x}px ${y}px)`] },
+          { duration: 700, easing: "cubic-bezier(.45,.05,.25,1)", pseudoElement: "::view-transition-new(root)" });
+      }).catch(() => {});
+    }
+    $("btnTheme").onclick = () => { fx.tap(); setTheme(!isDark(), $("btnTheme")); };
+    $("menuTheme").onclick = () => { const from = $("menuTheme"); setTimeout(() => closeModal("moreModal"), 10); setTheme(!isDark(), from); };
+    renderThemeBtn();
+
+    // ---------- Festive season: snow, a tree and a Santa cap, all of December (India time) ----------
+    const SNOW_KEY = "twt_snow";
+    function isFestive() { return new Date(Date.now() + 5.5 * 3600 * 1000).getUTCMonth() === 11; }
+    const snow = { on: false, flakes: [], raf: 0, cv: null, ctx: null, w: 0, h: 0, dpr: 1, px: -999, py: -999, pvx: 0, pvy: 0, last: 0, fade: 1 };
+    function snowWanted() { return isFestive() && localStorage.getItem(SNOW_KEY) !== "off" && !calmMotion(); }
+    function newFlake(top) {
+      const z = Math.random(); // depth: 0 far … 1 near
+      return { x: Math.random() * snow.w, y: top ? -10 - Math.random() * 40 : Math.random() * snow.h, z,
+        r: 0.8 + z * 2.4, vy: 0.35 + z * 0.9, vx: 0, sway: Math.random() * Math.PI * 2, swaySp: 0.008 + Math.random() * 0.015, a: 0.35 + z * 0.55 };
+    }
+    function snowSize() {
+      const cv = snow.cv; snow.dpr = Math.min(2, window.devicePixelRatio || 1);
+      snow.w = innerWidth; snow.h = innerHeight;
+      cv.width = snow.w * snow.dpr; cv.height = snow.h * snow.dpr;
+      snow.ctx.setTransform(snow.dpr, 0, 0, snow.dpr, 0, 0);
+      const target = Math.round(Math.min(isPhone() ? 55 : 120, (snow.w * snow.h) / (isPhone() ? 7500 : 12000)));
+      while (snow.flakes.length < target) snow.flakes.push(newFlake(false));
+      snow.flakes.length = Math.min(snow.flakes.length, target);
+    }
+    function snowFrame(t) {
+      const dt = Math.min(3, (t - (snow.last || t)) / 16.7); snow.last = t;
+      const { ctx, w, h } = snow;
+      ctx.clearRect(0, 0, w, h);
+      const dark = isDark();
+      // The cursor (or finger) pushes flakes away, and a quick swipe drags a gust behind it.
+      const R = isPhone() ? 70 : 110;
+      snow.pvx *= 0.9; snow.pvy *= 0.9;
+      for (const f of snow.flakes) {
+        f.sway += f.swaySp * dt;
+        const dx = f.x - snow.px, dy = f.y - snow.py, d2 = dx * dx + dy * dy;
+        if (d2 < R * R) {
+          const d = Math.sqrt(d2) || 1, k = (1 - d / R) ** 2;
+          f.vx += (dx / d) * k * 1.6 * dt + snow.pvx * k * 0.05;
+          f.vy += (dy / d) * k * 1.1 * dt + snow.pvy * k * 0.05;
+        }
+        f.vx *= 0.94; f.vy *= 0.94;
+        f.x += (Math.sin(f.sway) * 0.35 * (0.5 + f.z) + f.vx) * dt;
+        f.y += (f.vy + (0.35 + f.z * 0.9)) * dt * (snow.stopping ? 2.6 : 1);
+        if (f.y > h + 6) { if (snow.stopping) { f.dead = true; continue; } Object.assign(f, newFlake(true)); }
+        if (f.x < -8) f.x = w + 6; else if (f.x > w + 8) f.x = -6;
+        // Dark theme: white flakes. Light theme: soft blue-grey flakes with a bright centre, so they show on white.
+        ctx.globalAlpha = (dark ? f.a : Math.min(1, f.a + 0.25)) * snow.fade;
+        if (dark) ctx.fillStyle = "#ffffff";
+        else { const g = ctx.createRadialGradient(f.x - f.r * 0.3, f.y - f.r * 0.3, 0, f.x, f.y, f.r * 1.2); g.addColorStop(0, "#ffffff"); g.addColorStop(0.45, f.z > 0.5 ? "#c7d4e6" : "#d6dfeb"); g.addColorStop(1, f.z > 0.5 ? "#8fa5c2" : "#b4c3d6"); ctx.fillStyle = g; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (dark ? 1 : 1.15), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      if (snow.stopping) { snow.fade -= 0.022 * dt; snow.flakes = snow.flakes.filter((f) => !f.dead); if (!snow.flakes.length || snow.fade <= 0) { stopSnow(true); return; } }
+      snow.raf = requestAnimationFrame(snowFrame);
+    }
+    function startSnow(burstFrom) {
+      if (!snow.cv) {
+        snow.cv = document.createElement("canvas"); snow.cv.id = "snow"; snow.cv.setAttribute("aria-hidden", "true");
+        document.body.appendChild(snow.cv); snow.ctx = snow.cv.getContext("2d");
+        addEventListener("resize", () => snow.on && snowSize());
+        const move = (e) => { if (snow.px > -900) { snow.pvx = e.clientX - snow.px; snow.pvy = e.clientY - snow.py; } snow.px = e.clientX; snow.py = e.clientY; };
+        addEventListener("pointermove", move, { passive: true });
+        addEventListener("pointerdown", move, { passive: true });
+        document.addEventListener("pointerleave", () => { snow.px = snow.py = -999; });
+        addEventListener("pointerup", (e) => { if (e.pointerType === "touch") snow.px = snow.py = -999; }, { passive: true });
+        document.addEventListener("visibilitychange", () => { if (document.hidden) cancelAnimationFrame(snow.raf); else if (snow.on) { snow.last = 0; snow.raf = requestAnimationFrame(snowFrame); } });
+      }
+      snow.stopping = false; snow.on = true; snow.cv.style.display = ""; snow.fade = 1;
+      snowSize();
+      if (burstFrom) {
+        // Turning it back on: a flurry bursts out of the tree.
+        const b = burstFrom.getBoundingClientRect();
+        for (let i = 0; i < 40; i++) { const f = newFlake(false); f.x = b.left + b.width / 2; f.y = b.top + b.height / 2; const a = Math.random() * Math.PI; f.vx = Math.cos(a) * (2 + Math.random() * 4); f.vy = Math.sin(a) * (1 + Math.random() * 3); snow.flakes.push(f); }
+      }
+      cancelAnimationFrame(snow.raf); snow.last = 0; snow.raf = requestAnimationFrame(snowFrame);
+    }
+    function stopSnow(now) {
+      if (!snow.cv) return;
+      if (!now) { snow.stopping = true; return; } // let the flakes fall away first
+      snow.on = false; snow.stopping = false; cancelAnimationFrame(snow.raf); snow.flakes = [];
+      snow.ctx.clearRect(0, 0, snow.w, snow.h); snow.cv.style.display = "none";
+    }
+    function renderSnowBtn() {
+      const on = localStorage.getItem(SNOW_KEY) !== "off";
+      $("btnTree").classList.toggle("snow-off", !on);
+      $("btnTree").setAttribute("aria-pressed", String(on));
+      $("btnTree").title = on ? "Let it snow: click to turn the snow off" : "Snow is off: click to let it snow";
+      $("menuSnowText").textContent = on ? "Snow: on — tap to stop" : "Snow: off — tap to let it snow";
+    }
+    function toggleSnow(fromEl) {
+      const on = localStorage.getItem(SNOW_KEY) !== "off";
+      try { localStorage.setItem(SNOW_KEY, on ? "off" : "on"); } catch (_) {}
+      $("btnTree").classList.remove("shake"); void $("btnTree").offsetWidth; $("btnTree").classList.add("shake");
+      if (on) stopSnow(false); else if (snowWanted()) startSnow(fromEl);
+      renderSnowBtn();
+    }
+    $("btnTree").onclick = () => { fx.tap(); toggleSnow($("btnTree")); };
+    $("menuSnow").onclick = () => { closeModal("moreModal"); toggleSnow(null); };
+    function checkSeason() {
+      document.documentElement.classList.toggle("festive", isFestive());
+      if (snowWanted()) { if (!snow.on) startSnow(); } else if (snow.on && !isFestive()) stopSnow(true);
+    }
+    renderSnowBtn();
+    setTimeout(checkSeason, 1200);        // after the splash
+    setInterval(checkSeason, 60 * 1000);  // the snow stops by itself at midnight on 31 December
     $("btnMore").onclick = () => {
       fx.tap(); renderMoreMenu();
       const mm = $("moreModal"), b = $("btnMore").getBoundingClientRect();
