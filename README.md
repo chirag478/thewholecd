@@ -26,7 +26,6 @@
 | **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. When a lead becomes a client, **Move to Active** (on each Potential lead) opens the Active form filled in from the lead (Location → City, Terms → Credit Period); saving adds it to the *Active* tab and takes it out of *Potential*. |
 | **Track** | **Order Status (IMS):** look up any open or recent order by PO, SO, customer or code and see its stage (in the warehouse, picking, packing, dispatched), quantities, dates and per-SKU allocation, the same data as the IMS Order Lookup. Order History shows each SO's stage as a badge. **AWB lookup:** paste any tracking number; the app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
 | **Sign-in** | Only people with IMS access can get in: enter your IMS email, then the 6-digit code IMS emails you. You stay signed in to the app for 7 days. IMS itself ends emailed-code sessions at midnight, so uploading a PI, PI PDFs and order status ask for a fresh code (*Connect IMS*) once a day, then carry on. |
-| **Leads** | The partnerships inbox, sorted (admins and anyone in `LEADS_EMAILS` only). The app reads the inbox **read-only** through Google's Gmail API and free, built-in rules (no AI service, no cost) put each mail in a bucket: **Leads** (hotels, cafés, cinemas, gyms, pharmacies, distributors, importers, bulk/corporate orders), **Events** (college fests, sponsorships), **Creators** (influencers, UGC), **Vendors** (agencies, packaging, services, job applications) and **Other**. Each lead card shows a 0–100 priority (Hot / Warm / Cool), company, type, city, size (e.g. *8,000 protein bars*, *40 cinemas*), any deadline, a two-line summary, *Wrote 2×* when the same company wrote more than once, and *No reply · N days* until someone from the team answers (late ones get a red edge). Set a status (*New → Contacted → In talks → Won / Pass*) and an owner, open the thread in Gmail to reply, move a wrongly sorted mail with *Not a lead* / *It's a lead*, and **+ CD Potential** adds the company to CD Clients → Potential, filled in from the mail. The tab shows how many good leads are waiting for a reply. Mail stays in Gmail; only a short summary per thread is stored. |
 | **Dark mode & festive touches** | A moon/sun button switches between light and dark (saved per device). Every December (India time) snow falls across the app and moves away from the cursor; the tree button turns it off, and a Santa cap sits on your avatar in the top bar. It all ends by itself at midnight on 31 December. |
 
 ## Screenshots
@@ -116,8 +115,6 @@ api/
   ims.js                 IMS proxy: sign-in codes, Instant PI PO, PI PDF, order status lookup (saves SOs cancelled in IMS on the order, and marks PIs at Picking or later as Paid & Approved)
   orders.js              shared order history (Supabase)
   activity.js            Team activity: visits in, admin summary out (Supabase)
-  leads.js               Leads tab: reads the partnerships inbox (read-only), sorts it, saves status/owner (Supabase)
-  gmail-connect.js       one-time "Connect the inbox" (Google sign-in, read-only) for admins
   fetch-sheet.js         customers + SKUs from Google Sheets
   sku-master.js          SKU list only
   extra-customers.js     extra Unicom customer sheet
@@ -126,7 +123,6 @@ api/
   health.js              setup check (no sign-in needed)
   uniware-*.js           Uniware invoices (on hold)
   _auth.js  _supabase.js  _activity.js  _sheets.js  _sheetscript.js  _uniware.js   shared helpers
-  _gmail.js  _leads.js   Gmail API access, and the free sorting rules for Leads
 CHANGELOG.md                    every change, newest first
 CLAUDE.md                       working notes for Claude Code sessions
 PRODUCT.md                      product view: version, backlog, open questions
@@ -135,7 +131,6 @@ supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
 supabase/pi_orders_deleted.sql  log of deleted orders, run once
 supabase/app_activity.sql       sign-in and visit log for Team activity, run once
-supabase/partner_leads.sql      Leads: one summary row per inbox thread (status, owner), run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker (version 2 also removes moved leads)
 docs/screenshots/        images used in this README
 ```
@@ -150,7 +145,7 @@ Import this repo into Vercel. There's nothing to build: Vercel serves `public/` 
 
 ### 2. Connect a Supabase database
 
-In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log, [`supabase/app_activity.sql`](supabase/app_activity.sql) for Team activity, and [`supabase/partner_leads.sql`](supabase/partner_leads.sql) for Leads.
+In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log, and [`supabase/app_activity.sql`](supabase/app_activity.sql) for Team activity.
 
 ### 3. Environment variables
 
@@ -163,25 +158,11 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 | `ADMIN_EMAILS` | optional | Comma-separated emails of admins. Admins get **Recently deleted** in Order History (`GET /api/orders?view=deleted`) and can restore any deleted order at any time, and see **Team activity** in the ⋯ menu (`GET /api/activity`). |
 | `IMS_ORDERS_BASE_URL` | optional | Where order status is read from. Defaults to `https://ims.twtsc.org` (falls back to `IMS_BASE_URL`) |
 | `CD_SHEET_WEBHOOK_URL`, `CD_SHEET_SECRET` | optional | Lets the CD Clients tab add/edit rows and move leads to Active (via `apps-script/cd-clients.gs`). Moving needs version 2 of that script to take the lead out of *Potential*; with an older copy the lead stays in the sheet with Stage "Moved to Active" and the app hides it. To update: paste the new file in the sheet's Apps Script, Save, then Deploy → Manage deployments → Edit → Version: New version → Deploy (the URL stays the same). |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | optional | Leads: a free Google OAuth client (see *Leads setup* below). |
-| `GMAIL_REFRESH_TOKEN` | optional | Leads: the read-only key for the partnerships inbox, made once by **Leads → Connect the inbox** (`POST /api/gmail-connect`, Google returns to `GET /api/gmail-connect`). |
-| `LEADS_EMAILS` | optional | Comma-separated emails of people (besides admins) who can see Leads (`GET`/`POST /api/leads`). |
 | `UNIWARE_USERNAME`, `UNIWARE_PASSWORD`, `UNIWARE_TENANT` | optional | Uniware invoices (on hold) |
 
 ### 4. Check it
 
-Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` `"deletedLog": "ok"`, `"activityLog": "ok"` and, if you use Leads, `"leads": "ok"` with `"googleClient": true, "inbox": true`.
-
-### Leads setup (free, once)
-
-1. Open [Google Cloud Console](https://console.cloud.google.com/) signed in with your company Google account and create a project (e.g. *THE WHOLE CD*).
-2. **APIs & Services → Library →** turn on **Gmail API**.
-3. **OAuth consent screen:** choose **Internal** (only people in your company's Google Workspace can use it; no Google review, and the key doesn't expire after 7 days as it does for "External/Testing"). Add the scope `gmail.readonly`.
-4. **Credentials → Create credentials → OAuth client ID → Web application.** Authorized redirect URI: `https://<your-app>/api/gmail-connect` (e.g. `https://thewholecd.vercel.app/api/gmail-connect`).
-5. Put the client ID and secret in Vercel as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, optionally `LEADS_EMAILS`, then redeploy. Run `supabase/partner_leads.sql`.
-6. As an admin, open **Leads → Connect the inbox** and sign in **as the partnerships mailbox**. The page that follows shows a key once: save it in Vercel as `GMAIL_REFRESH_TOKEN` and redeploy.
-
-The first read takes about a minute (about 60 days of mail); after that each visit only reads new mail. To disconnect, delete `GMAIL_REFRESH_TOKEN` in Vercel or remove the app under the mailbox's Google account → Security → Third-party access.
+Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` `"deletedLog": "ok"` and `"activityLog": "ok"`.
 
 Changed an environment variable? Vercel only uses it from the next deployment: in Vercel open **Deployments**, pick the latest Production one, **⋯ → Redeploy** (or push any commit to `main`).
 

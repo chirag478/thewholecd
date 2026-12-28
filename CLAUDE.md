@@ -29,6 +29,5 @@ With **every** change, in the same commit:
 
 - No build step. The whole UI is `public/index.html`; each `api/*.js` is a Vercel function (`_*.js` are helpers).
 - Sign-in: IMS email OTP (`api/ims.js`) → server-signed pass (`api/_auth.js`, header `x-app-token`), valid for 7 days; the IMS session token from the same code ends at midnight IST, so IMS features ask for a fresh code (`needIms()` in `public/index.html`).
-- Leads (`api/leads.js`): partnerships inbox via Gmail API, read-only (`gmail.readonly` only, never send/modify); free rules in `api/_leads.js`, summaries in `public.partner_leads`. Never commit real mail content or addresses, even as test data.
 - Order history: Supabase table `public.pi_orders` (`supabase/*.sql`), via `api/orders.js`. Users may only change their own orders; payment status is owner-only.
 - Test on desktop widths (1440 / 1280 / 1100 / 1024 / 800) and phones (Pixel 7, iPhone 14, Galaxy S8 360px): no clipped or misaligned elements.
