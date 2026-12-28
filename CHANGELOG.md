@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.8.1 — 2026-12-28
+
+*Silent fix: dark mode readability (pop-up messages, green button, Cancelled tag, type tags, menu icons).*
+
 - **Dark mode: pop-up messages are readable again.** Messages like "Order deleted." (and their Undo button) showed white text on a light box in dark mode; they now use a dark box with light text.
 - Dark mode: also made a few faint bits easier to read: the green *Upload to IMS* button, the *Cancelled* stage tag, CD client type tags and the ⋯ menu icons.
 
