@@ -1103,6 +1103,14 @@
       --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
     }
     html.dark body { background: var(--bg); color: var(--ink); }
+    /* Toasts: the light theme uses the dark ink colour as the background, which turns light in dark mode. */
+    html.dark .toast { background: #2a303a; color: #f1f3f6; border-top: 1px solid #3a414d; border-right: 1px solid #3a414d; border-bottom: 1px solid #3a414d; box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55); }
+    /* Other dark-mode text that was too faint against its background. */
+    html.dark .btn-success { background: #1d8a54; border-color: #1d8a54; color: #ffffff; }
+    html.dark .ord-stage.st-cancelled { color: #a8b0ba; }
+    html.dark .tag { color: #f0a3b6; }
+    html.dark .mi-ico { color: #f0a3b6; }
+    html.dark .toast-action { color: #ffffff; border-color: rgba(255, 255, 255, 0.4); }
     html.dark #splash { background: radial-gradient(120% 90% at 50% 40%, #1d2128 0%, #14161b 60%, #0e1014 100%); }
     html.dark .topbar-wrap { background: linear-gradient(135deg, #4a1222, #2a0a14); }
     html.dark .modal-backdrop { background: rgba(0, 0, 0, 0.62); }
