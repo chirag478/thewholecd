@@ -75,3 +75,23 @@ export function requireUser(req, res) {
 export function isAdmin(email) {
   return String(process.env.ADMIN_EMAILS || "").toLowerCase().split(/[\s,;]+/).filter(Boolean).includes(String(email).toLowerCase());
 }
+
+// Leads tab (the partnerships inbox): admins plus anyone in LEADS_EMAILS (never in the code).
+export function canSeeLeads(email) {
+  if (isAdmin(email)) return true;
+  return String(process.env.LEADS_EMAILS || "").toLowerCase().split(/[\s,;]+/).filter(Boolean).includes(String(email).toLowerCase());
+}
+
+// Short-lived signed values (e.g. the Google sign-in "state" for connecting the inbox).
+export function signValue(obj, minutes = 10) {
+  const body = b64u(JSON.stringify({ ...obj, exp: Date.now() + minutes * 60000 }));
+  return `${body}.${b64u(crypto.createHmac("sha256", "v:" + secret()).update(body).digest())}`;
+}
+export function verifyValue(token) {
+  if (!authConfigured() || !token || !String(token).includes(".")) return null;
+  const [body, sig] = String(token).split(".");
+  const want = b64u(crypto.createHmac("sha256", "v:" + secret()).update(body).digest());
+  const a = Buffer.from(sig || ""), b = Buffer.from(want);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try { const p = JSON.parse(unb64u(body).toString("utf8")); return p.exp > Date.now() ? p : null; } catch { return null; }
+}

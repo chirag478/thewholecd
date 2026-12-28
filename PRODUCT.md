@@ -5,7 +5,7 @@ Kept up to date by the product manager agent (`.claude/agents/product-manager.md
 ## Status
 
 - **Live:** 1.8 (2026-12-23) — *Happy holidays: dark mode (circular theme switch), festive December snow with cursor interaction, tree toggle and Santa cap.* Before that, 1.7.1 (2026-12-23) — *Feels faster: motion polish: hold to delete, sliding tab highlight, progress-bar buttons for IMS, ⋯ menu from its button, CD Clients loading placeholders; instant payment status with a success pulse, copy tick, Track expand-in-place with dimmed others, shorter ⋯ menu, bigger phone tap targets, quieter intro and confetti for frequent users.* Before that, 1.7 (2026-12-23) — *Less signing in, less chasing: 7-day sign-in (IMS asks for a fresh code once a day), payment status set to Paid & Approved automatically from IMS.* Before that, 1.6.7 (2026-12-17) — *Silent tidy-up: CD Clients and Track made consistent (text style, credit periods, dashes, link colour, copy buttons, page width).* Before that, 1.6.6 (2026-12-17) — *Silent tidy-up: customer names shown in one consistent style.* Before that, 1.6.5 (2026-12-17) — *Silent tidy-up: payment pill text centred, Load/CSV same size on every phone card.* Before that, 1.6.4 (2026-12-16) — *Silent tidy-up: payment pills in Order History all the same size.* Before that, 1.6.3 (2026-12-16) — *Honest numbers: Order History shows the PI value (as on the PI PDF) instead of the MRP estimate, cancelled PIs left out of totals; Instagram shown once on phone lead cards.* Before that, 1.6.2 (2026-12-14) — *Move to Active: a won CD lead moves from Potential to Active in one step (sheet script v2).* Before that, 1.6.1 (2026-12-14) — *Customer contacts at hand: contact name + phone (copyable) in the customer box, full-length phone numbers.* Before that, 1.6 (2026-12-11) — *Cleaner, calmer and more us: The Whole Truth look (all six brand features), clutter pass on every screen, Undo after delete or clear, deleted-orders log with Recently deleted for admins, decluttered upload screens.* (1.5.2: Clear button, sheet caching, What's new; 1.5.1: order tracking; 1.5: SO numbers, payment status, short stock.)
-- **Unreleased:** nothing yet.
+- **Unreleased:** Leads tab: the partnerships inbox read-only via Gmail, sorted by free rules into Leads / Events / Creators / Vendors / Other, with priority, extracted facts, reply warnings, status + owner, and + CD Potential. Needs the one-time Google setup (README → Leads setup).
 
 ## Design principles
 
@@ -41,6 +41,10 @@ Brand cues: huge bold condensed headlines, typewriter (mono) body text, handwrit
 - **Customer sync fixes:** Excel upload / linked sheet stops new customers arriving on Sync; read only the `Unicom_Master_CD` tab. *S* (owner to confirm)
 - **Customer source line** in ⋯ (source, count, last updated). *S*
 
+### Building (1.9 — "Leads")
+- **Leads tab** built on the branch (free: Gmail read-only + rules, no AI cost). Owner needs to do the one-time Google Cloud setup before it can go live.
+- Next for Leads: "Contacted" set automatically when the team replies; a weekly "leads summary" line; tune the rules from what the team marks *Not a lead*.
+
 ### Then ("Payments & follow-up")
 1. **Payment follow-up view:** sort/filter Pending PIs by age ("pending for 7+ days"), so overdue payments stand out. Uses data we already have. *S*
 2. **Payment note / reference** when marking *Paid & Approved* (UTR or finance approver), visible to the team. Saves digging through email later. *M* (one more DB column)
@@ -59,3 +63,4 @@ Brand cues: huge bold condensed headlines, typewriter (mono) body text, handwrit
 
 - Google SSO: waiting on IT (DNS for `cd.twtsc.org`) and IMS team (session identity check).
 - Uniware Invoices tab: on hold.
+- Leads: needs a Google Cloud OAuth client (Internal) made with the company Google account, and someone who can sign in to the partnerships mailbox once.

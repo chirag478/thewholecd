@@ -7,7 +7,9 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- Nothing yet.
+- **Leads: the partnerships inbox, sorted** (for the partnerships team). A new **Leads** tab reads the partnerships inbox (read-only) and puts real business enquiries first: hotels, cafés, cinemas, gyms, pharmacies, distributors, importers and bulk orders. Creator pitches, college fests, vendors and job applications go into their own tabs, so nothing is lost.
+- Each lead shows a priority (Hot / Warm / Cool), the company, type, city, size (e.g. "8,000 protein bars", "40 cinemas"), any deadline and a short summary. It also says **Wrote 2×** when a company wrote more than once, and **No reply · N days** until someone answers; late ones get a red edge, and the tab shows how many are waiting.
+- Track each lead: status (New → Contacted → In talks → Won / Pass) and who's on it. **Open in Gmail** to reply, **Not a lead** / **It's a lead** to fix a wrong sort, and **+ CD Potential** adds the company to CD Clients, filled in from the mail.
 
 ## 1.8 — 2026-12-23
 

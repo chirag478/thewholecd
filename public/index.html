@@ -1096,6 +1096,82 @@
     @keyframes revealSweep { from { -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-position: 0 0; mask-position: 0 0; } }
 
     /* ---------- Dark theme (html.dark), chosen with the sun/moon button ---------- */
+
+    /* ---- Leads tab (partnerships inbox) ---- */
+    .tab-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 11px; font-weight: 800; line-height: 1; vertical-align: 1px; }
+    .nav-tab.active .tab-count { background: #fff; color: var(--brand); }
+    .leads-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 14px; }
+    .leads-bar .leads-q { flex: 1 1 200px; min-width: 160px; }
+    .leads-bar .leads-f { width: 200px; }
+    .leads-bar #btnLeadsRefresh { height: 40px; }
+    #leadsSeg button b { font-weight: 800; opacity: .7; margin-left: 4px; font-size: 12px; }
+    .leads-list { display: grid; gap: 10px; }
+    .lead-card { display: grid; grid-template-columns: 58px minmax(0, 1fr) 190px; gap: 14px; align-items: start; padding: 14px 16px; border: 1.5px solid var(--line); border-radius: 14px; background: var(--card); position: relative; transition: border-color .15s ease, box-shadow .15s ease; }
+    .lead-card:hover { border-color: #d9c2cb; box-shadow: 0 6px 18px rgba(24, 32, 44, .06); }
+    .lead-card.late::before { content: ""; position: absolute; left: -1.5px; top: 12px; bottom: 12px; width: 4px; border-radius: 0 4px 4px 0; background: var(--bad); }
+    .lead-score { width: 58px; height: 58px; border-radius: 14px; display: grid; place-items: center; align-content: center; gap: 1px; background: var(--card-2); border: 1px solid var(--line); }
+    .lead-score b { font-size: 20px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .lead-score span { font-size: 10px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--mut); }
+    .lead-card.hot .lead-score { background: #fdecef; border-color: #f2b8c4; } .lead-card.hot .lead-score b, .lead-card.hot .lead-score span { color: #b4233a; }
+    .lead-card.warm .lead-score { background: #fff6e6; border-color: #f3d39b; } .lead-card.warm .lead-score b, .lead-card.warm .lead-score span { color: #9a5b00; }
+    .lead-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+    .lead-top h4 { margin: 0; font-size: 16px; font-weight: 800; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-age { flex: none; font-size: 12px; color: var(--mut); font-weight: 600; }
+    .lead-tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 7px 0 0; }
+    .lt { font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--card-2); border: 1px solid var(--line); color: var(--ink); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+    .lt.kind { background: rgba(115, 32, 52, .08); border-color: rgba(115, 32, 52, .22); color: var(--brand); }
+    .lt.size { background: #eefaf3; border-color: #9fd8b8; color: #1f7a4d; }
+    .lt.due { background: #fff6e6; border-color: #f3d39b; color: #9a5b00; }
+    .lt.warn { background: #fdecef; border-color: #f2b8c4; color: #b4233a; }
+    .lt.ok { background: #eefaf3; border-color: #9fd8b8; color: #1f7a4d; }
+    .lead-sum { margin: 8px 0 0; font-size: 13.5px; line-height: 1.45; color: var(--ink); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .lead-from { margin-top: 6px; font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-act { display: grid; gap: 6px; }
+    .lead-act select, .lead-act input { height: 34px; font-size: 13px; padding: 0 10px; border-radius: 9px; }
+    .lead-act .btn { height: 32px; width: 100%; }
+    .lead-act .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .lead-mini { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .lead-mini .t { font-size: 13.5px; font-weight: 700; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lead-mini .s { font-size: 12px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+    .lead-mini .a { display: flex; gap: 6px; }
+    .leads-empty { padding: 26px 10px; text-align: center; color: var(--mut); font-size: 14px; }
+    .leads-setup { display: grid; gap: 10px; max-width: 640px; font-size: 14px; color: var(--ink); line-height: 1.5; }
+    .leads-setup ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+    .leads-setup code { background: var(--card-2); border: 1px solid var(--line); border-radius: 6px; padding: 0 5px; font-size: 12.5px; }
+    .leads-progress { height: 4px; border-radius: 4px; background: var(--line-2); overflow: hidden; margin: -6px 0 12px; }
+    .leads-progress i { display: block; height: 100%; background: var(--brand); border-radius: 4px; transition: width .4s ease; }
+    .bn-count { position: absolute; top: 2px; left: calc(50% + 6px); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--bad); color: #fff; font-size: 10px; font-weight: 800; font-style: normal; display: grid; place-items: center; line-height: 1; }
+    .bn-count[hidden], .tab-count[hidden] { display: none; }
+    html.dark .lead-card.hot .lead-score { background: rgba(224, 86, 106, .14); border-color: rgba(224, 86, 106, .45); } html.dark .lead-card.hot .lead-score b, html.dark .lead-card.hot .lead-score span { color: #ff8a9b; }
+    html.dark .lead-card.warm .lead-score { background: rgba(240, 170, 60, .13); border-color: rgba(240, 170, 60, .4); } html.dark .lead-card.warm .lead-score b, html.dark .lead-card.warm .lead-score span { color: #f3c06a; }
+    html.dark .lt.kind { background: rgba(184, 64, 95, .18); border-color: rgba(184, 64, 95, .45); color: #f0a3b6; }
+    html.dark .lt.size, html.dark .lt.ok { background: rgba(47, 179, 111, .14); border-color: rgba(47, 179, 111, .4); color: #7fdcaa; }
+    html.dark .lt.due { background: rgba(240, 170, 60, .13); border-color: rgba(240, 170, 60, .4); color: #f3c06a; }
+    html.dark .lt.warn { background: rgba(224, 86, 106, .14); border-color: rgba(224, 86, 106, .45); color: #ff8a9b; }
+    html.dark .lead-card:hover { border-color: #4a3540; }
+    @media (max-width: 1100px) { .lead-card { grid-template-columns: 54px minmax(0, 1fr) 170px; } }
+    @media (max-width: 760px) {
+      .bottom-nav.five { grid-template-columns: repeat(5, 1fr); }
+      .bottom-nav.five svg { padding: 2px 10px; }
+      .bottom-nav button { position: relative; }
+      #viewLeads { gap: 14px !important; }
+      .leads-bar { gap: 8px; }
+      .leads-bar .seg { width: 100%; overflow-x: auto; scrollbar-width: none; }
+      .leads-bar .seg::-webkit-scrollbar { display: none; }
+      .leads-bar .seg button { flex: 1 0 auto; padding: 8px 11px; }
+      .leads-bar .leads-q { flex: 1 1 100%; }
+      .leads-bar .leads-f { flex: 1 1 0; width: auto; min-width: 0; }
+      .lead-card { grid-template-columns: 46px minmax(0, 1fr); gap: 10px 12px; padding: 12px; }
+      .lead-score { width: 46px; height: 46px; border-radius: 12px; }
+      .lead-score b { font-size: 17px; } .lead-score span { font-size: 9px; }
+      .lead-top { flex-direction: column; gap: 1px; }
+      .lead-top h4 { font-size: 15px; white-space: normal; }
+      .lead-act { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; }
+      .lead-act select, .lead-act input, .lead-act .btn { height: 40px; }
+      .lead-act .row2, .lead-act .btn-primary { grid-column: 1 / -1; }
+      .lead-mini { grid-template-columns: minmax(0, 1fr); }
+      .lead-mini .a .btn { flex: 1; height: 36px; }
+    }
     html.dark {
       color-scheme: dark;
       --bg: #0e1014; --card: #171a20; --card-2: #1d2128; --line: #2c323b; --line-2: #22272f;
@@ -1331,6 +1407,7 @@
       <button class="nav-tab" id="tabHistory" type="button">Order History</button>
       <button class="nav-tab" id="tabClients" type="button">CD Clients</button>
       <button class="nav-tab" id="tabTrackAwb" type="button">Track</button>
+      <button class="nav-tab" id="tabLeads" type="button" style="display:none;">Leads<span class="tab-count" id="leadsBadge" hidden></span></button>
       <button class="nav-tab" id="tabInvoices" type="button" style="display:none;">Uniware Invoices</button>
     </div>
 
@@ -1588,6 +1665,31 @@
       </section>
     </div>
 
+    <div id="viewLeads" style="display:none; gap:16px;">
+      <div class="kpi-row" id="leadsKpis"></div>
+      <section class="card">
+        <div class="card-title">
+          <span>Partnerships inbox</span>
+          <span class="muted-tag" id="leadsStatus">Loading…</span>
+        </div>
+        <div id="leadsSetup" hidden></div>
+        <div class="leads-bar" id="leadsBar">
+          <div class="seg" id="leadsSeg" role="tablist"></div>
+          <div class="field leads-q"><label for="leadsSearch">Search</label><input id="leadsSearch" type="text" placeholder="Company, city, subject…" autocomplete="off" /></div>
+          <div class="field leads-f"><label for="leadsFilter">Show</label>
+            <select id="leadsFilter">
+              <option value="open">Open leads</option>
+              <option value="reply">Waiting for a reply</option>
+              <option value="new">New</option><option value="contacted">Contacted</option><option value="talks">In talks</option>
+              <option value="won">Won</option><option value="pass">Passed</option><option value="all">Everything</option>
+            </select>
+          </div>
+          <button class="btn" id="btnLeadsRefresh" type="button" title="Check the inbox for new mail">&#8635; Refresh</button>
+        </div>
+        <div id="leadsList" class="leads-list"></div>
+      </section>
+    </div>
+
     <div id="viewInvoices" style="display:none; gap:16px;">
       <section class="card">
         <div class="card-title">
@@ -1748,6 +1850,9 @@
     </button>
     <button type="button" data-tab="tabTrackAwb">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 6.5h11v9h-11zM13.5 9.5h4l3 3.2v2.8h-7"/><circle cx="6.5" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/></svg><span>Track</span>
+    </button>
+    <button type="button" data-tab="tabLeads" id="bnLeads" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><span>Leads</span><i class="bn-count" id="leadsBadgeM" hidden></i>
     </button>
   </nav>
 
@@ -2802,6 +2907,7 @@
         orderSync.admin = d.admin === true;
         $("btnDeleted").style.display = orderSync.admin ? "" : "none";
         $("menuActivity").style.display = orderSync.admin ? "" : "none";
+        showLeadsTab(d.leads === true);
         const server = (d.orders || []).filter((o) => !waitingIds.has(o.id)).map((o) => ({ ...o, synced: true }));
         const merged = [...waiting, ...server].sort((a, b) => String(b.placed_at || "").localeCompare(String(a.placed_at || "")));
         setOrderHistory(merged);
@@ -3647,14 +3753,14 @@
     }
 
     function switchTab(tab) {
-      const views = { orders: ["viewOrders", "tabOrders"], history: ["viewHistory", "tabHistory"], clients: ["viewClients", "tabClients"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"] };
+      const views = { orders: ["viewOrders", "tabOrders"], history: ["viewHistory", "tabHistory"], clients: ["viewClients", "tabClients"], awb: ["viewTrackAwb", "tabTrackAwb"], invoices: ["viewInvoices", "tabInvoices"], leads: ["viewLeads", "tabLeads"] };
       Object.entries(views).forEach(([key, [view, btn]]) => {
         const el = $(view);
         el.style.display = key === tab ? "grid" : "none";
         $(btn).classList.toggle("active", key === tab);
         if (key === tab) { el.classList.remove("view-enter"); void el.offsetWidth; el.classList.add("view-enter"); }
       });
-      document.body.classList.toggle("wide", tab === "clients" || tab === "history" || tab === "awb");
+      document.body.classList.toggle("wide", tab === "clients" || tab === "history" || tab === "awb" || tab === "leads");
       // Bottom tab bar (phones) mirrors the top tabs.
       document.querySelectorAll("#bottomNav button").forEach((b) => b.classList.toggle("on", b.dataset.tab === views[tab][1]));
       requestAnimationFrame(refreshGlides);
@@ -3664,6 +3770,7 @@
       if (tab === "awb") { loadAwbHistory(); if (!phone && !$("ordQ").value) $("ordQ").focus(); }
       if (tab === "history") { renderOrderHistory(); syncOrders(); loadHistoryStatuses(); if (!phone) $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
+      if (tab === "leads") loadLeads(false);
       if (tab === "invoices") { loadFacilities(); if (!phone) $("invPoInput").focus(); }
     }
     function isPhone() { return window.matchMedia("(max-width: 760px)").matches; }
@@ -3675,6 +3782,7 @@
     $("tabHistory").onclick = () => { fx.tap(); switchTab("history"); };
     $("tabClients").onclick = () => { fx.tap(); switchTab("clients"); };
     $("tabInvoices").onclick = () => switchTab("invoices");
+    $("tabLeads").onclick = () => { fx.tap(); switchTab("leads"); };
 
 
     // ---------- Order status from IMS (the IMS "Order Lookup", read-only, through /api/ims op "orders") ----------
@@ -4320,14 +4428,14 @@
       // Move to Active: the Active form, filled in from the lead (Location → City, Terms → Credit Period).
       cdMoving = mode === "move" ? client : null;
       if (cdMoving) client = { name: client.name, brand: client.brand, type: client.type, outlets: client.outlets, categories: client.categories, credit: client.terms, city: client.location, instagram: client.instagram };
-      cdEditing = cdMoving ? null : (client || null);
+      cdEditing = cdMoving || mode === "new" ? null : (client || null);
       const all = [...cd.data.active, ...cd.data.potential];
       fillDatalist("dlCdType", all.map((c) => c.type));
       fillDatalist("dlCdCredit", all.map((c) => c.credit || c.terms));
       fillDatalist("dlCdStage", cd.data.potential.map((c) => c.stage));
       fillDatalist("dlCdCategories", all.flatMap((c) => String(c.categories || "").split(",").map((x) => x.trim())));
       const isActive = cd.view === "active" || !!cdMoving;
-      $("cdModalTitle").textContent = cdMoving ? "Move to Active Clients" : `${client ? "Edit" : "Add"} ${isActive ? "Active Client" : "Potential Lead"}`;
+      $("cdModalTitle").textContent = cdMoving ? "Move to Active Clients" : `${cdEditing ? "Edit" : "Add"} ${isActive ? "Active Client" : "Potential Lead"}`;
       $("cdModalNote").innerHTML = cdMoving
         ? `Fill in what you know now (monthly value, margin, POC…). <b>Move to Active</b> adds it to the <strong>Active</strong> tab and takes it out of <strong>Potential</strong>.`
         : `Saved straight into the <strong>${isActive ? "Active" : "Potential"}</strong> tab of the CD Google Sheet.`;
@@ -4496,6 +4604,256 @@
       }).join("");
     }
     $("menuActivity").onclick = openActivity;
+
+    // ---- Leads: the partnerships inbox, sorted by free rules on the server (api/leads.js). Admins + LEADS_EMAILS.
+    const leads = { data: null, bucket: "lead", loading: false, at: 0 };
+    const LEAD_BUCKETS = [["lead", "Leads"], ["event", "Events"], ["creator", "Creators"], ["vendor", "Vendors"], ["other", "Other"]];
+    const LEAD_STATUS = [["new", "New"], ["contacted", "Contacted"], ["talks", "In talks"], ["won", "Won"], ["pass", "Pass"]];
+    const FREE_MAIL_RE = /^(gmail|googlemail|yahoo|ymail|hotmail|outlook|live|icloud|me|rediffmail|proton|protonmail|aol|zoho)\./i;
+    const DAY_MS = 24 * 3600 * 1000;
+
+    function showLeadsTab(on) {
+      try { on ? localStorage.setItem("twt_leads_ok", "1") : localStorage.removeItem("twt_leads_ok"); } catch (e) {}
+      $("tabLeads").style.display = on ? "" : "none";
+      $("bnLeads").hidden = !on;
+      $("bottomNav").classList.toggle("five", on);
+      if (!on && $("viewLeads").style.display !== "none") switchTab("orders");
+      if (on && !leads.data && !leads.loading) loadLeads(false, true); // fills the badge
+      requestAnimationFrame(refreshGlides);
+    }
+    try { if (localStorage.getItem("twt_leads_ok") === "1") { $("tabLeads").style.display = ""; $("bnLeads").hidden = false; $("bottomNav").classList.add("five"); } } catch (e) {}
+
+    // Has the team replied since their last mail? If not, how many days have they been waiting?
+    function leadWaitDays(l) {
+      if (l.last_from_us || l.status === "won" || l.status === "pass") return 0;
+      return Math.floor((Date.now() - new Date(l.last_their_at || l.last_at).getTime()) / DAY_MS);
+    }
+    const leadNeedsReply = (l) => !l.last_from_us && (l.status === "new" || !l.status);
+    const leadOpen = (l) => ["new", "contacted", "talks", null, undefined, ""].includes(l.status);
+    function leadTier(score) { return score >= 60 ? ["hot", "Hot"] : score >= 35 ? ["warm", "Warm"] : ["cool", "Cool"]; }
+    function gmailLink(l) {
+      const box = leads.data && leads.data.mailbox;
+      return `https://mail.google.com/mail/${box ? `?authuser=${encodeURIComponent(box)}` : "u/0/"}#all/${encodeURIComponent(l.thread_id)}`;
+    }
+
+    // Two mails from the same company (e.g. a follow-up as a new thread) become one card.
+    function groupLeads(list) {
+      const seen = new Map(), out = [];
+      list.slice().sort((a, b) => String(b.last_at).localeCompare(String(a.last_at))).forEach((l) => {
+        const key = l.sender_domain && !FREE_MAIL_RE.test(l.sender_domain) ? "d:" + l.sender_domain : "t:" + l.thread_id;
+        const g = seen.get(key);
+        if (g) { g.mails += l.their_count || 1; g.threads.push(l); g.score = Math.max(g.score, l.score); if (!g.deadline && l.deadline) g.deadline = l.deadline; if (!g.size_hint && l.size_hint) g.size_hint = l.size_hint; if (l.last_from_us && new Date(l.last_at) > new Date(g.last_their_at)) g.last_from_us = true; return; }
+        const c = { ...l, mails: l.their_count || 1, threads: [l] };
+        seen.set(key, c); out.push(c);
+      });
+      return out;
+    }
+
+    async function loadLeads(refresh, quiet) {
+      if (leads.loading) return;
+      if (!refresh && leads.data && Date.now() - leads.at < 90000) { renderLeads(); return; }
+      leads.loading = true;
+      if (!quiet) { $("leadsStatus").textContent = leads.data ? "Checking the inbox…" : "Reading the partnerships inbox…"; if (!leads.data) $("leadsList").innerHTML = `<div class="leads-empty">Loading leads…</div>`; }
+      try {
+        for (let round = 0; round < 25; round++) {
+          const r = await fetch(`/api/leads${refresh ? "?refresh=1" : ""}`).catch(() => null);
+          const d = r ? await r.json().catch(() => ({})) : {};
+          if (!r || !r.ok || !d.ok) {
+            if (r && r.status === 403) { showLeadsTab(false); return; }
+            leads.error = d.setup ? "setup-db" : (d.error || "Couldn't load leads. Check your connection and try again.");
+            if (!quiet) renderLeads();
+            return;
+          }
+          leads.error = ""; leads.data = d; leads.at = Date.now();
+          const p = d.progress;
+          if (!quiet || !p || !p.more) renderLeads();
+          if (!p || !p.more) break;
+          if (!quiet) $("leadsStatus").textContent = `Reading the inbox… ${Math.min(p.listed, p.listed - p.todo + p.done)} of ${p.listed} mails`;
+          setLeadsProgress(p);
+        }
+      } finally {
+        leads.loading = false;
+        setLeadsProgress(null);
+        renderLeadsBadge();
+      }
+    }
+    function setLeadsProgress(p) {
+      let bar = document.querySelector("#viewLeads .leads-progress");
+      if (!p || !p.more) { if (bar) bar.remove(); return; }
+      if (!bar) { bar = document.createElement("div"); bar.className = "leads-progress"; bar.innerHTML = "<i></i>"; $("leadsList").before(bar); }
+      const done = p.listed - p.todo + p.done;
+      bar.firstChild.style.width = `${Math.round((done / Math.max(1, p.listed)) * 100)}%`;
+    }
+
+    function renderLeadsBadge() {
+      const d = leads.data;
+      const n = d && d.connected ? groupLeads((d.leads || []).filter((l) => l.bucket === "lead" && leadNeedsReply(l) && l.score >= 35)).length : 0;
+      [$("leadsBadge"), $("leadsBadgeM")].forEach((b) => { b.textContent = n > 99 ? "99+" : String(n); b.hidden = !n; });
+    }
+
+    function renderLeadsSetup() {
+      const d = leads.data || {};
+      const box = $("leadsSetup");
+      let html;
+      if (leads.error === "setup-db") {
+        html = `<p><b>One step left:</b> run <code>supabase/partner_leads.sql</code> once in the Supabase SQL Editor, then refresh.</p>`;
+      } else if (!d.clientReady) {
+        html = `<p>Leads reads the partnerships inbox (read-only) and puts the real business enquiries first. It isn't connected yet.</p>
+          ${d.admin ? `<ol><li>In Google Cloud, create a free OAuth client (Web) with Gmail API on. The README's <b>Leads</b> section has the steps.</li>
+          <li>Add <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in Vercel and redeploy.</li><li>Come back here and press <b>Connect the inbox</b>.</li></ol>` : `<p>Ask an admin to connect it.</p>`}`;
+      } else {
+        html = `<p>Almost there: connect the partnerships inbox. Google will ask for <b>read-only</b> access; the app can never send, change or delete mail.</p>
+          ${d.error ? `<p class="muted">${escapeHtml(d.error)}</p>` : ""}
+          ${d.admin ? `<div><button class="btn btn-primary" id="btnLeadsConnect" type="button">Connect the inbox</button></div><p class="muted" style="font-size:12.5px">Sign in as the partnerships mailbox when Google asks.</p>` : `<p>Ask an admin to connect it.</p>`}`;
+      }
+      box.innerHTML = `<div class="leads-setup">${html}</div>`;
+      const btn = $("btnLeadsConnect");
+      if (btn) btn.onclick = async () => {
+        btn.disabled = true;
+        const r = await fetch("/api/gmail-connect", { method: "POST" }).catch(() => null);
+        const j = r ? await r.json().catch(() => ({})) : {};
+        btn.disabled = false;
+        if (j.url) location.href = j.url; else showToast(j.error || "Couldn't start the Google sign-in.");
+      };
+    }
+
+    function renderLeads() {
+      const d = leads.data;
+      const connected = d && d.connected && !leads.error;
+      $("leadsSetup").hidden = connected;
+      $("leadsBar").style.display = connected ? "" : "none";
+      $("leadsKpis").style.display = connected ? "" : "none";
+      if (!connected) {
+        if (leads.error && leads.error !== "setup-db") { $("leadsSetup").hidden = true; $("leadsList").innerHTML = `<div class="leads-empty">${escapeHtml(leads.error)}</div>`; $("leadsStatus").textContent = "Not loaded"; return; }
+        $("leadsList").innerHTML = ""; $("leadsStatus").textContent = "Not connected"; renderLeadsSetup(); return;
+      }
+      const all = d.leads || [];
+      const leadsOnly = groupLeads(all.filter((l) => l.bucket === "lead"));
+      const open = leadsOnly.filter(leadOpen);
+      const waiting = open.filter(leadNeedsReply);
+      const oldest = waiting.reduce((m, l) => Math.max(m, leadWaitDays(l)), 0);
+      $("leadsKpis").innerHTML = [
+        ["Open leads", open.length, `${open.filter((l) => l.score >= 60).length} hot`],
+        ["Waiting for a reply", waiting.length, waiting.length ? `oldest ${oldest} day${oldest === 1 ? "" : "s"}` : "all answered"],
+        ["In talks", leadsOnly.filter((l) => l.status === "talks").length, "deals in progress"],
+        ["Won", leadsOnly.filter((l) => l.status === "won").length, "last 60 days"]
+      ].map(([a, b, c]) => `<div class="kpi"><div class="kpi-label">${a}</div><div class="kpi-value">${b}</div><div class="kpi-sub">${escapeHtml(c)}</div></div>`).join("");
+
+      const counts = Object.fromEntries(LEAD_BUCKETS.map(([k]) => [k, k === "lead" ? leadsOnly.filter(leadOpen).length : all.filter((l) => l.bucket === k).length]));
+      $("leadsSeg").innerHTML = LEAD_BUCKETS.map(([k, label]) => `<button type="button" data-b="${k}" class="${leads.bucket === k ? "active" : ""}">${label}<b>${counts[k]}</b></button>`).join("");
+      $("leadsSeg").querySelectorAll("button").forEach((b) => { b.onclick = () => { leads.bucket = b.dataset.b; renderLeads(); }; });
+      requestAnimationFrame(() => glide($("leadsSeg"), "button.active"));
+      $("leadsFilter").closest(".field").style.display = leads.bucket === "lead" ? "" : "none";
+
+      const q = $("leadsSearch").value.trim().toLowerCase();
+      const match = (l) => !q || [l.company, l.city, l.kind, l.subject, l.sender_name, l.sender_domain, l.summary, l.owner].some((v) => String(v || "").toLowerCase().includes(q));
+      const f = $("leadsFilter").value;
+      let html;
+      if (leads.bucket === "lead") {
+        const list = leadsOnly.filter(match).filter((l) => f === "all" ? true : f === "open" ? leadOpen(l) : f === "reply" ? leadNeedsReply(l) : (l.status || "new") === f)
+          .sort((a, b) => (leadNeedsReply(b) && leadWaitDays(b) >= 3 && b.score >= 35) - (leadNeedsReply(a) && leadWaitDays(a) >= 3 && a.score >= 35) || b.score - a.score || String(b.last_at).localeCompare(String(a.last_at)));
+        html = list.length ? list.map(leadCard).join("") : `<div class="leads-empty">${q ? "No leads match your search." : f === "reply" ? "Nothing is waiting for a reply. 🎉" : "No leads here yet."}</div>`;
+      } else {
+        const list = all.filter((l) => l.bucket === leads.bucket).filter(match).sort((a, b) => String(b.last_at).localeCompare(String(a.last_at)));
+        html = list.length ? list.slice(0, 150).map(leadMini).join("") : `<div class="leads-empty">Nothing here.</div>`;
+      }
+      $("leadsList").innerHTML = html;
+      const sync = d.syncError ? ` · couldn't check for new mail (${d.syncError})` : "";
+      $("leadsStatus").textContent = `${all.length} mails in the last 60 days · checked ${agoText(d.syncedAt)}${sync}`;
+      renderLeadsBadge();
+    }
+
+    function leadCard(l) {
+      const [tier, tierLabel] = leadTier(l.score);
+      const wait = leadWaitDays(l);
+      const late = leadNeedsReply(l) && wait >= 3 && l.score >= 35;
+      const tags = [
+        l.kind && `<span class="lt kind">${escapeHtml(l.kind)}</span>`,
+        l.city && `<span class="lt">📍 ${escapeHtml(l.city)}</span>`,
+        l.size_hint && `<span class="lt size">${escapeHtml(l.size_hint)}</span>`,
+        l.deadline && `<span class="lt due">⏰ by ${escapeHtml(l.deadline)}</span>`,
+        l.mails > 1 && `<span class="lt warn">Wrote ${l.mails}×</span>`,
+        leadNeedsReply(l) ? (wait >= 1 ? `<span class="lt ${late ? "warn" : ""}">No reply · ${wait} day${wait === 1 ? "" : "s"}</span>` : `<span class="lt">New today</span>`) : (l.last_from_us ? `<span class="lt ok">✓ Team replied</span>` : "")
+      ].filter(Boolean).join("");
+      const ids = escapeHtml(l.threads.map((x) => x.thread_id).join(","));
+      const statusSel = `<select class="lead-status" data-id="${ids}" aria-label="Status">${LEAD_STATUS.map(([k, v]) => `<option value="${k}" ${(l.status || "new") === k ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+      return `<article class="lead-card ${tier} ${late ? "late" : ""}">
+        <div class="lead-score" title="Priority ${l.score}/100"><b>${l.score}</b><span>${tierLabel}</span></div>
+        <div class="lead-main">
+          <div class="lead-top"><h4>${escapeHtml(l.company || l.sender_name || l.sender_domain || "Unknown")}</h4><span class="lead-age">${escapeHtml(agoText(l.last_their_at || l.last_at))}</span></div>
+          <div class="lead-tags">${tags}</div>
+          <p class="lead-sum">${escapeHtml(l.summary || l.subject || "")}</p>
+          <div class="lead-from" title="${escapeHtml(l.subject || "")}">${escapeHtml([l.sender_name, l.sender_domain].filter(Boolean).join(" · "))} — ${escapeHtml(l.subject || "")}</div>
+        </div>
+        <div class="lead-act">
+          ${statusSel}
+          <input class="lead-owner" data-id="${ids}" value="${escapeHtml(l.owner || "")}" placeholder="Owner (who's on it)" aria-label="Owner" maxlength="60" />
+          <a class="btn btn-sm btn-primary" href="${gmailLink(l)}" target="_blank" rel="noopener">Open in Gmail ↗</a>
+          <div class="row2">
+            <button class="btn btn-sm lead-move" type="button" data-id="${ids}" data-to="other" title="Move out of Leads">Not a lead</button>
+            <button class="btn btn-sm lead-cd" type="button" data-id="${escapeHtml(l.thread_id)}" title="Add to CD Clients → Potential">+ CD Potential</button>
+          </div>
+        </div>
+      </article>`;
+    }
+    function leadMini(l) {
+      const back = l.bucket_override ? `<button class="btn btn-sm lead-move" type="button" data-id="${escapeHtml(l.thread_id)}" data-to="">Undo move</button>` : "";
+      return `<div class="lead-mini">
+        <div style="min-width:0"><div class="t">${escapeHtml(l.subject || "(no subject)")}</div><div class="s">${escapeHtml([l.sender_name || l.sender_email, agoText(l.last_at), l.last_from_us ? "✓ team replied" : ""].filter(Boolean).join(" · "))}</div></div>
+        <div class="a"><a class="btn btn-sm" href="${gmailLink(l)}" target="_blank" rel="noopener">Open ↗</a>${back || `<button class="btn btn-sm lead-move" type="button" data-id="${escapeHtml(l.thread_id)}" data-to="lead">It's a lead</button>`}</div>
+      </div>`;
+    }
+
+    // A card can stand for several threads from one company: save the change on each of them.
+    async function saveLead(ids, patch) {
+      const list = String(ids).split(",").filter(Boolean);
+      const res = await Promise.all(list.map((id) => saveOneLead(id, patch)));
+      return res.every(Boolean);
+    }
+    async function saveOneLead(id, patch) {
+      const all = (leads.data && leads.data.leads) || [];
+      const l = all.find((x) => x.thread_id === id);
+      if (!l) return;
+      const before = { ...l };
+      Object.assign(l, patch.status !== undefined ? { status: patch.status } : {}, patch.owner !== undefined ? { owner: patch.owner } : {});
+      if (patch.bucket !== undefined) { l.bucket_override = patch.bucket || null; l.bucket = patch.bucket || l.auto_bucket; }
+      renderLeads();
+      const r = await fetch("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ threadId: id, ...patch }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (!r || !r.ok || !j.ok) { Object.assign(l, before); renderLeads(); showToast(j.error || "Couldn't save. Check your connection."); return false; }
+      return true;
+    }
+
+    $("leadsList").addEventListener("change", (e) => {
+      const t = e.target;
+      if (t.classList.contains("lead-status")) { saveLead(t.dataset.id, { status: t.value }).then((ok) => { if (ok) { fx.tap && fx.tap(); showToast(`Marked ${t.options[t.selectedIndex].text}.`, "success", 1600); } }); }
+      if (t.classList.contains("lead-owner")) saveLead(t.dataset.id, { owner: t.value.trim() });
+    });
+    $("leadsList").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("lead-owner")) e.target.blur(); });
+    $("leadsList").addEventListener("click", async (e) => {
+      const mv = e.target.closest(".lead-move");
+      if (mv) {
+        const to = mv.dataset.to || null, id = mv.dataset.id;
+        const ok = await saveLead(id, { bucket: to });
+        if (ok) showToast(to === "lead" ? "Moved to Leads." : to ? "Moved out of Leads." : "Moved back.", "success", 4000, to ? { label: "Undo", onClick: () => saveLead(id, { bucket: null }) } : undefined);
+        return;
+      }
+      const add = e.target.closest(".lead-cd");
+      if (add) {
+        const l = ((leads.data && leads.data.leads) || []).find((x) => x.thread_id === add.dataset.id);
+        if (!l) return;
+        switchTab("clients");
+        for (let i = 0; i < 60 && !cd.data; i++) { if (!cd.loading) await loadCdClients(false); else await new Promise((ok) => setTimeout(ok, 250)); }
+        if (!cd.data) return;
+        setCdView("potential");
+        const outlets = (String(l.size_hint || "").match(/(\d+)\s*(outlets|stores|locations|branches|caf|gyms|centres|centers|clinics|hotels|pharmacies)/i) || [])[1] || "";
+        openCdForm({ name: l.company || l.sender_name || "", brand: l.company || "", type: l.kind || "", outlets, location: l.city || "", stage: "First contact (partnerships mail)" }, "new");
+        if (l.status === "new" || !l.status) saveLead(l.thread_id, { status: "talks" });
+      }
+    });
+    $("leadsSearch").addEventListener("input", () => renderLeads());
+    $("leadsFilter").addEventListener("change", () => renderLeads());
+    $("btnLeadsRefresh").onclick = () => { fx.tap && fx.tap(); loadLeads(true); };
     $("btnCdMore").onclick = () => { const f = $("cdFilters"); f.classList.toggle("open"); $("btnCdMore").textContent = f.classList.contains("open") ? "Done" : "Filters"; };
     $("btnHistMore").onclick = () => { const f = $("histFilters"); f.classList.toggle("open"); $("btnHistMore").textContent = f.classList.contains("open") ? "Done" : "Filters"; };
 

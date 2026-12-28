@@ -6,7 +6,7 @@
 // POST {action:"restore", logId} -> Undo: puts a just-deleted order back (own deletes only, within 15 minutes)
 //   and removes its log entry, since the delete never really happened.
 // POST {action:"status", id, status} -> sets the payment status ("pending" | "paid"), only if the signed-in user placed it.
-import { requireUser, isAdmin } from "./_auth.js";
+import { requireUser, isAdmin, canSeeLeads } from "./_auth.js";
 import { db } from "./_supabase.js";
 
 const COLS = "id,placed_by,placed_at,updated_at,customer_code,customer_name,customer_city,po_number,po_date,filename,total_qty,total_value,ims,rows";
@@ -93,7 +93,7 @@ export default async function handler(req, res) {
         paymentReady = false;
         data = await db(`pi_orders?select=${COLS}&order=placed_at.desc&limit=5000`);
       }
-      return res.status(200).json({ ok: true, me: email, paymentReady, orders: (data || []).map(fromRecord), admin: isAdmin(email) });
+      return res.status(200).json({ ok: true, me: email, paymentReady, orders: (data || []).map(fromRecord), admin: isAdmin(email), leads: canSeeLeads(email) });
     }
     if (req.method !== "POST") return res.status(405).json({ ok: false, error: "Method not allowed" });
     const b = req.body || {};
