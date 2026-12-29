@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.8.3 — 2026-12-29
+
+*Silent update: the team board shows all PIs to date, valuing only paid, packing and dispatched PIs.*
+
 - **Team board shows the whole picture, not just this week.** *Team this week* is now **Team so far**: every PI to date. **PI value** only counts PIs that are real: *Paid & Approved*, or at *Packing* or *Dispatched* in IMS. PIs still waiting and cancelled PIs aren't added until they get there. The tiles show PIs confirmed (of all PIs made), PI value, payments approved and dispatched, with a line saying how many people and since when.
 
 ## 1.8.2 — 2026-12-29
