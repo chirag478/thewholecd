@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.9.1 — 2026-12-29
+
+*Silent update: Check all on saved AWBs.*
+
 - **Check all saved AWBs in one tap.** A **Check all** button on *Saved & Recent AWBs* looks every saved AWB up again and refreshes its courier status, keeping the list in the same order. It shows progress as it goes ("Checking 4/12…"), flashes the rows whose status changed, adds "checked just now" under each one, and ends with a summary such as "Checked 12 AWBs · 3 statuses changed". Updated statuses sync to your other devices.
 
 ## 1.9 — 2026-12-29
