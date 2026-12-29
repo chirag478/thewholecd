@@ -1349,7 +1349,7 @@
     </div>
 
     <div id="viewOrders" style="display:grid; gap:16px;">
-      <section class="card lab-only" id="teamBoard" aria-label="Team this week"></section>
+      <section class="card lab-only" id="teamBoard" aria-label="Team so far"></section>
       <div id="sourceStatusBar" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; padding:10px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); font-size:13px;">
         <span id="sourceStatusText" class="muted">Checking data source...</span>
       </div>
@@ -4915,7 +4915,7 @@
     const LAB_FEATURES = [
       ["copy", "Friendly copy & nudges", "Plain-spoken, cheeky messages in empty screens, toasts and dialogs, plus a nudge when your PIs sit in Pending for 7+ days."],
       ["pidone", "“PI done” card", "After creating a PI in IMS: a celebration plus a summary card with SO numbers, value, units and stock, and Copy summary for WhatsApp."],
-      ["board", "Team this week", "A small scoreboard on the Orders screen: PIs, value, payments approved, dispatched — and a ticker of recent team wins."],
+      ["board", "Team so far", "A small scoreboard on the Orders screen: confirmed PIs and their value, payments approved, dispatched — and a ticker of recent team wins."],
       ["path", "Dotted-path tracking", "Order Status timeline drawn as a dotted path with stage icons and a “← here” marker."],
       ["style", "Brand styling", "Bold condensed titles with a doodle underline, typewriter numbers, a pastel colour per tab, and handwritten notes like “← copy me!”."],
       ["tips", "Did-you-know tips", "One rotating tip about the app on the Orders screen; hide it for the day with one tap."]
@@ -5019,47 +5019,57 @@
       if (mood === "full") { const n = seenCount("pidone"); if (n < 10) setTimeout(() => confetti(), 150); else if (n < 30) setTimeout(() => confetti(22), 150); else pulseOk(box); }
     }
 
-    // 3 · Team this week
-    function weekStartIST() {
-      const IST = 5.5 * 3600 * 1000, d = new Date(Date.now() + IST);
-      const dow = (d.getUTCDay() + 6) % 7; // Monday = 0
-      d.setUTCHours(0, 0, 0, 0); return d.getTime() - dow * DAY - IST;
-    }
+    // 3 · Team so far (all time)
     function timeAgo(d) {
       const m = Math.round((Date.now() - d.getTime()) / 60000);
       if (m < 1) return "just now"; if (m < 60) return `${m} min ago`;
       const h = Math.round(m / 60); if (h < 24) return `${h} h ago`;
       const days = Math.round(h / 24); return `${days} day${days > 1 ? "s" : ""} ago`;
     }
+    // A PI counts towards the team's PI value once it's real: Paid & Approved, or IMS shows it at Packing or Dispatched.
+    // Not yet there (still with the client / in the warehouse queue) and cancelled PIs are left out.
+    const CONFIRMED_STAGES = new Set(["on_table", "dispatched"]);
+    function isConfirmedPi(h) {
+      const v = orderValue(h);
+      if (v.cancelled || !orderSos(h).length) return false;
+      if (payStatus(h) === "paid") return true;
+      if (h.ims && CONFIRMED_STAGES.has(h.ims.auto_paid_stage)) return true;
+      return orderSos(h).some((n) => CONFIRMED_STAGES.has(ord.statuses[String(n).toUpperCase()]));
+    }
     function renderBoard() {
       const box = $("teamBoard");
       if (!lab("board")) { box.innerHTML = ""; return; }
-      const all = getOrderHistory(), from = weekStartIST();
-      const week = all.filter((h) => { const d = historyDate(h); return d && d.getTime() >= from; });
-      const pis = week.filter((h) => ((h.ims && h.ims.so_numbers) || []).length);
-      const wv = week.map(orderValue);
-      const value = wv.reduce((s, v) => s + v.counted, 0);
-      const someEst = wv.some((v) => !v.cancelled && !v.exact);
-      const paid = all.filter((h) => payStatus(h) === "paid" && h.payment_updated_at && new Date(h.payment_updated_at).getTime() >= from).length;
-      const sos = [...new Set(all.flatMap((h) => (h.ims && h.ims.so_numbers) || []))];
+      const all = getOrderHistory();
+      // Every PI so far (uploaded to IMS, not cancelled), and the ones that count.
+      const pis = all.filter((h) => orderSos(h).length && !orderValue(h).cancelled);
+      const done = pis.filter(isConfirmedPi);
+      const waitingPis = pis.filter((h) => !isConfirmedPi(h));
+      const dv = done.map(orderValue);
+      const value = dv.reduce((s, v) => s + v.counted, 0);
+      const waitingValue = waitingPis.reduce((s, h) => s + orderValue(h).counted, 0);
+      const someEst = dv.some((v) => !v.exact);
+      const paid = pis.filter((h) => payStatus(h) === "paid").length;
+      const sos = [...new Set(pis.flatMap((h) => orderSos(h)))];
       const known = sos.filter((n) => ord.statuses[n.toUpperCase()]);
       const disp = known.filter((n) => ord.statuses[n.toUpperCase()] === "dispatched").length;
-      const people = new Set(week.map((h) => h.placed_by).filter(Boolean)).size;
+      const people = new Set(pis.map((h) => h.placed_by).filter(Boolean)).size;
+      const first = pis.map(historyDate).filter(Boolean).sort((a, b) => a - b)[0];
+      const inr = (v, short) => short ? (v >= 100000 ? (v / 100000).toFixed(1) + "L" : v >= 1000 ? (v / 1000).toFixed(v >= 10000 ? 0 : 1) + "K" : Math.round(v)) : (v >= 10000000 ? (v / 10000000).toFixed(2) + " Cr" : v >= 100000 ? (v / 100000).toFixed(1) + "L" : Math.round(v).toLocaleString("en-IN"));
       const seen = new Set();
       const recent = all.filter((h) => h.id && !seen.has(h.id) && seen.add(h.id)).map((h) => ({ h, d: historyDate(h) })).filter((x) => x.d).sort((a, b) => b.d - a.d).slice(0, 8);
       const me = appSession()?.email || "";
       const items = recent.map(({ h, d }) => `<span>🎉 <b>${escapeHtml(h.placed_by === me ? "You" : personName(h.placed_by))}</b> · ${escapeHtml(niceName(h.customer_name) || h.customer_code || "an order")} · ${(() => { const v = orderValue(h); return v.cancelled ? "cancelled" : valInr(v.counted); })()} · ${escapeHtml(timeAgo(d))}</span>`).join("");
-      box.innerHTML = `<div class="board-head"><h3>Team this week</h3><span class="hand">${pis.length >= 10 ? "on fire this week 🔥" : pis.length ? "keep 'em coming!" : "fresh week, fresh start ✨"}</span></div>
+      box.innerHTML = `<div class="board-head"><h3>Team so far</h3><span class="hand">${done.length >= 50 ? "on fire 🔥" : done.length ? "keep 'em coming!" : "first one's the best ✨"}</span></div>
         <div class="board-kpis">
-          <div class="bk"><div class="v">${week.length}</div><div class="l">order${week.length === 1 ? "" : "s"} made</div><div class="s">${pis.length} uploaded as PIs</div></div>
-          <div class="bk"><div class="v"><span class="d-only">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : Math.round(value).toLocaleString("en-IN")}</span><span class="m-only">₹${value >= 100000 ? (value / 100000).toFixed(1) + "L" : value >= 1000 ? (value / 1000).toFixed(value >= 10000 ? 0 : 1) + "K" : Math.round(value)}</span></div><div class="l">PI value</div><div class="s">${someEst ? "some est. at MRP" : "after margin &amp; GST"}</div></div>
-          <div class="bk"><div class="v">${paid}</div><div class="l">payment${paid === 1 ? "" : "s"} approved</div><div class="s">marked this week</div></div>
-          <div class="bk"><div class="v">${known.length ? disp : "—"}</div><div class="l">dispatched</div><div class="s">${known.length ? `of ${known.length} tracked SOs` : "open History to load"}</div></div>
+          <div class="bk"><div class="v">${done.length}</div><div class="l">PI${done.length === 1 ? "" : "s"} confirmed</div><div class="s">of ${pis.length} PI${pis.length === 1 ? "" : "s"} made</div></div>
+          <div class="bk" title="PIs that are Paid & Approved, or at Packing or Dispatched in IMS. PIs not there yet and cancelled PIs aren't counted."><div class="v"><span class="d-only">₹${inr(value)}</span><span class="m-only">₹${inr(value, true)}</span></div><div class="l">PI value</div><div class="s">${waitingPis.length ? `+ ₹${inr(waitingValue, true)} not confirmed yet` : someEst ? "some est. at MRP" : "packing, dispatched or paid"}</div></div>
+          <div class="bk"><div class="v">${paid}</div><div class="l">payment${paid === 1 ? "" : "s"} approved</div><div class="s">${pis.length - paid} still pending</div></div>
+          <div class="bk"><div class="v">${known.length ? disp : "—"}</div><div class="l">dispatched</div><div class="s">${known.length ? `of ${known.length} SOs IMS is showing` : "open History to load"}</div></div>
         </div>
         ${items ? (recent.length >= 4
           ? `<div class="ticker"><div class="ticker-track">${items}<span aria-hidden="true" style="display:contents">${items}</span></div></div>` // copied once so the scroll loops seamlessly
           : `<div class="ticker still"><div class="ticker-track">${items}</div></div>`) : ""}
-        ${people > 1 ? `<div class="muted" style="margin-top:8px;">${people} people placed orders this week.</div>` : ""}`;
+        ${pis.length ? `<div class="muted" style="margin-top:8px;">${people > 1 ? `${people} people` : "1 person"} · ${pis.length} PI${pis.length === 1 ? "" : "s"}${first ? ` since ${first.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}` : ""}. Value counts paid, packing &amp; dispatched PIs only.</div>` : ""}`;
     }
 
     // 6 · Did-you-know tips
