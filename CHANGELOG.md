@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.8.2 — 2026-12-29
+
+*Silent update: cancelled PIs get their own tab in Order History.*
+
 - **Order History: cancelled PIs get their own tab.** PIs cancelled in IMS no longer clutter *All*, *Pending* and *Paid & Approved*: they move to a quiet **Cancelled** tab at the end, with a count. The other tabs and their numbers now show only PIs that went through. The top line reads e.g. "42 PIs · 3,120 units · ₹18.4L PI value", and cancelled PIs show "No payment needed" instead of a payment status.
 - Searching still finds cancelled PIs: if your search only matches cancelled ones, it says so with a link to show them. Partly cancelled PIs (some SOs still live) stay in the normal tabs.
 
