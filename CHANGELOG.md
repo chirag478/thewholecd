@@ -7,7 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- Nothing yet.
+- **Saved AWBs now follow you to every device.** The *Saved & Recent AWBs* list on the Track tab, notes included, is kept on your account instead of only in one browser. Save an AWB on your laptop and it's on your phone too; add a note or remove one on your phone and the laptop shows it. AWBs you already saved on a device move to your account the first time you open the app there. The card says **Synced to your account** when it's working. If you're offline, changes wait on the device and go up when you're back.
 
 ## 1.8.4 — 2026-12-29
 

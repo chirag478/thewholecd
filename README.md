@@ -24,7 +24,7 @@
 | **Upload to IMS** | Sends the order straight to IMS *Instant PI PO*: check stock and codes, preview the PI value and tax, then create the sales order, without downloading a CSV by hand. Before you create the PI, a **short-stock list** shows which SKUs IMS can't fully allocate (ordered vs available), with a one-tap *Copy list*. |
 | **Order History** | One shared history for the whole team, on every device. Each order shows who placed it and its **SO number** (the *Sales Order Number* on the PI PDF), filled in automatically when the PI is created and copyable in one tap; *+ Add* lets you type one in for older orders. **Payment status** tabs (*All / Pending / Paid & Approved*) track whether the client has paid and finance has approved; only the person who created a PI can change its status. When IMS shows the SO at *Picking* or later, the order is set to *Paid & Approved* automatically (once per order, by the server, for everyone's orders; `payment_updated_by` = `ims-auto`). The value shown is the **PI value** (after margin and GST, as on the PI PDF), saved when the PI is created; older orders without one show the MRP total marked *MRP est.* PIs cancelled in IMS move to their own **Cancelled** tab, out of *All / Pending / Paid & Approved* and out of every count and total, so those tabs show only PIs that went through (the cancellation is saved on the order, so it sticks after IMS drops it). A search that only matches cancelled PIs offers to show them; partly cancelled PIs stay in the normal tabs with just the cancelled SOs left out of the value. Filter by person, date, SO, customer, code or SKU; export to CSV. To delete one of your orders, press and hold *Hold to delete* (let go early to cancel); *Undo* brings it back. |
 | **CD Clients** | Active clients and potential leads from the CD tracker sheet, with outlets, monthly value, margin and credit terms. Start a new PI for a client in one tap. When a lead becomes a client, **Move to Active** (on each Potential lead) opens the Active form filled in from the lead (Location → City, Terms → Credit Period); saving adds it to the *Active* tab and takes it out of *Potential*. |
-| **Track** | **Order Status (IMS):** look up any open or recent order by PO, SO, customer or code and see its stage (in the warehouse, picking, packing, dispatched), quantities, dates and per-SKU allocation, the same data as the IMS Order Lookup. Order History shows each SO's stage as a badge. **AWB lookup:** paste any tracking number; the app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. |
+| **Track** | **Order Status (IMS):** look up any open or recent order by PO, SO, customer or code and see its stage (in the warehouse, picking, packing, dispatched), quantities, dates and per-SKU allocation, the same data as the IMS Order Lookup. Order History shows each SO's stage as a badge. **AWB lookup:** paste any tracking number; the app checks the couriers that answer directly, ranks the likely ones and links to the right tracking page. **Saved & Recent AWBs** (with your notes) are kept on your account, so the list you build on a laptop is on your phone too. |
 | **Sign-in** | Only people with IMS access can get in: enter your IMS email, then the 6-digit code IMS emails you. You stay signed in to the app for 7 days. IMS itself ends emailed-code sessions at midnight, so uploading a PI, PI PDFs and order status ask for a fresh code (*Connect IMS*) once a day, then carry on. |
 | **Dark mode & festive touches** | A moon/sun button switches between light and dark (saved per device). Every December (India time) snow falls across the app and moves away from the cursor; the tree button turns it off, and a Santa cap sits on your avatar in the top bar. It all ends by itself at midnight on 31 December. |
 
@@ -98,6 +98,7 @@ Vercel serverless functions (api/*.js)
 - **Sign-in rides on IMS.** IMS checks the email and code; the server then issues its own signed pass, valid for 7 days (`APP_PASS_DAYS` in `api/_auth.js`). The IMS session token from the same code is kept separately and ends at midnight IST (IMS's rule for emailed codes); IMS features ask for a fresh code when it has ended. Every API route except `ims` and `health` requires it.
 - **Order status is read-only.** The server fetches the IMS order bundle with the user's own IMS session, keeps it for 3 minutes, and sends back only the orders that match. People see orders only if their IMS account can open the Order & Outbound dashboard.
 - **Order history lives in Supabase**, not in a sheet. Only the server talks to the database (row-level security on, no public access). People can only change or delete orders they placed themselves, and every delete is first copied to `pi_orders_deleted` (who, when, the full order) so nothing disappears without a record. Right after a delete, an **Undo** button (10 seconds) puts the order back; the server allows it only for the person who deleted it, within 15 minutes, and then removes that log entry. Admins (`ADMIN_EMAILS`) see the last 200 deleted orders under **Recently deleted** and can restore any of them, still under the person who placed it. Orders made offline are kept on the device and uploaded on the next sync.
+- **Saved AWBs follow you.** Each person's saved AWBs and notes are stored in the Supabase table `saved_awbs` (via `api/awbs.js`), one list per signed-in email, so they show on every device you sign in on. Changes are kept on the device first and sent in the background, so the list still works offline; AWBs saved on a device before this existed move to your account the first time you open the app there. The card says *Synced to your account* when it's working, or *Saved on this device only* until `supabase/saved_awbs.sql` has been run.
 - **Team activity (admins).** Each confirmed sign-in is recorded in the Supabase table `app_activity` (email, time, device type such as "Android phone" or "Windows"), and so is opening the app again while signed in (at most once an hour per device). Admins open **⋯ → Team activity** to see how many people have used the app, who was active today and this week, and each person's last visit. Only the server can read the table; the emails are never in this repo.
 - **Payment status** is stored on each order (`payment_status`, `payment_updated_at`, `payment_updated_by`). The server only accepts a change from the order's creator, and syncing an order never overwrites its status.
 - **Installable (PWA).** `manifest.webmanifest` plus a minimal service worker. Nothing is cached, so everyone always gets the latest version. When a new version is deployed, open pages show a *"new version is ready — Refresh"* bar.
@@ -115,6 +116,7 @@ api/
   ims.js                 IMS proxy: sign-in codes, Instant PI PO, PI PDF, order status lookup (saves SOs cancelled in IMS on the order, and marks PIs at Picking or later as Paid & Approved)
   orders.js              shared order history (Supabase)
   activity.js            Team activity: visits in, admin summary out (Supabase)
+  awbs.js                each person's saved AWBs and notes, synced across devices (Supabase)
   fetch-sheet.js         customers + SKUs from Google Sheets
   sku-master.js          SKU list only
   extra-customers.js     extra Unicom customer sheet
@@ -131,6 +133,7 @@ supabase/pi_orders.sql          database table, run once
 supabase/pi_orders_payment.sql  payment status columns, run once
 supabase/pi_orders_deleted.sql  log of deleted orders, run once
 supabase/app_activity.sql       sign-in and visit log for Team activity, run once
+supabase/saved_awbs.sql         each person's saved AWBs (synced across devices), run once
 apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracker (version 2 also removes moved leads)
 docs/screenshots/        images used in this README
 ```
@@ -145,7 +148,7 @@ Import this repo into Vercel. There's nothing to build: Vercel serves `public/` 
 
 ### 2. Connect a Supabase database
 
-In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log, and [`supabase/app_activity.sql`](supabase/app_activity.sql) for Team activity.
+In Vercel go to **Storage → Create → Supabase** and connect it to the project. That adds the Supabase environment variables automatically, under any prefix. Then open the Supabase **SQL Editor** and run [`supabase/pi_orders.sql`](supabase/pi_orders.sql) once, followed by [`supabase/pi_orders_payment.sql`](supabase/pi_orders_payment.sql) for payment status and [`supabase/pi_orders_deleted.sql`](supabase/pi_orders_deleted.sql) for the deleted-orders log, [`supabase/app_activity.sql`](supabase/app_activity.sql) for Team activity, and [`supabase/saved_awbs.sql`](supabase/saved_awbs.sql) so saved AWBs sync across devices.
 
 ### 3. Environment variables
 
@@ -162,7 +165,7 @@ In Vercel go to **Storage → Create → Supabase** and connect it to the projec
 
 ### 4. Check it
 
-Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` `"deletedLog": "ok"` and `"activityLog": "ok"`.
+Open `/api/health` on your deployment. You want `"admins"` of 1 or more (if you use *Recently deleted*), `"signIn": true`, `"table": "ok"`, `"paymentStatus": "ok"` `"deletedLog": "ok"`, `"activityLog": "ok"` and `"savedAwbs": "ok"`.
 
 Changed an environment variable? Vercel only uses it from the next deployment: in Vercel open **Deployments**, pick the latest Production one, **⋯ → Redeploy** (or push any commit to `main`).
 

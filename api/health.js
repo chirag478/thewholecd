@@ -16,6 +16,8 @@ export default async function handler(req, res) {
     catch (e) { out.supabase.deletedLog = e.setup === "deleted" ? "run supabase/pi_orders_deleted.sql" : e.message; }
     try { await db("app_activity_people?select=email&limit=1"); out.supabase.activityLog = "ok"; }
     catch (e) { out.supabase.activityLog = e.setup === "activity" ? "run supabase/app_activity.sql" : e.message; }
+    try { await db("saved_awbs?select=awb&limit=1"); out.supabase.savedAwbs = "ok"; }
+    catch (e) { out.supabase.savedAwbs = e.setup === "awbs" ? "run supabase/saved_awbs.sql" : e.message; }
   }
   res.setHeader("Cache-Control", "no-store");
   return res.status(200).json(out);

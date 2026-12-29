@@ -48,6 +48,9 @@ export async function db(path, { method = "GET", body, prefer } = {}) {
     if (/app_activity/i.test(msg) && /does not exist|Could not find the table/i.test(msg)) {
       throw Object.assign(new DbError("Team activity isn't set up yet. Run supabase/app_activity.sql in the Supabase SQL Editor (one time).", 503), { setup: "activity" });
     }
+    if (/saved_awbs/i.test(msg) && /does not exist|Could not find the table/i.test(msg)) {
+      throw Object.assign(new DbError("Saved AWBs aren't synced yet. Run supabase/saved_awbs.sql in the Supabase SQL Editor (one time).", 503), { setup: "awbs" });
+    }
     if (/relation .*pi_orders.* does not exist|Could not find the table/i.test(msg)) {
       throw new DbError("The pi_orders table doesn't exist yet. Run supabase/pi_orders.sql in the Supabase SQL Editor.", 503);
     }

@@ -1523,7 +1523,7 @@
       <section class="card">
         <div class="card-title">
           <span>Saved &amp; Recent AWBs</span>
-          <span class="muted-tag">Add a note to any AWB</span>
+          <span class="muted-tag" id="awbSyncTag">Add a note to any AWB</span>
         </div>
         <div id="awbHistoryList" class="search-results" style="margin-top:0; max-height:calc(100vh - 340px);"></div>
       </section>
@@ -3709,7 +3709,7 @@
       const phone = isPhone();
       if (phone) window.scrollTo(0, 0);
       // Don't pop the keyboard open on phones just for switching tabs.
-      if (tab === "awb") { loadAwbHistory(); if (!phone && !$("ordQ").value) $("ordQ").focus(); }
+      if (tab === "awb") { loadAwbHistory(); syncAwbs(); if (!phone && !$("ordQ").value) $("ordQ").focus(); }
       if (tab === "history") { renderOrderHistory(); syncOrders(); loadHistoryStatuses(); if (!phone) $("histSearch").focus(); }
       if (tab === "clients") loadCdClients(false);
       if (tab === "invoices") { loadFacilities(); if (!phone) $("invPoInput").focus(); }
@@ -3928,16 +3928,94 @@
       $("ordCard").scrollIntoView({ behavior: "smooth", block: "start" });
     }
 
+    // Saved AWBs follow the person, not the device: each change is kept here first (so the list works
+    // instantly and offline), marked unsynced, then sent to api/awbs.js (Supabase saved_awbs). Removals
+    // wait in a small "to delete" list until the server has them. A full sync then takes the server's
+    // list, keeping only local changes it hasn't received yet.
+    const AWB_DEL_KEY = "twt_pi_awb_deleted_v1";
+    const awbSync = { running: false, again: false, ready: null, timer: 0 };
     function getAwbHistory() {
-      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.awbs) || "[]"); } catch { return []; }
+      const me = appSession()?.email?.toLowerCase();
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEYS.awbs) || "[]").filter((x) => x && x.awb && (!x.owner || !me || x.owner === me)); } catch { return []; }
     }
     function setAwbHistory(items) {
-      localStorage.setItem(STORAGE_KEYS.awbs, JSON.stringify(items.slice(0, 100)));
+      localStorage.setItem(STORAGE_KEYS.awbs, JSON.stringify(items.slice(0, 200)));
+    }
+    const awbTime = (it) => { const t = Date.parse(it.searched_at || ""); return isNaN(t) ? 0 : t; };
+    // Change one AWB (new search or note) and send it.
+    function saveAwbChange(awb, patch) {
+      const now = new Date().toISOString();
+      const all = getAwbHistory();
+      const old = all.find((x) => x.awb === awb) || { awb, note: "" };
+      const item = { ...old, ...patch, awb, owner: appSession()?.email?.toLowerCase() || old.owner, updated_at: now, synced: false };
+      if (patch.searched_at) setAwbHistory([item, ...all.filter((x) => x.awb !== awb)]);
+      else setAwbHistory(all.map((x) => (x.awb === awb ? item : x)));
+      setAwbDeleted(getAwbDeleted().filter((a) => a !== awb));
+      queueAwbSync();
+    }
+    function removeAwb(awb) {
+      setAwbHistory(getAwbHistory().filter((x) => x.awb !== awb));
+      setAwbDeleted([...new Set([...getAwbDeleted(), awb])]);
+      queueAwbSync();
+    }
+    function getAwbDeleted() { try { return JSON.parse(localStorage.getItem(AWB_DEL_KEY) || "[]"); } catch { return []; } }
+    function setAwbDeleted(list) { localStorage.setItem(AWB_DEL_KEY, JSON.stringify(list.slice(-200))); }
+    function queueAwbSync() { clearTimeout(awbSync.timer); awbSync.timer = setTimeout(syncAwbs, 300); }
+    async function syncAwbs() {
+      const me = appSession()?.email?.toLowerCase();
+      if (!me || awbSync.ready === false) return;
+      if (awbSync.running) { awbSync.again = true; return; }
+      awbSync.running = true;
+      const post = async (body) => {
+        const r = await fetch("/api/awbs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        const d = await r.json().catch(() => ({}));
+        if (d.setup) { awbSync.ready = false; throw new Error("setup"); }
+        if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        return d;
+      };
+      try {
+        // 1. Removals made here.
+        const del = getAwbDeleted();
+        if (del.length) { await post({ action: "delete", awbs: del }); setAwbDeleted(getAwbDeleted().filter((a) => !del.includes(a))); }
+        // 2. New searches and notes made here. AWBs saved before sync existed (no owner) were saved on
+        //    this device, so they become this person's.
+        const pending = getAwbHistory().filter((x) => !x.synced);
+        if (pending.length) {
+          const sent = pending.map((x) => ({ ...x, searched_at: x.searched_at || new Date(Date.now() - getAwbHistory().indexOf(x) * 1000).toISOString() }));
+          const d = await post({ action: "upsert", awbs: sent });
+          const ok = new Set(d.saved || []); const rev = {}; sent.forEach((x) => { rev[x.awb] = x.updated_at || ""; });
+          setAwbHistory(getAwbHistory().map((x) => (ok.has(x.awb) && (x.updated_at || "") === rev[x.awb] ? { ...x, owner: me, searched_at: x.searched_at || sent.find((s) => s.awb === x.awb).searched_at, synced: true } : x)));
+        }
+        // 3. The account's list, wherever it was saved, plus anything here still waiting to be sent.
+        const r = await fetch("/api/awbs");
+        const d = await r.json().catch(() => ({}));
+        if (d.setup) { awbSync.ready = false; return; }
+        if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+        awbSync.ready = true;
+        const waiting = getAwbHistory().filter((x) => !x.synced);
+        const waitingSet = new Set(waiting.map((x) => x.awb));
+        const gone = new Set(getAwbDeleted());
+        const server = (d.awbs || []).filter((x) => !waitingSet.has(x.awb) && !gone.has(x.awb)).map((x) => ({ ...x, owner: me, synced: true }));
+        setAwbHistory([...waiting, ...server].sort((a, b) => awbTime(b) - awbTime(a)));
+      } catch { /* offline or not set up: the list on this device still works */ }
+      finally {
+        awbSync.running = false;
+        if ($("viewTrackAwb").style.display !== "none" && !document.activeElement?.matches?.("#awbHistoryList [data-note]")) loadAwbHistory();
+        else renderAwbSyncTag();
+        if (awbSync.again) { awbSync.again = false; syncAwbs(); }
+      }
+    }
+    function renderAwbSyncTag() {
+      const tag = $("awbSyncTag"); if (!tag) return;
+      const waiting = getAwbHistory().some((x) => !x.synced) || getAwbDeleted().length;
+      tag.textContent = awbSync.ready === true ? (waiting ? "Syncing…" : "Synced to your account · on every device") : awbSync.ready === false ? "Saved on this device only" : "Add a note to any AWB";
+      tag.title = awbSync.ready === false ? "Syncing saved AWBs across devices isn't switched on yet (admin: run supabase/saved_awbs.sql once)." : "";
     }
 
     function loadAwbHistory() {
       const box = $("awbHistoryList");
       const items = getAwbHistory();
+      renderAwbSyncTag();
       if (!items.length) {
         box.innerHTML = `<div class="result-item"><span class="muted">${say("No AWBs searched yet.", "No AWBs yet. Paste one above and we'll chase the courier for you 🚚")}</span></div>`;
         return;
@@ -3956,7 +4034,7 @@
                 <span class="copy-num"><strong>${escapeHtml(it.awb)}</strong>${copyBtnHtml(it.awb, "AWB")}</span> &middot; ${escapeHtml(it.carrier)}
                 ${it.status ? `<span class="status-pill confirmed" style="margin-left:6px; margin-top:0;">${escapeHtml(it.status)}</span>` : ""}
               </div>
-              <div class="result-sub">${escapeHtml(it.timestamp)}</div>
+              <div class="result-sub">${escapeHtml(it.searched_at ? new Date(it.searched_at).toLocaleString() : it.timestamp || "")}</div>
             </div>
             <div class="actions">
               <button class="btn btn-sm" data-recheck type="button">Search Again</button>
@@ -3977,17 +4055,15 @@
         div.querySelector("[data-open]").addEventListener("click", copyAwb);
         div.querySelector("[data-recheck]").onclick = () => { $("awbInput").value = it.awb; runAwbSearch(); };
         div.querySelector("[data-del]").onclick = () => {
-          setAwbHistory(getAwbHistory().filter((x) => x.awb !== it.awb));
+          removeAwb(it.awb);
           loadAwbHistory();
         };
         const noteInp = div.querySelector("[data-note]");
         const saveNote = () => {
           const val = noteInp.value.trim();
-          const all = getAwbHistory();
-          const target = all.find((x) => x.awb === it.awb);
-          if (target && target.note !== val) {
-            target.note = val;
-            setAwbHistory(all);
+          const target = getAwbHistory().find((x) => x.awb === it.awb);
+          if (target && (target.note || "") !== val) {
+            saveAwbChange(it.awb, { note: val });
             showToast(`Saved note for ${it.awb}`);
           }
         };
@@ -4020,18 +4096,12 @@
 
         const top = (confirmed[0] || best[0] || data.matches?.[0]);
         if (top) {
-          const prev = getAwbHistory();
-          const prevNote = prev.find((x) => x.awb === data.awb)?.note || "";
-          const filtered = prev.filter((x) => x.awb !== data.awb);
-          filtered.unshift({
-            awb: data.awb,
+          saveAwbChange(data.awb, {
             carrier: top.name,
             url: top.url,
             status: confirmed.length ? top.status : "",
-            note: prevNote,
-            timestamp: new Date().toLocaleString()
+            searched_at: new Date().toISOString()
           });
-          setAwbHistory(filtered);
         }
 
         const grid = $("awbMatchesGrid");
@@ -4510,7 +4580,7 @@
       localStorage.setItem(VISIT_KEY, String(Date.now()));
       fetch("/api/activity", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "visit" }) }).catch(() => {});
     }
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") pingVisit(); });
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { pingVisit(); if ($("viewTrackAwb").style.display !== "none") syncAwbs(); } });
     function agoText(t) {
       const m = Math.round((Date.now() - new Date(t).getTime()) / 60000);
       if (m < 2) return "just now";
@@ -4878,6 +4948,7 @@
       renderUser();
       if (!state.started) startApp();
       else { syncAll(true); syncOrders(); }
+      awbSync.ready = null; syncAwbs();
       const s = appSession();
       const after = imsAfter; imsAfter = null;
       showToast(after ? "Connected to IMS — carrying on." : `Signed in as ${s ? s.email : ""}`, "success");
@@ -4912,6 +4983,7 @@
       state.started = true;
       loadSavedData();
       syncOrders();
+      syncAwbs();
       showWhatsNewOnce();
       renderBoard(); renderTip();
       pingVisit();
