@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.8.4 — 2026-12-29
+
+*Silent fix: card-title underlines on phones stop where the words stop.*
+
 - **Card titles on phones:** the hand-drawn line under titles like *PI Order History ✦ ✧* now stops where the words stop, as it does on a laptop, instead of running across the whole card. Under *2. Add Products* it sits under the title only, not the SKU count.
 
 ## 1.8.3 — 2026-12-29
