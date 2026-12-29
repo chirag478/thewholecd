@@ -595,6 +595,10 @@
     /* 5 · Light brand styling */
     body.lab-style .card-title { font-family: "TWT Head", "Arial Narrow", sans-serif; font-size: 1.05rem; letter-spacing: .03em; color: #1c1c1c; }
     body.lab-style .card-title > span:first-child { position: relative; padding-bottom: 3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5 C 20 1, 40 8, 60 4 S 100 2, 118 5' fill='none' stroke='%23ab406c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom / 100% 6px no-repeat; }
+    /* The doodle underline sits under the title words only: when a title holds its own small note
+       (e.g. "2. Add Products (106 Master SKUs)"), the line moves to the words and skips the note. */
+    body.lab-style .card-title > span:first-child:has(> .ct-text) { background: none; padding-bottom: 0; }
+    body.lab-style .card-title .ct-text { padding-bottom: 3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 8' preserveAspectRatio='none'%3E%3Cpath d='M2 5 C 20 1, 40 8, 60 4 S 100 2, 118 5' fill='none' stroke='%23ab406c' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") left bottom / 100% 6px no-repeat; }
     body.lab-style .card-title .muted-tag { font-family: "TWT Mono", ui-monospace, monospace; text-transform: none; letter-spacing: 0; font-size: 11.5px; }
     body.lab-style .copy-num strong, body.lab-style .ord-nums, body.lab-style .kpi-value, body.lab-style .code-pill, body.lab-style .bk .v, body.lab-style .ims-tot .val { font-family: "TWT Mono", ui-monospace, monospace; letter-spacing: -.01em; }
     body.lab-style #viewOrders > .card, body.lab-style #viewOrders > section.card { border-top: 4px solid #ffcaf1; }
@@ -948,6 +952,11 @@
       .card-title > span:first-child { flex: 1 1 auto; min-width: 0; font-size: 12.5px; line-height: 1.35; }
       .card-title .muted-tag { width: auto; flex: 0 1 auto; min-width: 0; font-size: 11.5px; white-space: normal; text-align: left; line-height: 1.4; }
       .card-title > span:first-child .muted-tag { display: block; margin: 3px 0 0; letter-spacing: 0; text-transform: none; }
+      /* The title hugs its words, so the doodle underline stops where they stop (as on a laptop).
+         Its note still drops to its own line underneath. */
+      .card-title > span:first-child { flex: 0 1 auto; max-width: 100%; }
+      .card-title > span:first-child + .muted-tag { flex: 1 1 100%; }
+      .card-title .ct-text { display: inline-block; }
       .card-title > .btn:last-child { margin-left: auto; }
       .card-title .btn { flex: 0 0 auto; height: 34px; min-height: 34px; font-size: 12.5px; padding: 0 12px; }
       .field label { font-size: 11px; margin-bottom: 6px; }
@@ -1409,7 +1418,7 @@
 
       <section class="card">
         <div class="card-title">
-          <span>2. Add Products <span class="muted-tag" id="skuCount"></span></span>
+          <span><span class="ct-text">2. Add Products</span> <span class="muted-tag" id="skuCount"></span></span>
           <button class="btn btn-sm icon-tool" id="btnBulkPaste" type="button" title="Bulk paste SKUs" aria-label="Bulk paste SKUs"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="M8 12h8M8 16h5"/></svg></button>
         </div>
         <div class="sku-entry-row">
