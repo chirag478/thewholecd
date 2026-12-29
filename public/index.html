@@ -238,6 +238,15 @@
     .cx-contact[style*="none"] { display: none !important; }
     .cx-more { font: inherit; font-size: 12px; font-weight: 700; color: var(--brand); background: none; border: 0; padding: 2px 0; margin-top: 2px; cursor: pointer; }
     .icon-tool { width: 34px; height: 34px; padding: 0; display: inline-grid; place-items: center; border-radius: 10px; }
+    .awb-check-all { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap; letter-spacing: 0; text-transform: none; }
+    body.lab-style .card-title .awb-check-all { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; }
+    .awb-check-all svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .awb-check-all.busy svg { animation: awbSpin 1s linear infinite; }
+    @keyframes awbSpin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .awb-check-all.busy svg { animation: none; } }
+    .result-item.awb-changed { animation: awbFlash 2.4s ease-out 1; }
+    @keyframes awbFlash { 0%, 30% { background: color-mix(in srgb, #1d8a54 16%, transparent); } 100% { background: transparent; } }
+    .awb-checked { color: var(--muted); font-size: 11.5px; }
     .icon-tool svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
     .sku-entry-row { display: grid; grid-template-columns: minmax(180px, 2fr) 95px 95px auto; gap: 10px; align-items: end; }
     .sku-entry-row .btn { height: 40px; }
@@ -957,6 +966,9 @@
       .card-title > span:first-child { flex: 0 1 auto; max-width: 100%; }
       .card-title > span:first-child + .muted-tag { flex: 1 1 100%; }
       .card-title .ct-text { display: inline-block; }
+      /* Saved AWBs: Check all stays on the title row; the sync note wraps beside it instead. */
+      .card-title:has(> .awb-check-all) { flex-wrap: nowrap; align-items: flex-start; }
+      .card-title:has(> .awb-check-all) > span:first-child { flex: 1 1 auto; min-width: 0; }
       .card-title > .btn:last-child { margin-left: auto; }
       .card-title .btn { flex: 0 0 auto; height: 34px; min-height: 34px; font-size: 12.5px; padding: 0 12px; }
       .field label { font-size: 11px; margin-bottom: 6px; }
@@ -1522,8 +1534,8 @@
 
       <section class="card">
         <div class="card-title">
-          <span>Saved &amp; Recent AWBs</span>
-          <span class="muted-tag" id="awbSyncTag">Add a note to any AWB</span>
+          <span><span class="ct-text">Saved &amp; Recent AWBs</span> <span class="muted-tag" id="awbSyncTag">Add a note to any AWB</span></span>
+          <button class="btn btn-sm awb-check-all" id="btnAwbCheckAll" type="button" title="Look up every saved AWB again and refresh its status" style="display:none;"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.8-4.2L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.8 4.2l1.2-1.7M20 20v-4.5h-4.5"/></svg><span>Check all</span></button>
         </div>
         <div id="awbHistoryList" class="search-results" style="margin-top:0; max-height:calc(100vh - 340px);"></div>
       </section>
@@ -3995,7 +4007,9 @@
         const waiting = getAwbHistory().filter((x) => !x.synced);
         const waitingSet = new Set(waiting.map((x) => x.awb));
         const gone = new Set(getAwbDeleted());
-        const server = (d.awbs || []).filter((x) => !waitingSet.has(x.awb) && !gone.has(x.awb)).map((x) => ({ ...x, owner: me, synced: true }));
+        // When each AWB was last checked is kept on this device only.
+        const checked = new Map(getAwbHistory().map((x) => [x.awb, x.checked_at]));
+        const server = (d.awbs || []).filter((x) => !waitingSet.has(x.awb) && !gone.has(x.awb)).map((x) => ({ ...x, owner: me, synced: true, ...(checked.get(x.awb) ? { checked_at: checked.get(x.awb) } : {}) }));
         setAwbHistory([...waiting, ...server].sort((a, b) => awbTime(b) - awbTime(a)));
       } catch { /* offline or not set up: the list on this device still works */ }
       finally {
@@ -4005,6 +4019,47 @@
         if (awbSync.again) { awbSync.again = false; syncAwbs(); }
       }
     }
+    // "Check all": look every saved AWB up again (3 at a time), refresh carrier, link and status in place
+    // (the list order stays as it is), then say how many changed and flash those rows.
+    const awbCheck = { running: false, changed: new Set() };
+    async function checkAllAwbs() {
+      if (awbCheck.running) return;
+      const list = getAwbHistory().slice(0, 60).map((x) => x.awb);
+      if (!list.length) return;
+      const btn = $("btnAwbCheckAll"), label = btn.querySelector("span");
+      awbCheck.running = true; awbCheck.changed = new Set();
+      btn.disabled = true; btn.classList.add("busy");
+      let done = 0, failed = 0;
+      const one = async (awb) => {
+        try {
+          const r = await fetch("/api/track-awb", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ awb }) });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) throw new Error();
+          const confirmed = d.confirmed || [];
+          const top = confirmed[0] || (d.best || [])[0];
+          const old = getAwbHistory().find((x) => x.awb === awb);
+          if (!old) return; // removed meanwhile
+          const patch = { checked_at: new Date().toISOString() };
+          if (top) { patch.carrier = top.name; patch.url = top.url; }
+          if (confirmed.length && top.status) patch.status = top.status; // keep the last known status if no courier confirms it now
+          const changed = (patch.status !== undefined && patch.status !== (old.status || "")) || (patch.carrier && patch.carrier !== old.carrier) || (patch.url && patch.url !== old.url);
+          if (patch.status !== undefined && patch.status !== (old.status || "")) awbCheck.changed.add(awb);
+          if (changed) saveAwbChange(awb, patch);
+          else setAwbHistory(getAwbHistory().map((x) => (x.awb === awb ? { ...x, checked_at: patch.checked_at } : x))); // nothing new to sync
+        } catch { failed++; }
+        finally { done++; label.textContent = `Checking ${done}/${list.length}…`; }
+      };
+      label.textContent = `Checking 0/${list.length}…`;
+      const queue = [...list];
+      await Promise.all([0, 1, 2].map(async () => { while (queue.length) await one(queue.shift()); }));
+      awbCheck.running = false;
+      btn.disabled = false; btn.classList.remove("busy"); label.textContent = "Check all";
+      if (!document.activeElement?.matches?.("#awbHistoryList [data-note]")) loadAwbHistory();
+      const n = awbCheck.changed.size;
+      showToast(`Checked ${list.length - failed} AWB${list.length - failed === 1 ? "" : "s"} · ${n ? `${n} status${n === 1 ? "" : "es"} changed` : "no changes"}${failed ? ` · ${failed} couldn't be reached` : ""}`, failed && failed === list.length ? "error" : "success");
+      setTimeout(() => { awbCheck.changed = new Set(); }, 2600);
+    }
+    $("btnAwbCheckAll").onclick = checkAllAwbs;
     function renderAwbSyncTag() {
       const tag = $("awbSyncTag"); if (!tag) return;
       const waiting = getAwbHistory().some((x) => !x.synced) || getAwbDeleted().length;
@@ -4016,6 +4071,7 @@
       const box = $("awbHistoryList");
       const items = getAwbHistory();
       renderAwbSyncTag();
+      if (!awbCheck.running) $("btnAwbCheckAll").style.display = items.length ? "" : "none";
       if (!items.length) {
         box.innerHTML = `<div class="result-item"><span class="muted">${say("No AWBs searched yet.", "No AWBs yet. Paste one above and we'll chase the courier for you 🚚")}</span></div>`;
         return;
@@ -4023,7 +4079,7 @@
       box.innerHTML = "";
       items.forEach((it) => {
         const div = document.createElement("div");
-        div.className = "result-item";
+        div.className = "result-item" + (awbCheck.changed.has(it.awb) ? " awb-changed" : "");
         div.style.flexDirection = "column";
         div.style.alignItems = "stretch";
         div.style.gap = "8px";
@@ -4034,7 +4090,7 @@
                 <span class="copy-num"><strong>${escapeHtml(it.awb)}</strong>${copyBtnHtml(it.awb, "AWB")}</span> &middot; ${escapeHtml(it.carrier)}
                 ${it.status ? `<span class="status-pill confirmed" style="margin-left:6px; margin-top:0;">${escapeHtml(it.status)}</span>` : ""}
               </div>
-              <div class="result-sub">${escapeHtml(it.searched_at ? new Date(it.searched_at).toLocaleString() : it.timestamp || "")}</div>
+              <div class="result-sub">${escapeHtml(it.searched_at ? new Date(it.searched_at).toLocaleString() : it.timestamp || "")}${it.checked_at ? ` <span class="awb-checked">· checked ${escapeHtml(timeAgo(new Date(it.checked_at)))}</span>` : ""}</div>
             </div>
             <div class="actions">
               <button class="btn btn-sm" data-recheck type="button">Search Again</button>
