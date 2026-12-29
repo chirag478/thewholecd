@@ -390,7 +390,11 @@
     .pay-tabs button.on { background: #732034; border-color: #732034; color: #fff; }
     .pay-tabs button.on .n { background: rgba(255,255,255,.2); color: #fff; }
     .pay-tabs .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
-    .pay-tabs .dot.pending { background: #e0a100; } .pay-tabs .dot.paid { background: #1f9d55; }
+    .pay-tabs .dot.pending { background: #e0a100; } .pay-tabs .dot.paid { background: #1f9d55; } .pay-tabs .dot.cancelled { background: #9aa3ae; }
+    /* Cancelled sits apart at the end, quieter than the payment tabs. */
+    .pay-tabs .pay-tab-off { margin-left: auto; border-style: dashed; }
+    .pay-tabs .pay-tab-off.on { background: #5f6773; border-color: #5f6773; border-style: solid; }
+    .hist-more { font: inherit; font-size: inherit; background: none; border: 0; padding: 0; color: var(--brand); font-weight: 700; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
     /* Narrower laptops: let history headers wrap and stack the row buttons so the Payment column fits */
     @media (min-width: 761px) and (max-width: 1240px) {
       #viewHistory .table-compact th { white-space: normal; line-height: 1.25; }
@@ -799,6 +803,7 @@
       tbody.cards-on-mobile td.pay-cell .pay-pill { padding: 0 12px; }
       .pay-tabs { display: grid; grid-template-columns: auto 1fr 1.4fr; }
       .pay-tabs button { justify-content: center; padding: 8px 8px; font-size: 12.5px; }
+      .pay-tabs .pay-tab-off { grid-column: 1 / -1; margin-left: 0; padding: 6px 8px; font-size: 12px; }
       tbody.cards-on-mobile td.po-cell .po-stack { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
       tbody.cards-on-mobile td.m-title { grid-column: 1 / -1; font-size: 15px; padding-right: 40px; order: -1; }
       tbody.cards-on-mobile td[data-label="Line Id"] { order: 5; }
@@ -1022,6 +1027,7 @@
     .nav-tabs.has-glide .nav-tab.active { border-color: transparent; }
     .nav-tabs.has-glide .nav-tab { transition: color .2s ease, border-color .2s ease; }
     .pay-tabs.has-glide { --glide-bg: #732034; }
+    .pay-tabs.has-glide.cx-on { --glide-bg: #5f6773; }
     .pay-tabs.has-glide button { background: transparent; }
     .pay-tabs.has-glide button.on { border-color: transparent; }
     .pay-tabs.has-glide button { transition: color .2s ease, border-color .2s ease; }
@@ -1545,6 +1551,7 @@
           <button type="button" role="tab" data-pay="" class="on">All <span class="n" id="payCountAll">0</span></button>
           <button type="button" role="tab" data-pay="pending"><span class="dot pending"></span>Pending <span class="n" id="payCountPending">0</span></button>
           <button type="button" role="tab" data-pay="paid"><span class="dot paid"></span>Paid &amp; Approved <span class="n" id="payCountPaid">0</span></button>
+          <button type="button" role="tab" data-pay="cancelled" id="payTabCancelled" class="pay-tab-off" title="PIs cancelled in IMS. They're kept here, out of the other tabs and the totals."><span class="dot cancelled"></span>Cancelled <span class="n" id="payCountCancelled">0</span></button>
         </div>
         <div id="payNudge" style="display:none;"></div>
         <div class="pay-setup" id="paySetup" style="display:none;">Payment status needs a one-time setup: run <code>supabase/pi_orders_payment.sql</code> in the Supabase SQL Editor.</div>
@@ -2846,12 +2853,19 @@
           <option value="paid"${st === "paid" ? " selected" : ""}>Paid &amp; Approved</option>
         </select>`;
     }
+    // PIs cancelled in IMS (every SO cancelled) live in their own tab, so the others only show PIs that went through.
+    const isCancelledPi = (h) => orderValue(h).cancelled;
     function renderPayTabs() {
-      const all = getOrderHistory();
+      const everything = getOrderHistory();
+      const all = everything.filter((h) => !isCancelledPi(h));
+      const nCancelled = everything.length - all.length;
       const paid = all.filter((h) => payStatus(h) === "paid").length;
       $("payCountAll").textContent = all.length;
       $("payCountPaid").textContent = paid;
       $("payCountPending").textContent = all.length - paid;
+      $("payCountCancelled").textContent = nCancelled;
+      $("payTabCancelled").style.display = nCancelled || payFilter === "cancelled" ? "" : "none";
+      $("payTabs").classList.toggle("cx-on", payFilter === "cancelled");
       document.querySelectorAll("#payTabs [data-pay]").forEach((b) => { const on = b.dataset.pay === payFilter; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
       glide($("payTabs"), "button.on");
       $("paySetup").style.display = orderSync.paymentReady === false ? "" : "none";
@@ -2893,7 +2907,8 @@
       const who = $("histPerson").value;
       return getOrderHistory().filter((h) => {
         if (who && (h.placed_by || "") !== who) return false;
-        if (payFilter && payStatus(h) !== payFilter) return false;
+        if ((payFilter === "cancelled") !== isCancelledPi(h)) return false;
+        if (payFilter && payFilter !== "cancelled" && payStatus(h) !== payFilter) return false;
         if (staleOnly && !isStalePending(h)) return false;
         const d = historyDate(h);
         if (from && (!d || d < from)) return false;
@@ -2955,18 +2970,34 @@
       const live = list.filter((h) => !vals.get(h).cancelled);
       const sumQty = live.reduce((s, h) => s + Number(h.total_qty || 0), 0);
       const sumVal = live.reduce((s, h) => s + vals.get(h).counted, 0);
-      const nCancelled = list.length - live.length, nEst = live.filter((h) => !vals.get(h).exact).length;
+      const nEst = live.filter((h) => !vals.get(h).exact).length;
+      const inCancelled = payFilter === "cancelled";
+      const allLive = all.filter((h) => inCancelled ? isCancelledPi(h) : !isCancelledPi(h)).length;
+      const word = (n) => `${inCancelled ? "cancelled PI" : "PI"}${n === 1 ? "" : "s"}`;
+      // A search that only matches cancelled PIs says so, with a way to see them.
+      const hiddenCancelled = !inCancelled && ($("histSearch").value.trim() || $("histPerson").value || $("histFrom").value || $("histTo").value)
+        ? (() => { const keep = payFilter; payFilter = "cancelled"; const n = filteredOrderHistory().length; payFilter = keep; return n; })() : 0;
       const waiting = all.filter((h) => !h.synced).length;
       const status = orderSync.running ? "syncing…" : orderSync.error ? `⚠ ${orderSync.error}` :
         orderSync.lastOk ? `team history · synced ${new Date(orderSync.lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "team history";
       const noIms = !imsSession() && all.some((h) => orderSos(h).length);
-      $("histSummary").innerHTML = `${list.length === all.length ? `${all.length} orders` : `${list.length} of ${all.length} orders`} · ${sumQty.toLocaleString("en-IN")} units · <span title="Total PI value (after margin and GST) of these orders. Cancelled PIs are left out.${nEst ? ` ${nEst} order${nEst === 1 ? " has" : "s have"} no saved PI value and ${nEst === 1 ? "is" : "are"} counted at MRP.` : ""}"><b>&#8377;${shortInr(sumVal)}</b> PI value${nEst ? "*" : ""}</span>${nCancelled ? ` · ${nCancelled} cancelled` : ""}${orderSync.running || orderSync.error ? ` · ${escapeHtml(status)}` : ""}` +
+      const totalsHtml = inCancelled
+        ? `<span title="These PIs were cancelled in IMS and aren't counted anywhere.">not counted</span>`
+        : `${sumQty.toLocaleString("en-IN")} units · <span title="Total PI value (after margin and GST) of these PIs. Cancelled PIs are left out.${nEst ? ` ${nEst} order${nEst === 1 ? " has" : "s have"} no saved PI value and ${nEst === 1 ? "is" : "are"} counted at MRP.` : ""}"><b>&#8377;${shortInr(sumVal)}</b> PI value${nEst ? "*" : ""}</span>`;
+      $("histSummary").innerHTML = `<b>${list.length === allLive ? `${allLive} ${word(allLive)}` : `${list.length} of ${allLive} ${word(allLive)}`}</b>${list.length || inCancelled ? ` · ${totalsHtml}` : ""}${hiddenCancelled ? ` · <button type="button" class="hist-more" id="histShowCancelled">+${hiddenCancelled} cancelled</button>` : ""}${orderSync.running || orderSync.error ? ` · ${escapeHtml(status)}` : ""}` +
         (waiting ? `<span class="sync-pill" title="Saved on this device; shared with the team when online">${waiting} waiting to sync</span>` : "") +
         (noIms ? ` · <button type="button" class="otp-link hist-ims" id="histConnectIms" title="IMS needs a fresh code once a day to show order status">Show IMS status</button>` : "");
+      const sc = $("histShowCancelled");
+      if (sc) sc.onclick = () => { payFilter = "cancelled"; fx.tap && fx.tap(); renderOrderHistory(); };
       const ci = $("histConnectIms");
       if (ci) ci.onclick = () => needIms(() => loadHistoryStatuses(true));
+      if (!list.length && hiddenCancelled) {
+        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">No PIs that went through match. ${hiddenCancelled} cancelled PI${hiddenCancelled === 1 ? " matches" : "s match"}: <button type="button" class="hist-more" id="histShowCancelled2">show ${hiddenCancelled === 1 ? "it" : "them"}</button></td></tr>`;
+        $("histShowCancelled2").onclick = () => { payFilter = "cancelled"; fx.tap && fx.tap(); renderOrderHistory(); };
+        return;
+      }
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${inCancelled && !hiddenCancelled && !list.length && !$("histSearch").value.trim() ? "No cancelled PIs. 🎉" : all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
         return;
       }
       body.innerHTML = "";
@@ -2990,7 +3021,7 @@
           <td data-label="SKUs" class="m-hide">${(h.rows || []).length}</td>
           <td data-label="Total Qty" class="m-hide">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
           <td data-label="PI Value" class="m-hide">${orderValueHtml(val)}</td>
-          <td class="pay-cell">${payCellHtml(h, me)}</td>
+          <td class="pay-cell">${val.cancelled ? `<span class="muted" title="Cancelled in IMS: no payment needed">No payment needed</span>` : payCellHtml(h, me)}</td>
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
             <button class="btn btn-sm btn-primary" data-act="load">Load</button>
             <button class="btn btn-sm" data-act="csv">CSV</button>
@@ -4908,7 +4939,7 @@
     function isStalePending(h) {
       const me = appSession()?.email || "";
       const d = historyDate(h);
-      return h.placed_by === me && payStatus(h) === "pending" && ((h.ims && h.ims.so_numbers) || []).length > 0 && d && Date.now() - d.getTime() > 7 * DAY;
+      return h.placed_by === me && payStatus(h) === "pending" && !isCancelledPi(h) && ((h.ims && h.ims.so_numbers) || []).length > 0 && d && Date.now() - d.getTime() > 7 * DAY;
     }
     function renderPayNudge() {
       const box = $("payNudge");
