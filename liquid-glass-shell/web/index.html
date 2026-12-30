@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Liquid glass playground</title>
+<meta name="claude:search" content="An interactive liquid glass shader demo in the style of a desktop shell. Move the mouse to drag a refracting lens over a wallpaper, open windows or a moving video, and click to switch between five glass looks. Has a dock, menu bar, search, tabbed file window, clock widget, light and dark modes and sliders for refraction, blur, colour fringe and more. Companion page to the Liquid Glass Shell app for Windows.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#15181d;--ink2:rgba(21,24,29,.74);--fill:rgba(255,255,255,.42);--hot:rgba(255,255,255,.72);--line:rgba(11,18,32,.14);--track:rgba(11,18,32,.18);--accent:#0a6cff;--paper:rgba(255,255,255,.72);--seg:rgba(255,255,255,.94)}
+:root.dark{color-scheme:dark;--ink:#f6f7f9;--ink2:rgba(246,247,249,.76);--fill:rgba(255,255,255,.12);--hot:rgba(255,255,255,.22);--line:rgba(255,255,255,.16);--track:rgba(255,255,255,.22);--accent:#4da3ff;--paper:rgba(27,30,36,.55);--seg:rgba(255,255,255,.26)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#1b2f55;color:var(--ink);font:14px/1.4 Inter,"Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button,input{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass{position:fixed;transform-origin:50% 0;transition:transform .34s cubic-bezier(.3,1.5,.5,1),opacity .18s}
+.glass.off{opacity:0;transform:scale(.88);pointer-events:none;visibility:hidden;transition:transform .16s,opacity .14s,visibility 0s .16s}
+
+#bar{left:8px;right:8px;top:6px;height:44px;border-radius:22px;display:flex;align-items:center;gap:2px;padding:0 6px}
+#bar b{padding:0 8px;font-weight:650;white-space:nowrap}
+#bar button{height:36px;min-width:40px;padding:0 12px;border-radius:18px;display:grid;place-items:center;white-space:nowrap}
+#bar button:hover{background:var(--hot)}
+#bar button[aria-pressed=true]{background:var(--seg);font-weight:600}
+#bar .gap{flex:1}
+#time{padding:0 10px;font-weight:500;white-space:nowrap}
+
+#lens{width:240px;height:240px;border-radius:120px;left:0;top:0;pointer-events:none;transition:opacity .2s;display:grid;place-items:end center}
+#name{position:absolute;top:100%;margin-top:14px;padding:7px 15px;border-radius:17px;left:50%;transform:translateX(-50%);font-weight:600;white-space:nowrap;background:var(--paper)}
+
+#panel{right:14px;top:64px;width:316px;max-height:calc(100dvh - 168px);border-radius:26px;padding:16px 18px;overflow-y:auto;scrollbar-width:none}
+#panel h2,#files h2{font-size:17px;line-height:1.2;margin:0 0 10px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);background:var(--track);border-radius:12px;padding:2px;margin-bottom:10px}
+.seg button{height:36px;border-radius:10px;font-size:13px;color:var(--ink2)}
+.seg button[aria-pressed=true]{background:var(--seg);color:var(--ink);font-weight:600}
+#panel label{display:grid;grid-template-columns:104px 1fr 38px;align-items:center;height:32px;font-size:13.5px}
+#panel output{text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums;font-size:13px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:32px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(var(--accent),var(--accent)) 0/var(--p,50%) 100% no-repeat,var(--track)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:2px;background:var(--accent)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-7px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.wide{width:100%;height:40px;margin-top:8px;border-radius:12px;background:var(--fill);font-weight:500}
+.wide:hover{background:var(--hot)}
+
+#dock{left:50%;bottom:12px;height:76px;border-radius:26px;translate:-50% 0;display:flex;align-items:flex-end;gap:7px;padding:10px}
+#dock button{--k:1;width:calc(54px*var(--k));height:calc(54px*var(--k));border-radius:calc(13px*var(--k));display:grid;place-items:center;color:#fff;position:relative;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.26)}
+#dock button svg{width:58%;height:58%;stroke-width:1.6}
+#dock button:active{filter:brightness(.85)}
+#dock button::before{content:attr(aria-label);position:absolute;bottom:calc(100% + 12px);left:50%;translate:-50% 0;padding:5px 11px;border-radius:13px;background:var(--paper);color:var(--ink);font-size:13px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none;backdrop-filter:blur(8px)}
+#dock button:hover::before{opacity:1}
+#dock button[data-open=true]::after{content:"";position:absolute;bottom:-7px;width:4px;height:4px;border-radius:2px;background:var(--ink)}
+
+#files{left:max(14px,calc(50vw - 560px));top:120px;width:min(620px,calc(100vw - 28px));height:min(400px,calc(100dvh - 240px));border-radius:24px;display:grid;grid-template:46px 42px 1fr/minmax(0,1fr);padding:0 10px 10px;touch-action:none}
+.tabs{display:flex;align-items:center;gap:6px;cursor:grab}
+.tab{display:flex;align-items:center;height:32px;border-radius:16px;background:var(--fill);flex:0 1 170px}
+.tab.on{background:var(--seg);font-weight:600}
+.tab button:first-child{flex:1;height:100%;padding-left:14px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{width:32px;height:32px;border-radius:16px;display:grid;place-items:center;flex:none}.x:hover{background:var(--hot)}.x svg{width:14px;height:14px;stroke-width:2.6}
+.tools{display:flex;align-items:center;gap:4px}
+.tools .x svg{width:18px;height:18px;stroke-width:2}
+.tools .x:disabled{opacity:.35;cursor:default;background:none}
+#crumb{margin-left:6px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list{background:var(--paper);border-radius:15px;overflow-y:auto;padding:10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));align-content:start;gap:4px}
+#list button{padding:10px 4px;border-radius:14px;display:grid;justify-items:center;gap:6px;font-size:13px}
+#list button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list button:hover{background:var(--line)}
+#list svg{width:54px;height:54px}
+#list p{grid-column:1/-1;text-align:center;color:var(--ink2);margin:40px 0}
+
+#search{left:50%;translate:-50% 0;top:18dvh;width:min(620px,calc(100vw - 28px));border-radius:28px;padding:0 10px}
+#search>div:first-child{display:flex;align-items:center;gap:14px;height:60px;padding:0 12px}
+#q{flex:1;border:0;background:none;outline:0;font-size:21px;user-select:text;-webkit-user-select:text}
+#q::placeholder{color:var(--ink2);opacity:.8}
+#hits{display:grid;padding-bottom:10px}
+#hits button{display:flex;align-items:center;gap:14px;height:46px;padding:0 16px;border-radius:20px;text-align:left}
+#hits button span{flex:1;font-weight:500}#hits small{font-size:13px;color:var(--ink2)}
+#hits .on{background:var(--accent);color:#fff}#hits .on small{color:rgba(255,255,255,.85)}
+
+#clock{left:18px;top:68px;width:150px;height:150px;border-radius:28px}
+#clock svg{width:100%;height:100%;display:block}
+#fail{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:24px;background:#1b2f55;color:#fff;font-size:17px}
+/* Page content can't be refracted by the canvas, so glass panels never overlap each other */
+.searching #panel,.searching #files,.searching #clock,.searching #lens{opacity:0!important;pointer-events:none}
+@media(max-width:1000px){#clock{display:none}}
+@media(max-width:700px){#bar b,#time{display:none}#bar button{padding:0 9px}#panel{left:8px;right:8px;width:auto;top:auto;bottom:100px;max-height:44dvh}.sheet #name{display:none}#lens{width:180px;height:180px}
+#dock{gap:5px;padding:9px;height:64px;border-radius:22px}#dock button{width:44px;height:44px;border-radius:11px}#dock button::before{display:none}#files{left:8px;width:calc(100vw - 16px);top:64px}}
+@media(prefers-reduced-motion:reduce){.glass,.glass.off{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Glass scene. Click to switch looks."></canvas>
+<div id="clock" class="glass" aria-hidden="true"><svg viewBox="0 0 150 150"></svg></div>
+<div id="lens" class="glass"><div id="name" role="status">Clear</div></div>
+<section id="files" class="glass off" aria-label="Files">
+  <div class="tabs" id="tabs"></div>
+  <div class="tools"><button class="x" id="back" aria-label="Back"></button><button class="x" id="fwd" aria-label="Forward"></button><span id="crumb"></span></div>
+  <div id="list"></div>
+</section>
+<header id="bar" class="glass"><svg class="i" style="margin-left:10px"><use href="#drop"/></svg><b>Liquid glass</b><div id="scenes" style="display:contents"></div><span class="gap"></span>
+  <button id="bsearch" aria-label="Search"><svg class="i"><use href="#find"/></svg></button><button id="bpanel" aria-label="Glass settings"><svg class="i"><use href="#ctl"/></svg></button><span id="time"></span></header>
+<aside id="panel" class="glass" aria-label="Glass settings">
+  <h2>Glass settings</h2>
+  <div class="seg" id="looks"></div>
+  <div class="seg" id="themes"></div>
+  <div id="rows"></div>
+  <button class="wide" id="reset">Reset this look</button>
+</aside>
+<nav id="dock" class="glass" aria-label="Dock"></nav>
+<div id="search" class="glass off" role="dialog" aria-label="Search"><div><svg class="i" style="width:24px;height:24px"><use href="#find"/></svg><input id="q" type="text" placeholder="Search looks, scenes and files" autocomplete="off" spellcheck="false" aria-label="Search"></div><div id="hits"></div></div>
+<input type="file" id="pick" accept="video/*,image/*" hidden>
+<div id="fail">This page needs WebGL 2, which this browser or device has turned off.</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="drop" viewBox="0 0 24 24"><path d="M12 3S5.500 10.500 5.500 15a6.500 6.500 0 0 0 13 0C18.500 10.500 12 3 12 3Z"/></symbol>
+<symbol id="find" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6"/><path d="m15 15 5 5"/></symbol>
+<symbol id="ctl" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="6" rx="3"/><rect x="4" y="13.500" width="16" height="6" rx="3"/><path d="M8 8h.01M16 16.500h.01"/></symbol>
+<symbol id="folder" viewBox="0 0 24 24"><path d="M4 18.500V6h6l2 2.500h8v10Z"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 10 3.900a8 8 0 1 0 9.500 10.600Z"/></symbol>
+<symbol id="look" viewBox="0 0 24 24"><circle cx="9" cy="12" r="5.500"/><circle cx="15" cy="12" r="5.500"/></symbol>
+<symbol id="wall" viewBox="0 0 24 24"><path d="M4 5h16v14H4Zm0 12 5.500-4 3.500 3 3.500-4 3.500 3.500"/><circle cx="9" cy="9.500" r="1.500"/></symbol>
+<symbol id="win" viewBox="0 0 24 24"><path d="M3.500 9V5h12v4M8.500 9h12v10h-12Zm0 3h12"/></symbol>
+<symbol id="vid" viewBox="0 0 24 24"><path d="M4 5.500h16v13H4Zm6 3.500v6l5-3Z"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 16V4.500M7 9.500l5-5 5 5M4.500 19.500h15"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path d="M14.500 5.500 8 12l6.500 6.500"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path d="M9.500 5.500 16 12l-6.500 6.500"/></symbol>
+<symbol id="doc" viewBox="0 0 24 24"><path d="M6 3.500h8L18.500 8v12.500H6ZM14 3.500V8h4.500M9 12.500h6.500M9 16h6.500"/></symbol>
+<symbol id="dir" viewBox="0 0 64 64"><path d="M5 15a5 5 0 0 1 5-5h14l6 6h24a5 5 0 0 1 5 5v5H5Z" fill="#2f86e8" stroke="none"/><rect x="5" y="21" width="54" height="33" rx="6" fill="#63adfa" stroke="none"/></symbol>
+</defs></svg>
+
+<script>
+{
+// ---------------------------------------------------------------- shaders
+// GLSL port of shaders/glass.hlsl and shaders/scene.hlsl. Keep them in step.
+const VS=`#version 300 es
+uniform vec4 uQuad; uniform vec2 uSize; out vec2 uv;
+void main(){vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1);uv=c;vec2 p=uQuad.xy+c*uQuad.zw;vec2 n=p/uSize*2.-1.;gl_Position=vec4(n.x,-n.y,0,1);}`;
+const GLASS=`#version 300 es
+precision highp float; precision highp int;
+uniform sampler2D uScene; uniform vec2 uSize;
+uniform vec4 gRect,gShape,gOptic,gTint,gLight,gRipple; uniform float gScale,gDark;
+out vec4 o;
+float sdf(vec2 p){const float n=2.35;float r=min(gShape.x,min(gRect.z,gRect.w));vec2 q=abs(p)-gRect.zw+r;vec2 m=max(q,.0001);
+  return pow(pow(m.x,n)+pow(m.y,n),1./n)+min(max(q.x,q.y),0.)-r;}
+vec2 nrm(vec2 p){vec2 e=vec2(.75,0);vec2 g=vec2(sdf(p+e.xy)-sdf(p-e.xy),sdf(p+e.yx)-sdf(p-e.yx));return g/max(length(g),.0001);}
+float soft(float d,float s){float x=max(d+s,0.)/(s*2.);return exp(-x*x*2.2);}
+vec3 tap(vec2 px,float lod){px/=uSize;return textureLod(uScene,vec2(px.x,px.y),lod).rgb;}
+vec3 blurAt(vec2 px,float r){if(r<.6)return tap(px,0.);float lod=max(log2(r*.55),0.);vec3 s=vec3(0);
+  for(int i=0;i<12;i++){float a=float(i)*2.39996323;s+=tap(px+vec2(cos(a),sin(a))*sqrt((float(i)+.5)/12.)*r,lod);}return s/12.;}
+vec2 bend(vec3 n,float ior,float t){vec3 r=refract(vec3(0,0,-1),n,1./ior);return r.xy/max(-r.z,.2)*t;}
+void main(){
+  float s=gScale;vec2 px=vec2(gl_FragCoord.x,uSize.y-gl_FragCoord.y),p=px-gRect.xy;
+  float d=sdf(p),cover=clamp(.5-d,0.,1.);
+  float sh=(soft(sdf(p-vec2(0,9.*s)),20.*s)*.30+soft(sdf(p-vec2(0,1.5*s)),3.*s)*.16)*gLight.w*gOptic.w;
+  if(cover<=0.){o=vec4(0,0,0,sh);return;}
+  vec2 n=nrm(p);float depth=max(-d,0.),rim=max(min(gShape.y,min(gRect.z,gRect.w)),1.);
+  float u=1.-clamp(depth/rim,0.,1.),u4=u*u*u*u,h=pow(max(1.-u4,.0001),.25);
+  float slope=min(u*u*u/pow(max(1.-u4,.0001),.75),5.);
+  vec3 N=normalize(vec3(n*slope,1));
+  if(gRipple.z>=0.){vec2 rp=px-gRipple.xy;float dist=length(rp),b=(dist-gRipple.z*620.*s)/(34.*s);
+    float w=sin(b*3.)*exp(-b*b)*exp(-gRipple.z*3.2)*gRipple.w;N=normalize(N+vec3(rp/max(dist,1.)*w,0));}
+  float thick=rim*(.55+h)*gShape.z;vec2 base=px-p*gOptic.z,bd=bend(N,1.5,thick);
+  float blur=gOptic.x*mix(.25,1.,smoothstep(.2,1.1,depth/rim));vec3 c;
+  if(gShape.w>.001&&dot(bd,bd)>.25){float k=.13*gShape.w;
+    c=vec3(blurAt(base+bend(N,1.5-k,thick),blur).r,blurAt(base+bd,blur).g,blurAt(base+bend(N,1.5+k,thick),blur).b);}
+  else c=blurAt(base+bd,blur);
+  const vec3 L=vec3(.2126,.7152,.0722);float lo=dot(tap(px,6.),L),clash=gDark>.5?lo:1.-lo;
+  c=mix(vec3(dot(c,L)),c,gOptic.y);
+  c=mix(c,gTint.rgb,mix(gTint.a,max(gTint.a,gRipple.w<.9?.66:gTint.a),smoothstep(.42,.95,clash)));
+  float f=dot(n,normalize(vec2(-.55,-.84)));vec2 tp=gLight.xy-px;
+  float near=exp(-dot(tp,tp)/(2.*110.*110.*s*s)),edge=exp(-depth/(1.15*s)),sheen=u*u*u;
+  float lit=pow(clamp(f,0.,1.),1.6)+.62*pow(clamp(-f,0.,1.),2.4)+.16;
+  c+=gLight.z*(edge*(.62*lit+.55*near)+sheen*(.15*clamp(f,0.,1.)+.10*near)+.045*near);
+  c*=1.-.16*sheen*clamp(-f,0.,1.);c*=1.-.10*(1.-gDark)*edge*(1.-lit);
+  c+=(fract(sin(dot(px,vec2(12.9898,78.233)))*43758.5453)-.5)/255.;
+  float a=cover*gOptic.w;o=vec4(clamp(c,0.,1.)*a,a+sh*(1.-a));
+}`;
+const COPY=`#version 300 es
+precision highp float;uniform sampler2D uTex;uniform vec4 uFit;in vec2 uv;out vec4 o;void main(){o=texture(uTex,uFit.xy+uv*uFit.zw);}`;
+const SCENE=`#version 300 es
+precision highp float;uniform float uT,uKind;uniform vec2 uSize;in vec2 uv;out vec4 o;
+vec3 dunes(vec2 p,float A,float t){vec3 c=mix(vec3(.10,.22,.42),vec3(.98,.62,.42),smoothstep(0.,.62,p.y));vec2 s=p-vec2(A*.64,.36);
+  c=mix(c,vec3(1,.93,.78),smoothstep(.101,.099,length(s)));c+=vec3(.5,.28,.12)*exp(-length(s)*4.5);
+  for(int k=0;k<6;k++){float K=float(k),f=K/5.;float y=.46+f*.40+.055*sin(p.x*(1.7+f*1.3)+K*2.1+t*.03*(1.+f))+.022*sin(p.x*(4.3-f)+K*4.7);
+    vec3 h=mix(vec3(.80,.42,.40),vec3(.09,.09,.22),f);h+=.16*(1.-f)*exp(-max(p.y-y,0.)*26.);h-=.05*step(.5,fract((p.y-y)*(26.-f*10.)))*(1.-f*.4);
+    c=mix(c,h,smoothstep(0.,.0016,p.y-y));}return c;}
+vec3 reel(vec2 q,float A,float t){vec2 p=vec2((q.x-.5)*A,q.y-.5);vec3 c=mix(vec3(.03,.10,.16),vec3(.02,.32,.40),q.y);
+  vec2 w=p+.10*vec2(sin(p.y*5.+t),cos(p.x*4.-t*.8));float b=sin(w.x*15.+w.y*9.+t*1.4);
+  c=mix(c,vec3(.98,.42,.26),smoothstep(.72,.76,b));c=mix(c,vec3(1,.84,.48),smoothstep(.94,.96,b));
+  for(int k=0;k<7;k++){float K=float(k),a=t*(.25+.05*K)+K*1.7;vec2 m=vec2(cos(a)*(.35+.07*K),sin(a*1.3)*.36);float r=.045+.018*mod(K,3.),d=length(p-m)-r;
+    vec3 e=mix(vec3(.96,.95,.90),vec3(.12,.62,.70),fract(sin(K*127.1+935.1)*43758.5453));e*=.75+.5*clamp(.5-(p.y-m.y)/(r*2.),0.,1.);c=mix(c,e,smoothstep(.002,0.,d));}return c;}
+void main(){float A=uSize.x/uSize.y;o=vec4(uKind<.5?dunes(vec2(uv.x*A,uv.y),A,uT):reel(uv,A,uT),1);}`;
+
+// ------------------------------------------------------------------ state
+const $=i=>document.getElementById(i),icon=n=>`<svg class="i"><use href="#${n}"/></svg>`;
+const LOOKS=[["Clear",{ref:1.6,rim:24,blur:1.2,disp:.5,tint:.10,sat:1.2,light:1,shadow:.9}],["Frosted",{ref:.9,rim:20,blur:11,disp:.15,tint:.34,sat:1.35,light:.8,shadow:.85}],
+["Prism",{ref:2,rim:30,blur:.4,disp:1.6,tint:.06,sat:1.3,light:1.2,shadow:1}],["Deep",{ref:2.6,rim:40,blur:2.5,disp:.5,tint:.16,sat:1.25,light:1.1,shadow:1.2}],["Quiet",{ref:.55,rim:14,blur:22,disp:0,tint:.58,sat:1.1,light:.5,shadow:.6}]];
+const ROWS=[["ref","Refraction",0,3],["rim","Edge depth",4,60],["blur","Blur",0,40],["disp","Colour fringe",0,2],["tint","Tint",0,1],["sat","Saturation",0,2],["light","Highlights",0,2],["shadow","Shadow",0,2],["radius","Corner radius",8,40]];
+const SCENES=[["Wallpaper","wall"],["Windows","win"],["Video","vid"],["Your own","up"]];
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches,small=innerWidth<=700;
+const S={look:0,scene:1,theme:"auto",g:{...LOOKS[0][1],radius:24}};
+try{const v=JSON.parse(localStorage.getItem("liquid-glass")||"{}");if(LOOKS[v.look])S.look=v.look;if(v.scene>=0&&v.scene<3)S.scene=v.scene;if(/^(auto|light|dark)$/.test(v.theme))S.theme=v.theme;
+  S.g={...LOOKS[S.look][1],radius:24};for(const[k,,a,b]of ROWS)if(Number.isFinite(v.g?.[k]))S.g[k]=Math.min(b,Math.max(a,v.g[k]))}catch{}
+const save=()=>{try{localStorage.setItem("liquid-glass",JSON.stringify(S))}catch{}};
+let mx=innerWidth*(small?.5:.42),my=innerHeight*.42,lx=mx,ly=my,ripple=[0,0,-9],onPanel=false,start=performance.now(),dark=false,media=null;
+const shown={...S.g};   // eased copy of the look, so switching flows instead of snapping
+
+// --------------------------------------------------------------------- GL
+const cv=$("gl"),gl=cv.getContext("webgl2",{alpha:false,antialias:false,powerPreference:"high-performance"});
+if(!gl){$("fail").style.display="grid";throw new Error("WebGL 2 unavailable")}
+const make=fs=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,s);gl.compileShader(h);
+  if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);
+  if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));
+  const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i);u[a.name]=gl.getUniformLocation(p,a.name)}return{p,u}};
+const tex=min=>{const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,min);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);return t};
+const glass=make(GLASS),copy=make(COPY),scene=make(SCENE),winTex=tex(gl.LINEAR),mediaTex=tex(gl.LINEAR),fbo=gl.createFramebuffer();
+let sceneTex=null,W=0,H=0,R=1;
+gl.bindVertexArray(gl.createVertexArray());
+
+// Fake app windows, drawn once per size: text and rules show the bending best.
+function drawWindows(){
+  const c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");x.scale(R,R);const w=W/R,h=H/R;
+  const win=(X,Y,a,b,title,body,bg)=>{x.save();x.shadowColor="rgba(0,0,0,.4)";x.shadowBlur=40*R;x.shadowOffsetY=14*R;x.fillStyle=bg;x.beginPath();x.roundRect(X,Y,a,b,10);x.fill();x.restore();
+    x.save();x.beginPath();x.roundRect(X,Y,a,b,10);x.clip();x.fillStyle=dark?"rgba(255,255,255,.07)":"rgba(0,0,0,.06)";x.fillRect(X,Y,a,34);x.fillStyle=bg==="#14181f"||dark?"#e8ebf0":"#22262d";x.font="600 13px Inter,Segoe UI,sans-serif";x.fillText(title,X+16,Y+22);body(X,Y+34,a,b-34);x.restore()};
+  const ink=dark?"#e8ebf0":"#22262d",bg=dark?"#20242b":"#fbfbf9";
+  const wrap=(t,X,Y,mw,lh)=>{let l="";for(const k of t.split(" ")){if(x.measureText(l+k).width>mw){x.fillText(l,X,Y);l="";Y+=lh}l+=k+" "}x.fillText(l,X,Y);return Y+lh};
+  win(w*.05,h*.13,Math.min(500,w*.8),h*.62,"Notes",(X,Y,a)=>{x.fillStyle=ink;x.font="700 30px Inter,Segoe UI,sans-serif";let y=wrap("Glass bends light",X+28,Y+54,a-56,36);x.font="400 16px Inter,Segoe UI,sans-serif";
+    for(const t of["A flat pane only shifts what is behind it. A curved edge does more: each ray leaves at its own angle, so straight lines arrive curved.","Slide the lens across this paragraph. The middle stays put while letters near the rim stretch, wrap and split into colour.","Blur is a separate step. Turn it to zero and the glass still looks like glass, because the bending is what the eye reads."])y=wrap(t,X+28,y+16,a-56,26)},bg);
+  if(w>820)win(w*.40,h*.24,Math.min(440,w*.4),h*.46,"Budget",(X,Y,a,b)=>{x.font="500 14px Inter,Segoe UI,sans-serif";["Rent","Food","Travel","Books","Music","Power","Savings"].forEach((n,i)=>{const y=Y+26+i*(b-30)/7;x.fillStyle=ink;x.fillText(n,X+20,y+5);
+    x.fillStyle=["#e8553a","#f2a33a","#2c9c8f","#3b78d8","#8a5bd0","#d84a86","#57a34a"][i];x.fillRect(X+92,y-9,(a-120)*[.95,.62,.4,.22,.3,.5,.78][i],19)})},bg);
+  if(w>820)win(w*.20,h*.58,Math.min(420,w*.4),h*.25,"Terminal",(X,Y,a)=>{x.font="14px ui-monospace,Consolas,monospace";["$ build --release","  glass.hlsl    vs_5_0  ok","  glass.hlsl    ps_5_0  ok","  scene.hlsl    ps_5_0  ok","$ _"].forEach((t,i)=>{x.fillStyle=i%4?"#9fb0c3":"#7ee0a8";x.fillText(t,X+18,Y+28+i*24)})},"#14181f");
+  gl.bindTexture(gl.TEXTURE_2D,winTex);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)}
+function size(){
+  R=Math.min(devicePixelRatio||1,2,Math.sqrt(4.2e6/(innerWidth*innerHeight)));W=cv.width=Math.max(2,Math.round(innerWidth*R));H=cv.height=Math.max(2,Math.round(innerHeight*R));
+  if(sceneTex)gl.deleteTexture(sceneTex);sceneTex=tex(gl.LINEAR_MIPMAP_LINEAR);gl.texStorage2D(gl.TEXTURE_2D,Math.floor(Math.log2(Math.max(W,H)))+1,gl.RGBA8,W,H);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTex,0);drawWindows()}
+
+const quad=(P,x,y,w,h)=>{gl.useProgram(P.p);gl.uniform4f(P.u.uQuad,x,y,w,h);gl.uniform2f(P.u.uSize,W,H)};
+const tint={light:[247/255,249/255,252/255],dark:[20/255,23/255,28/255]};
+function pane(el,o={}){
+  if(el.offsetParent===null&&getComputedStyle(el).display==="none")return;
+  const a=+getComputedStyle(el).opacity;if(a<.01)return;const b=el.getBoundingClientRect(),m=64*R,g=shown,t=dark?tint.dark:tint.light;
+  quad(glass,b.left*R-m,b.top*R-m,b.width*R+2*m,b.height*R+2*m);const u=glass.u;
+  gl.uniform4f(u.gRect,(b.left+b.width/2)*R,(b.top+b.height/2)*R,b.width*R/2,b.height*R/2);
+  gl.uniform4f(u.gShape,(o.radius??g.radius)*R,(o.rim??g.rim)*R,g.ref,g.disp);
+  gl.uniform4f(u.gOptic,Math.max(g.blur,o.blur??0)*R,g.sat,(o.magnify??0)*g.ref,a);
+  gl.uniform4f(u.gTint,...t,Math.max(g.tint,o.tint??0));gl.uniform4f(u.gLight,mx*R,my*R,g.light,g.shadow*(o.shadow??1));
+  const age=(performance.now()-start)/1000-ripple[2];gl.uniform4f(u.gRipple,ripple[0]*R,ripple[1]*R,age<1.6?age:-1,o.lens?1:.55);
+  gl.uniform1f(u.gScale,R);gl.uniform1f(u.gDark,dark?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+
+let last=0;
+function frame(now){
+  requestAnimationFrame(frame);const dt=Math.min((now-last)/1000,.05);last=now;const t=(now-start)/1000;
+  const e=calm?1:1-Math.exp(-dt*9);for(const k in S.g)shown[k]+=(S.g[k]-shown[k])*e;
+  const f=calm?1:1-Math.exp(-dt*14);lx+=(mx-lx)*f;ly+=(my-ly)*f;const L=$("lens");L.style.transform=`translate(${lx-L.offsetWidth/2}px,${ly-L.offsetHeight/2}px)`;
+  gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.disable(gl.BLEND);
+  // The scene texture is stored upside down relative to the page's y axis, so flip it once here.
+  const flip=(P)=>gl.uniform4f(P.u.uQuad,0,H,W,-H);
+  const own=S.scene===3&&media&&(media.videoWidth||media.naturalWidth);
+  if(own){const w=media.videoWidth||media.naturalWidth,h=media.videoHeight||media.naturalHeight,k=Math.max(W/w,H/h),a=W/(w*k),b=H/(h*k);gl.bindTexture(gl.TEXTURE_2D,mediaTex);
+    if(media.videoWidth||!media.sent){gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,media);media.sent=true}
+    quad(copy,0,0,W,H);flip(copy);gl.uniform4f(copy.u.uFit,(1-a)/2,(1-b)/2,a,b);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}
+  else{quad(scene,0,0,W,H);flip(scene);gl.uniform1f(scene.u.uT,calm&&S.scene!==2?20:t+20);gl.uniform1f(scene.u.uKind,S.scene===2?1:0);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+    if(S.scene===1){gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.bindTexture(gl.TEXTURE_2D,winTex);quad(copy,0,0,W,H);flip(copy);gl.uniform4f(copy.u.uFit,0,0,1,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4)}}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,sceneTex);gl.generateMipmap(gl.TEXTURE_2D);
+  gl.disable(gl.BLEND);quad(copy,0,0,W,H);gl.uniform4f(copy.u.uFit,0,0,1,1);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  pane($("clock"),{radius:shown.radius+4,blur:3,magnify:.03});
+  pane(L,{radius:999,rim:shown.rim*1.7,magnify:.09,lens:1,shadow:1.2});
+  pane($("files"),{blur:9,tint:.3,shadow:1.3});pane($("bar"),{radius:22,rim:12,blur:5,shadow:.55});pane($("dock"),{radius:Math.min(shown.radius+2,38)});
+  pane($("panel"),{blur:16,tint:.42,shadow:1.2});pane($("search"),{blur:18,tint:.46,shadow:1.3})}
+
+// ------------------------------------------------------------- interface
+function paint(){
+  dark=S.theme==="dark"||S.theme==="auto"&&(document.documentElement.dataset.theme?document.documentElement.dataset.theme==="dark":matchMedia("(prefers-color-scheme:dark)").matches);
+  document.documentElement.classList.toggle("dark",dark);
+  const custom=Object.entries(LOOKS[S.look][1]).some(([k,v])=>Math.abs(S.g[k]-v)>.001);
+  $("name").textContent=LOOKS[S.look][0]+(custom?", adjusted":"");
+  const press=(id,v)=>{for(const b of $(id).children)b.setAttribute("aria-pressed",b.dataset.v===String(v))};press("looks",custom?-1:S.look);press("themes",S.theme);press("scenes",S.scene);
+  for(const[k,,a,b]of ROWS){const i=$("r-"+k);i.value=S.g[k];i.style.setProperty("--p",(S.g[k]-a)/(b-a)*100+"%");i.nextElementSibling.textContent=S.g[k]<10?S.g[k].toFixed(1):Math.round(S.g[k])}
+  $("d-files").dataset.open=!$("files").classList.contains("off");$("d-settings").dataset.open=!$("panel").classList.contains("off");save()}
+function setLook(i){S.look=(i+LOOKS.length)%LOOKS.length;Object.assign(S.g,LOOKS[S.look][1]);paint()}
+function setTheme(t){S.theme=t;paint();drawWindows()}
+function setScene(i){if(i===3){$("pick").value="";$("pick").click();return}S.scene=i;media?.pause?.();paint()}
+const isOpen=id=>!$(id).classList.contains("off");
+// Slide Files clear of the settings panel, or close the older of the two when there is no room.
+function settle(opened){
+  document.body.classList.toggle("searching",isOpen("search"));document.body.classList.toggle("sheet",isOpen("panel"));
+  const f=$("files");if(isOpen("files")&&isOpen("panel")){const room=$("panel").offsetLeft-12;
+    if(small||room<f.offsetWidth+8)$(opened==="files"?"panel":"files").classList.add("off");else if(f.offsetLeft+f.offsetWidth>room)f.style.left=room-f.offsetWidth+"px"}
+  const c=$("clock");c.classList.toggle("off",isOpen("files")&&f.offsetLeft<c.offsetLeft+c.offsetWidth+8&&f.offsetTop<c.offsetTop+c.offsetHeight+8);
+  if(small&&opened==="panel"&&isOpen("panel"))my=innerHeight*.25}
+const show=(id,on)=>{const e=$(id);e.classList.toggle("off",!(on??e.classList.contains("off")));settle(id);paint()};
+const wave=(x,y)=>{ripple=[x,y,(performance.now()-start)/1000]};
+$("scenes").innerHTML=SCENES.map(([n,i],k)=>`<button data-v="${k}" aria-label="${n}">${small?icon(i):n}</button>`).join("");
+$("looks").innerHTML=LOOKS.map(([n],i)=>`<button data-v="${i}">${n}</button>`).join("");
+$("themes").innerHTML=[["auto","Auto"],["light","Light"],["dark","Dark"]].map(([v,n])=>`<button data-v="${v}">${n}</button>`).join("");
+$("rows").innerHTML=ROWS.map(([k,n,a,b])=>`<label for="r-${k}">${n}<input type="range" id="r-${k}" min="${a}" max="${b}" step="any"><output></output></label>`).join("");
+const DOCK=[["files","Files","folder","#1f7ae0",()=>show("files")],["search","Search","find","#3f4856",()=>openSearch()],["look","Next look","look","#7a55c7",()=>setLook(S.look+1)],["scene","Next scene","wall","#c2553a",()=>setScene((S.scene+1)%3)],["dark","Light or dark","moon","#1c2f55",()=>setTheme(dark?"light":"dark")],["settings","Glass settings","ctl","#5b6472",()=>show("panel")]];
+$("dock").innerHTML=DOCK.map(([id,n,i,c])=>`<button id="d-${id}" aria-label="${n}" style="background:${c}">${icon(i)}</button>`).join("");
+DOCK.forEach(([id,,,,f])=>$("d-"+id).onclick=e=>{wave(e.clientX||innerWidth/2,e.clientY||innerHeight-50);f()});
+const pickV=(id,f)=>$(id).addEventListener("click",e=>{const b=e.target.closest("button");if(b)f(b.dataset.v)});
+pickV("looks",v=>setLook(+v));pickV("themes",setTheme);pickV("scenes",v=>setScene(+v));
+$("rows").addEventListener("input",e=>{S.g[e.target.id.slice(2)]=+e.target.value;paint()});
+$("reset").onclick=()=>{S.g.radius=24;setLook(S.look)};$("bpanel").onclick=()=>show("panel");$("bsearch").onclick=()=>openSearch();
+$("pick").onchange=()=>{const f=$("pick").files[0];if(!f)return;if(media){media.pause?.();URL.revokeObjectURL(media.src)}const video=f.type.startsWith("video"),m=document.createElement(video?"video":"img");
+  if(video)Object.assign(m,{muted:true,loop:true,playsInline:true});m.onerror=()=>{$("name").textContent="That file can’t be played here"};m.src=URL.createObjectURL(f);if(video)m.play().catch(()=>{});media=m;S.scene=3;paint()};
+
+// Pointer: the lens follows it, gives way to panels, and a click changes the look.
+addEventListener("pointermove",e=>{if(e.pointerType==="mouse"||e.target===cv){mx=e.clientX;my=e.clientY}const over=e.target!==cv;if(over!==onPanel){onPanel=over;$("lens").style.opacity=over?0:1}
+  const d=$("dock").getBoundingClientRect(),near=!small&&e.pointerType==="mouse"&&my>d.top-10&&mx>d.left-20&&mx<d.right+20;
+  for(const b of $("dock").children){let k=1;if(near){const r=b.getBoundingClientRect(),x=(mx-r.left-r.width/2)/72;k=1+.5*Math.exp(-x*x)}b.style.setProperty("--k",k.toFixed(3))}});
+document.documentElement.addEventListener("pointerleave",()=>{for(const b of $("dock").children)b.style.setProperty("--k",1)});
+let down=null;
+cv.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY];mx=e.clientX;my=e.clientY;onPanel=false;$("lens").style.opacity=1});
+cv.addEventListener("pointerup",e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>8)return;down=null;if(!$("search").classList.contains("off")){show("search",false);return}wave(e.clientX,e.clientY);setLook(S.look+1)});
+addEventListener("keydown",e=>{if(e.key==="Escape"){show("search",false);return}if(e.target.id==="q"||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key>="1"&&e.key<="5")setLook(+e.key-1);else if(e.key==="/"){e.preventDefault();openSearch()}});
+
+// Files, with sample contents
+const TREE={Home:["Documents/","Pictures/","Music/","Projects/","Welcome.txt","Holiday list.txt"],Documents:["Letters/","Recipes.txt","Reading list.txt"],Letters:["To Grandma.txt"],Pictures:["Coast/","Mountains/","Sunrise.jpg","Harbour.jpg"],Coast:["Cliffs.jpg","Tide pools.jpg"],Mountains:["Ridge.jpg"],Music:["Practice.mp3"],Projects:["Glass shader/","Garden plan.txt"],"Glass shader":["glass.hlsl","scene.hlsl","Notes.txt"]};
+let tabs=[{h:["Home"],i:0},{h:["Pictures"],i:0}],cur=0;const at=t=>t.h[t.i];
+function files(){
+  $("tabs").innerHTML=tabs.map((t,i)=>`<div class="tab ${i===cur?"on":""}"><button data-t="${i}">${at(t)}</button><button class="x" data-c="${i}" aria-label="Close ${at(t)} tab">${icon("close")}</button></div>`).join("")+`<button class="x" id="add" aria-label="New tab">${icon("plus")}</button><span style="flex:1"></span><button class="x" id="fx" aria-label="Close window">${icon("close")}</button>`;
+  const t=tabs[cur];$("crumb").textContent=at(t);$("back").disabled=!t.i;$("fwd").disabled=t.i>=t.h.length-1;
+  $("list").innerHTML=(TREE[at(t)]||[]).map(n=>n.endsWith("/")?`<button data-go="${n.slice(0,-1)}"><svg class="i"><use href="#dir"/></svg><span>${n.slice(0,-1)}</span></button>`:`<button><svg class="i" style="stroke-width:1.1"><use href="#doc"/></svg><span>${n}</span></button>`).join("")||"<p>This folder is empty.</p>"}
+const go=n=>{const t=tabs[cur];t.h=[...t.h.slice(0,t.i+1),n];t.i++;files()};
+$("back").innerHTML=icon("left");$("fwd").innerHTML=icon("right");$("back").onclick=()=>{tabs[cur].i--;files()};$("fwd").onclick=()=>{tabs[cur].i++;files()};
+$("list").onclick=e=>{const b=e.target.closest("[data-go]");if(b)go(b.dataset.go)};
+$("tabs").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.id==="add"){tabs.push({h:["Home"],i:0});cur=tabs.length-1}else if(b.id==="fx"){show("files",false);return}
+  else if(b.dataset.c){tabs.splice(+b.dataset.c,1);if(!tabs.length){tabs=[{h:["Home"],i:0}];show("files",false)}if(cur>=tabs.length||cur>+b.dataset.c)cur=Math.max(0,cur-1)}else cur=+b.dataset.t;files()};
+let grab=null;$("tabs").onpointerdown=e=>{if(e.target.closest("button"))return;const b=$("files").getBoundingClientRect();grab=[e.clientX-b.left,e.clientY-b.top];$("tabs").setPointerCapture(e.pointerId)};
+$("tabs").onpointermove=e=>{if(!grab)return;const f=$("files");f.style.left=Math.min(isOpen("panel")?$("panel").offsetLeft-12-f.offsetWidth:innerWidth-90,Math.max(90-f.offsetWidth,e.clientX-grab[0]))+"px";f.style.top=Math.min(innerHeight-60,Math.max(54,e.clientY-grab[1]))+"px";settle("files")};
+$("tabs").onpointerup=$("tabs").onpointercancel=()=>grab=null;
+
+// Search
+const INDEX=[...LOOKS.map(([n],i)=>[n+" glass","Look","look",()=>setLook(i)]),...SCENES.map(([n,i],k)=>[k===3?"Open your own video or picture":n,"Scene",i,()=>setScene(k)]),["Dark mode","Appearance","moon",()=>setTheme("dark")],["Light mode","Appearance","moon",()=>setTheme("light")],["Glass settings","Panel","ctl",()=>show("panel",true)],
+  ...Object.keys(TREE).map(n=>[n,"Folder","folder",()=>{go(n);show("files",true)}])];
+let hits=[],sel=0;
+function find(){const q=$("q").value.trim().toLowerCase(),rank=n=>{n=n.toLowerCase();return n.startsWith(q)?0:n.includes(" "+q)?1:n.includes(q)?2:9};
+  hits=INDEX.filter(x=>rank(x[0])<9).sort((a,b)=>rank(a[0])-rank(b[0])).slice(0,innerHeight<560?3:6);sel=0;drawHits()}
+function drawHits(){$("hits").innerHTML=hits.map(([n,k,i],j)=>`<button data-j="${j}" class="${j===sel?"on":""}">${icon(i)}<span>${n}</span><small>${k}</small></button>`).join("")||`<p style="margin:4px 16px 12px">No matches. Try “prism” or “video”.</p>`}
+function openSearch(){$("q").value="";find();show("search",true);$("q").focus()}
+const run=j=>{const h=hits[j];if(!h)return;show("search",false);$("q").blur();h[3]()};
+$("q").oninput=find;$("q").onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();sel=(sel+(e.key==="ArrowDown"?1:hits.length-1))%Math.max(hits.length,1);drawHits()}else if(e.key==="Enter")run(sel)};
+$("hits").onclick=e=>{const b=e.target.closest("button");if(b)run(+b.dataset.j)};
+
+function clock(){const d=new Date(),s=d.getSeconds(),m=d.getMinutes()+s/60,h=d.getHours()%12+m/60;$("time").textContent=d.toLocaleString([],{weekday:"short",hour:"numeric",minute:"2-digit"});
+  let t="";for(let i=0;i<60;i+=i%5?1:1)t+=`<path d="M75 ${i%5?18:16}v${i%5?3:8}" transform="rotate(${i*6} 75 75)" stroke-width="${i%5?1:2.200}" opacity="${i%5?.5:1}"/>`;
+  $("clock").firstElementChild.innerHTML=`<g stroke="currentColor" stroke-linecap="round">${t}<path d="M75 82V45" stroke-width="5" transform="rotate(${h*30} 75 75)"/><path d="M75 83V29" stroke-width="3.400" transform="rotate(${m*6} 75 75)"/></g><path d="M75 88V26" stroke="#ff6a3d" stroke-width="1.600" stroke-linecap="round" transform="rotate(${s*6} 75 75)"/><circle cx="75" cy="75" r="3.500" fill="#ff6a3d"/>`}
+if(small)$("panel").classList.add("off");settle();
+files();clock();setInterval(clock,1000);paint();size();document.fonts?.ready.then(drawWindows);
+addEventListener("resize",()=>{size();settle("panel")});matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>{paint();drawWindows()});
+const themeWatch=new MutationObserver(()=>{const was=dark;paint();if(was!==dark)drawWindows()});themeWatch.observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

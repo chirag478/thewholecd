@@ -7,7 +7,7 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- Nothing yet.
+- **Side project, not part of THE WHOLE CD:** a *Liquid Glass Shell* demo for Windows 10 and 11 now lives in the `liquid-glass-shell/` folder, with a browser page for trying the glass effect. Nothing in the app you use changes.
 
 ## 1.9.1 — 2026-12-29
 

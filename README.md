@@ -138,6 +138,8 @@ apps-script/cd-clients.gs  optional: lets the app add/edit rows in the CD tracke
 docs/screenshots/        images used in this README
 ```
 
+`liquid-glass-shell/` is a separate side project (a Windows desktop demo with its own README). The site does not use or serve it.
+
 ---
 
 ## Running your own copy
