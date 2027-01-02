@@ -7,7 +7,8 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- Nothing yet.
+- **Samples always have their own section.** The *PI orders | Samples* switch in Order History is always there now, even before the first sample, so samples are easy to find and never mix with PIs. The Samples view shows what was given at MRP, marked *not revenue*.
+- **Samples never count as revenue.** Checked everywhere: PI totals and counts, the Pending / Paid tabs, the "waiting 7+ days" nudge, the Team board, and now also the PI orders shown on a CD client and the "← copy me!" hint.
 
 ## 1.10.2 — 2027-01-02
 

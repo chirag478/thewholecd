@@ -1571,9 +1571,9 @@
           <span class="hist-title">PI Order History</span>
           <span class="muted-tag" id="histSummary"></span>
         </div>
-        <div class="hist-views" id="histViews" role="tablist" aria-label="Order type" style="display:none;">
+        <div class="hist-views" id="histViews" role="tablist" aria-label="Order type">
           <button type="button" role="tab" data-view="pi" class="on">PI orders <span class="n" id="histViewPiN">0</span></button>
-          <button type="button" role="tab" data-view="samples">Samples <span class="n" id="histViewSampleN">0</span></button>
+          <button type="button" role="tab" data-view="samples" title="Free samples: kept separate, not counted as revenue anywhere">Samples <span class="n" id="histViewSampleN">0</span></button>
         </div>
         <div class="hist-filters" id="histFilters">
           <div class="field">
@@ -3065,13 +3065,12 @@
 
     function renderHistView(everything) {
       const nSamples = everything.filter(isSampleOrder).length;
-      if (!nSamples && histView === "samples") histView = "pi";
       const samples = histView === "samples";
-      $("histViews").style.display = nSamples ? "" : "none";
+      $("histViews").style.display = ""; // always there, so the separate Samples section is easy to find
       $("histViewPiN").textContent = everything.filter((h) => !isSampleOrder(h) && !isCancelledPi(h)).length;
       $("histViewSampleN").textContent = nSamples;
       document.querySelectorAll("#histViews [data-view]").forEach((b) => { const on = b.dataset.view === histView; b.classList.toggle("on", on); b.setAttribute("aria-selected", on); });
-      if (nSamples) glide($("histViews"), "button.on");
+      glide($("histViews"), "button.on");
       document.querySelector("#viewHistory .hist-title").textContent = samples ? "Sample Order History" : "PI Order History";
       $("payTabs").style.display = samples ? "none" : "";
       $("histThValue").textContent = samples ? "MRP Value" : "PI Value";
@@ -3111,7 +3110,7 @@
         orderSync.lastOk ? `team history · synced ${new Date(orderSync.lastOk).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : "team history";
       const noIms = !imsSession() && all.some((h) => orderSos(h).length);
       const totalsHtml = samplesView
-        ? `${sumQty.toLocaleString("en-IN")} units · <span title="MRP value of these samples (not sales, so not in any PI total). Cancelled samples are left out.">${valInr(sumVal)} MRP value</span>`
+        ? `${sumQty.toLocaleString("en-IN")} units · <span title="MRP value of the free samples given (not revenue, so not in any PI total). Cancelled samples are left out.">${valInr(sumVal)} given at MRP · not revenue</span>`
         : inCancelled
         ? `<span title="These PIs were cancelled in IMS and aren't counted anywhere.">not counted</span>`
         : `${sumQty.toLocaleString("en-IN")} units · <span title="Total PI value (after margin and GST) of these PIs. Cancelled PIs are left out.${nEst ? ` ${nEst} order${nEst === 1 ? " has" : "s have"} no saved PI value and ${nEst === 1 ? "is" : "are"} counted at MRP.` : ""}"><b>&#8377;${shortInr(sumVal)}</b> PI value${nEst ? "*" : ""}</span>`;
@@ -3128,7 +3127,7 @@
         return;
       }
       if (!list.length) {
-        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${samplesView && !all.length ? "No samples yet. Look one up in Track (e.g. Sample/186/…) and tap Add to Samples." : inCancelled && !hiddenCancelled && !list.length && !$("histSearch").value.trim() ? "No cancelled PIs. 🎉" : all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
+        body.innerHTML = `<tr><td colspan="10" class="muted" style="text-align:center; padding:24px;">${samplesView && !all.length ? "No samples yet. Samples are freebies, so they're kept here, apart from PIs and out of every revenue total. Look one up in Track (e.g. Sample/186/…) and tap Add to Samples." : inCancelled && !hiddenCancelled && !list.length && !$("histSearch").value.trim() ? "No cancelled PIs. 🎉" : all.length ? say("No orders match these filters.", "Nothing matches. Either the filters are too strict, or that order is hiding from you 🕵️") : orderSync.running ? say("Loading team orders…", "Fetching the team's orders… real orders take a second.") : say("No orders yet. Orders appear here when anyone downloads, copies or uploads a PI.", "No orders yet. The day is young ☕ — they show up here the moment anyone downloads, copies or uploads a PI.")}</td></tr>`;
         return;
       }
       body.innerHTML = "";
@@ -4541,6 +4540,7 @@
       const keys = [normName(client.name), normName(client.brand)].filter((k) => k.length >= 3);
       if (!keys.length) return [];
       return getOrderHistory().filter((h) => {
+        if (isSampleOrder(h)) return false; // samples are freebies, not PIs
         const n = normName(h.customer_name);
         return n && keys.some((k) => n.includes(k) || k.includes(n));
       });
@@ -5469,7 +5469,7 @@
     // "← copy me!" on your own SO from the last 24 hours
     function isFreshMine(h) {
       const me = appSession()?.email || "";
-      const mine = getOrderHistory().filter((x) => x.placed_by === me && ((x.ims && x.ims.so_numbers) || []).length && historyDate(x) && Date.now() - historyDate(x).getTime() < DAY);
+      const mine = getOrderHistory().filter((x) => x.placed_by === me && !isSampleOrder(x) && ((x.ims && x.ims.so_numbers) || []).length && historyDate(x) && Date.now() - historyDate(x).getTime() < DAY);
       if (!mine.length) return false;
       const newest = mine.reduce((a, c) => (historyDate(c) > historyDate(a) ? c : a));
       return newest.id === h.id;
