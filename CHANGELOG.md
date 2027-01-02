@@ -7,7 +7,8 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- Nothing yet.
+- **Fix: added Liquidation and Sample orders now show at the top of Order History.** They were dated by their IMS PO date, so an older LQ landed far down the list and looked missing. They're now dated by when you add them (the PO date is still saved). Orders you already added move to the top by themselves.
+- **Simpler Add window.** No address to check any more: it shows who it's sent to (the customer), the warehouse it goes out from, its value and status. Order History shows the warehouse under the customer, and the Samples view has a *Warehouse* column.
 
 ## 1.10 — 2027-01-02
 

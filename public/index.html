@@ -250,9 +250,7 @@
     .kind-tag.lq { background: #fff1d6; color: #8a5a00; border: 1px solid #f1d39a; }
     html.dark .kind-tag.lq { background: #3a2f17; color: #f3c877; border-color: #5c4a22; }
     .result-sub.ship-to { max-width: 260px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-    .sent-to { display: grid; gap: 2px; max-width: 260px; font-size: 12.5px; }
-    .sent-to .st-addr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .sent-to .st-who { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sent-to { font-size: 12.5px; font-weight: 600; }
     /* Track: add a looked-up order to Order History */
     .ord-add { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; border: 1px dashed var(--line); background: var(--card-2); font-size: 13px; }
     .ord-add.in { border-style: solid; }
@@ -261,7 +259,6 @@
     .add-ims-sum .k { color: var(--muted); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
     .add-ims-sum small { color: var(--muted); }
     .add-ims-note { font-size: 12px; margin-top: 4px; }
-    #addImsModal textarea { width: 100%; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); resize: vertical; }
     .awb-check-all { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap; letter-spacing: 0; text-transform: none; }
     body.lab-style .card-title .awb-check-all { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; }
     .awb-check-all svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1746,15 +1743,6 @@
           </select>
           <div class="muted add-ims-note" id="addImsKindNote"></div>
         </div>
-        <div class="field" style="margin-top:12px;">
-          <label for="addImsAddr">Sent to (address)</label>
-          <textarea id="addImsAddr" rows="3" maxlength="400" placeholder="Shipping address"></textarea>
-          <div class="muted add-ims-note" id="addImsAddrNote"></div>
-        </div>
-        <div class="field" style="margin-top:12px;">
-          <label for="addImsContact">Contact (optional)</label>
-          <input id="addImsContact" type="text" maxlength="120" placeholder="Name · phone" />
-        </div>
         <div class="actions" style="justify-content:flex-end; margin-top:14px;">
           <button type="button" class="btn" onclick="closeModal('addImsModal')">Cancel</button>
           <button type="submit" class="btn btn-primary" id="btnAddImsSave">Add to Order History</button>
@@ -2875,6 +2863,16 @@
       if (orderSync.running) { orderSync.again = true; return null; }
       orderSync.running = true;
       try {
+        // 0. Orders added from Track in 1.10 were dated by their IMS PO date, which could bury them far down the
+        //    list. Date your own ones by when they were added (ims.uploaded_at), as every new order is now.
+        let fixed = false;
+        setOrderHistory(getOrderHistory().map((h) => {
+          const up = h.ims && h.ims.source === "ims" && h.ims.uploaded_at;
+          if (!up || h.placed_by !== me || Math.abs(Date.parse(up) - Date.parse(h.placed_at || "")) < 60000) return h;
+          fixed = true;
+          return { ...h, placed_at: new Date(up).toISOString(), timestamp: new Date(up).toLocaleString(), synced: false, rev: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}` };
+        }));
+        if (fixed && $("viewHistory").style.display !== "none") renderOrderHistory();
         // 1. Send orders made on this device that the team history doesn't have yet. Orders saved before
         //    sign-in existed have no owner: they were made on this device, so they're saved as yours.
         let hist = getOrderHistory();
@@ -3012,7 +3010,7 @@
         if (from && (!d || d < from)) return false;
         if (to && (!d || d > to)) return false;
         if (!q) return true;
-        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, h.placed_by, (h.ims && h.ims.ship_to && h.ims.ship_to.address) || "", KIND_LABEL[orderKind(h)], personName(h.placed_by), ...((h.ims && h.ims.so_numbers) || []), ...((h.ims && h.ims.po_numbers) || []), ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
+        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, h.placed_by, (h.ims && h.ims.warehouse) || "", KIND_LABEL[orderKind(h)], personName(h.placed_by), ...((h.ims && h.ims.so_numbers) || []), ...((h.ims && h.ims.po_numbers) || []), ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
         return hay.includes(q);
       });
     }
@@ -3068,17 +3066,13 @@
       document.querySelector("#viewHistory .hist-title").textContent = samples ? "Sample Order History" : "PI Order History";
       $("payTabs").style.display = samples ? "none" : "";
       $("histThValue").textContent = samples ? "MRP Value" : "PI Value";
-      $("histThPay").textContent = samples ? "Sent to" : "Payment";
+      $("histThPay").textContent = samples ? "Warehouse" : "Payment";
     }
     document.querySelectorAll("#histViews [data-view]").forEach((b) => { b.onclick = () => { if (histView === b.dataset.view) return; histView = b.dataset.view; payFilter = ""; staleOnly = false; fx.tap && fx.tap(); renderOrderHistory(); }; });
+    // Samples: the warehouse it goes out from (the customer it's sent to is in the Customer column).
     function sentToHtml(h) {
-      const t = (h.ims && h.ims.ship_to) || {};
-      if (!t.address && !t.contact) return `<span class="muted">${escapeHtml(h.customer_city || "No address saved")}</span>`;
-      return `<div class="sent-to" title="${escapeHtml(shipToText(h))}">${t.address ? `<span class="st-addr">📍 ${escapeHtml(t.address)}</span>` : ""}${t.contact ? `<span class="st-who">${escapeHtml(t.contact)}</span>` : ""}</div>`;
-    }
-    function shipToText(h) {
-      const t = h.ims && h.ims.ship_to;
-      return t ? [t.address, t.contact].filter(Boolean).join(" · ") : "";
+      const wh = h.ims && h.ims.warehouse;
+      return wh ? `<span class="sent-to" title="Ships from the ${escapeHtml(wh)} warehouse">${escapeHtml(wh)}</span>` : `<span class="muted">—</span>`;
     }
     function renderOrderHistory() {
       const everything = getOrderHistory();
@@ -3144,7 +3138,7 @@
             return `<span class="no-so">No SO yet</span>`
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
-          <td class="m-title">${escapeHtml(niceName(h.customer_name || ""))}${orderKind(h) === "liquidation" ? ` <span class="kind-tag lq" title="Liquidation order (IMS PO ${escapeHtml(h.po_number || "")})">Liquidation</span>` : ""}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}${orderKind(h) !== "pi" && h.po_number ? ` · ${escapeHtml(h.po_number)}` : ""}</div>` : ""}${shipToText(h) && !samplesView ? `<div class="result-sub ship-to" title="Sent to: ${escapeHtml(shipToText(h))}">📍 ${escapeHtml(shipToText(h))}</div>` : ""}</td>
+          <td class="m-title">${escapeHtml(niceName(h.customer_name || ""))}${orderKind(h) === "liquidation" ? ` <span class="kind-tag lq" title="Liquidation order (IMS PO ${escapeHtml(h.po_number || "")})">Liquidation</span>` : ""}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}${orderKind(h) !== "pi" && h.po_number ? ` · ${escapeHtml(h.po_number)}` : ""}</div>` : ""}${h.ims && h.ims.warehouse && !samplesView ? `<div class="result-sub ship-to" title="Ships from the ${escapeHtml(h.ims.warehouse)} warehouse">from ${escapeHtml(h.ims.warehouse)}</div>` : ""}</td>
           <td class="m-meta">${val.cancelled ? `<span class="val-off">${valInr(val.full)}</span> cancelled` : valInr(val.counted) + (samplesView ? " MRP" : val.exact ? "" : " MRP est.")} · ${Number(h.total_qty || 0).toLocaleString("en-IN")} units · ${escapeHtml(h.placed_by && h.placed_by !== me ? personName(h.placed_by) : "You")} · ${escapeHtml(d ? d.toLocaleString([], h.ims && h.ims.source === "ims" ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")}${h.synced ? "" : ` <span class="sync-pill">not synced</span>`}</td>
           <td data-label="SKUs" class="m-hide">${(h.rows || []).length}</td>
           <td data-label="Total Qty" class="m-hide">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
@@ -3937,15 +3931,13 @@
       $("addImsKind").value = kind;
       $("addImsSum").innerHTML = `<div class="ai-row"><span class="k">SO</span><b>${escapeHtml(o.soNumber)}</b></div>
         <div class="ai-row"><span class="k">PO</span><b>${escapeHtml(o.poNumber || "—")}</b></div>
-        <div class="ai-row"><span class="k">Customer</span><span>${escapeHtml(niceName(o.customerName) || o.customerCode)}${o.customerCode ? ` <small>${escapeHtml(o.customerCode)}</small>` : ""}</span></div>
-        <div class="ai-row"><span class="k">Items</span><span>${(o.totals.order || 0).toLocaleString("en-IN")} units · ${o.totals.lines} SKU${o.totals.lines === 1 ? "" : "s"} · ${valInr(o.totals.value)} at MRP</span></div>
+        <div class="ai-row"><span class="k">Sent to</span><span>${escapeHtml(niceName(o.customerName) || o.customerCode)}${o.customerCode ? ` <small>${escapeHtml(o.customerCode)}</small>` : ""}</span></div>
+        <div class="ai-row"><span class="k">From</span><span>${escapeHtml(o.serviceWh || o.defaultWh || "—")}</span></div>
+        <div class="ai-row"><span class="k">Value</span><span>${valInr(o.totals.value)} at MRP · ${(o.totals.order || 0).toLocaleString("en-IN")} units · ${o.totals.lines} SKU${o.totals.lines === 1 ? "" : "s"}</span></div>
         <div class="ai-row"><span class="k">Status</span><span>${escapeHtml(ORD_LABEL[o.stage] || o.status || "")}${o.poDate ? ` · PO date ${escapeHtml(ordDate(o.poDate))}` : ""}</span></div>`;
-      $("addImsAddr").value = cx ? [cx.address1, cx.address2, cx.city, cx.state, cx.pincode].filter(Boolean).join(", ") : "";
-      $("addImsContact").value = cx ? [cx.contact_name, cx.contact_phone].filter(Boolean).join(" · ") : "";
-      $("addImsAddrNote").textContent = cx ? "From the customer list. Change it if this one went somewhere else." : "This customer isn't on the customer list, so type where it was sent (IMS only has the customer code).";
       syncAddImsKind();
       openModal("addImsModal"); growFrom($("addImsModal").querySelector(".modal"), from);
-      setTimeout(() => { if (!isPhone()) $(cx ? "btnAddImsSave" : "addImsAddr").focus(); }, 50);
+      setTimeout(() => { if (!isPhone()) $("btnAddImsSave").focus(); }, 50);
     }
     function syncAddImsKind() {
       const k = $("addImsKind").value;
@@ -3963,22 +3955,22 @@
       if (histEntryForSo(o.soNumber)) { closeModal("addImsModal"); showToast(`${o.soNumber} is already in Order History.`); renderOrderResults(); return; }
       const kind = $("addImsKind").value;
       const now = new Date();
+      // Placed = when it was added (so it's at the top of Order History, like any new PI); the IMS PO date is kept as po_date.
       const pd = new Date(o.poDate);
-      const when = !isNaN(pd) && pd <= now ? pd : now; // the order's own date, so it sorts and filters where it belongs
+      const poDate = !isNaN(pd) ? toIsoDate(pd) : toIsoDate(now);
       const code = o.customerCode || "";
-      const rows = (o.lines || []).map((l, i) => ({ po_number: o.poNumber || "", po_date: toIsoDate(when), po_expiry_date: "", customer_code: code, po_line_id: `L${i + 1}`, sku: l.sku, po_mrp: String(l.mrp || 0), order_qty: Number(l.order) || 0, so_number: "", so_line_id: "" }));
-      const address = $("addImsAddr").value.trim(), contact = $("addImsContact").value.trim();
+      const rows = (o.lines || []).map((l, i) => ({ po_number: o.poNumber || "", po_date: poDate, po_expiry_date: "", customer_code: code, po_line_id: `L${i + 1}`, sku: l.sku, po_mrp: String(l.mrp || 0), order_qty: Number(l.order) || 0, so_number: "", so_line_id: "" }));
       const entry = {
         id: `ims-${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
-        placed_at: when.toISOString(), timestamp: when.toLocaleString(),
-        po_number: o.poNumber || o.soNumber, po_date: toIsoDate(when),
+        placed_at: now.toISOString(), timestamp: now.toLocaleString(),
+        po_number: o.poNumber || o.soNumber, po_date: poDate,
         customer_code: code, customer_name: o.customerName || (cx && cx.name) || code, customer_city: (cx && cx.city) || "",
         filename: `${kind.toUpperCase()}_${String(o.poNumber || o.soNumber).replace(/[^\w-]+/g, "-")}.csv`,
         total_qty: rows.reduce((t, r) => t + r.order_qty, 0),
         total_value: rows.reduce((t, r) => t + r.order_qty * Number(r.po_mrp), 0),
         rows,
         ims: { so_numbers: [o.soNumber], so_ids: o.soId != null ? [String(o.soId)] : [], po_numbers: [], pi_value: null, cancelled_sos: o.stage === "cancelled" ? [o.soNumber] : [],
-          kind, source: "ims", ship_to: (address || contact) ? { address, contact, city: (cx && cx.city) || "", state: (cx && cx.state) || "" } : undefined, uploaded_at: now.toISOString() },
+          kind, source: "ims", warehouse: o.serviceWh || o.defaultWh || undefined, uploaded_at: now.toISOString() },
         placed_by: appSession()?.email || "",
         synced: false, rev: `${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`
       };

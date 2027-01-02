@@ -65,6 +65,7 @@ function toRecord(o, email) {
         city: txt(o.ims.ship_to.city, 80) || undefined,
         state: txt(o.ims.ship_to.state, 60) || undefined
       } : undefined,
+      warehouse: txt(o.ims.warehouse, 40) || undefined, // the IMS warehouse it ships from (orders added from Track)
       manual: o.ims.manual === true ? true : undefined,
       uploaded_at: txt(o.ims.uploaded_at, 40)
     } : null,
