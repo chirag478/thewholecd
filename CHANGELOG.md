@@ -7,6 +7,12 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
+- Nothing yet.
+
+## 1.10 — 2027-01-02
+
+*Liquidation and Samples in Order History.*
+
 - **Add Liquidation and Sample orders to Order History from Track.** Look up any order in *Track → Order Status* and tap **+ Add to Order History**. The app knows the type from the IMS PO number: **LQ/…** is a **Liquidation** (sold stock, so it joins your PI orders with a *Liquidation* tag and counts like a PI), **Sample/…** is a **Sample**. You can change the type before saving. It saves the customer, SKUs, quantities and MRP value from IMS, plus **where it was sent**: the address and contact are filled in from the customer list, and you can edit them.
 - **New Samples view in Order History.** A *PI orders | Samples* switch at the top. Samples show what was sent, to whom and where, with their MRP value, and stay out of PI counts, totals, payments and the team board. Each added order keeps its live IMS status badge, like any PI.
 
