@@ -55,6 +55,17 @@ function toRecord(o, email) {
       cancelled_sos: (o.ims.cancelled_sos || []).map(String).slice(0, 20),
       auto_paid_at: txt(o.ims.auto_paid_at, 40) || undefined,
       auto_paid_stage: txt(o.ims.auto_paid_stage, 20) || undefined,
+      // Orders added from a Track lookup (Liquidation "LQ/...", Sample "Sample/..." or any SO): what kind it is,
+      // where it came from, and where it was sent (address and contact, as confirmed when it was added).
+      kind: ["pi", "liquidation", "sample"].includes(o.ims.kind) ? o.ims.kind : undefined,
+      source: o.ims.source === "ims" ? "ims" : undefined,
+      ship_to: o.ims.ship_to && typeof o.ims.ship_to === "object" ? {
+        address: txt(o.ims.ship_to.address, 400) || undefined,
+        contact: txt(o.ims.ship_to.contact, 120) || undefined,
+        city: txt(o.ims.ship_to.city, 80) || undefined,
+        state: txt(o.ims.ship_to.state, 60) || undefined
+      } : undefined,
+      manual: o.ims.manual === true ? true : undefined,
       uploaded_at: txt(o.ims.uploaded_at, 40)
     } : null,
     rows
