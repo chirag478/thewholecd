@@ -66,6 +66,10 @@ function toRecord(o, email) {
         state: txt(o.ims.ship_to.state, 60) || undefined
       } : undefined,
       warehouse: txt(o.ims.warehouse, 40) || undefined, // the IMS warehouse it ships from (orders added from Track)
+      // Orders added from Track: the customer on the IMS order (often a general samples/liquidation account), when the
+      // person picked who it's really for; new_customer = typed in by hand because they aren't on the customer list yet.
+      ims_customer: o.ims.ims_customer && typeof o.ims.ims_customer === "object" ? { code: txt(o.ims.ims_customer.code, 40) || undefined, name: txt(o.ims.ims_customer.name, 200) || undefined } : undefined,
+      new_customer: o.ims.new_customer === true ? true : undefined,
       manual: o.ims.manual === true ? true : undefined,
       uploaded_at: txt(o.ims.uploaded_at, 40)
     } : null,

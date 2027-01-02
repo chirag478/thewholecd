@@ -7,7 +7,8 @@ Versions: 1.6 = new features, 1.6.1 = fixes only. The live version is also in `p
 
 ## Unreleased
 
-- Nothing yet.
+- **Pick the customer before adding a Liquidation or Sample.** The *Add to Order History* window now asks **who it's for**: search the customer list by name, code or city and pick one, or, for someone new who isn't on the list yet (often the case for samples), type their name and tap *Use as a new customer*. It can't be saved without a customer. Order History shows that customer, and "New customer" for typed-in ones. The customer on the IMS order is still saved and searchable.
+- **No Load button on Liquidation and Sample orders**, or on any order added from Track, since they can't be placed again from the order builder. Normal PIs keep it.
 
 ## 1.10.1 — 2027-01-02
 

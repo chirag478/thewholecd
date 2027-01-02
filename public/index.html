@@ -259,6 +259,9 @@
     .add-ims-sum .k { color: var(--muted); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
     .add-ims-sum small { color: var(--muted); }
     .add-ims-note { font-size: 12px; margin-top: 4px; }
+    #addImsCustResults { margin-top: 6px; max-height: 220px; }
+    #addImsCustResults .add-new-cust .result-main { color: var(--brand); }
+    #addImsCust.bad { border-color: #c62828; box-shadow: 0 0 0 3px rgba(198,40,40,.12); }
     .awb-check-all { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; white-space: nowrap; letter-spacing: 0; text-transform: none; }
     body.lab-style .card-title .awb-check-all { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-size: 12px; font-weight: 700; }
     .awb-check-all svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -1735,6 +1738,12 @@
       <form id="addImsForm" autocomplete="off">
         <div class="add-ims-sum" id="addImsSum"></div>
         <div class="field" style="margin-top:12px;">
+          <label for="addImsCust">Customer (who it's for)</label>
+          <input id="addImsCust" type="text" maxlength="200" autocomplete="off" spellcheck="false" placeholder="Search the customer list, or type a new customer's name" />
+          <div class="search-results" id="addImsCustResults" style="display:none;"></div>
+          <div class="muted add-ims-note" id="addImsCustNote"></div>
+        </div>
+        <div class="field" style="margin-top:12px;">
           <label for="addImsKind">Type</label>
           <select id="addImsKind">
             <option value="pi">PI order</option>
@@ -3010,7 +3019,7 @@
         if (from && (!d || d < from)) return false;
         if (to && (!d || d > to)) return false;
         if (!q) return true;
-        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, h.placed_by, (h.ims && h.ims.warehouse) || "", KIND_LABEL[orderKind(h)], personName(h.placed_by), ...((h.ims && h.ims.so_numbers) || []), ...((h.ims && h.ims.po_numbers) || []), ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
+        const hay = [h.po_number, h.customer_name, h.customer_code, h.customer_city, h.placed_by, (h.ims && h.ims.warehouse) || "", (h.ims && h.ims.ims_customer && h.ims.ims_customer.name) || "", KIND_LABEL[orderKind(h)], personName(h.placed_by), ...((h.ims && h.ims.so_numbers) || []), ...((h.ims && h.ims.po_numbers) || []), ...(h.rows || []).map((r) => r.sku)].join(" ").toLowerCase();
         return hay.includes(q);
       });
     }
@@ -3138,14 +3147,14 @@
             return `<span class="no-so">No SO yet</span>`
               + (!h.placed_by || h.placed_by === me ? `<button type="button" class="add-so" data-add-so title="Type in the SO number from the PI PDF">+ Add</button>` : "");
           })()}</div></td>
-          <td class="m-title">${escapeHtml(niceName(h.customer_name || ""))}${orderKind(h) === "liquidation" ? ` <span class="kind-tag lq" title="Liquidation order (IMS PO ${escapeHtml(h.po_number || "")})">Liquidation</span>` : ""}${h.customer_code ? `<div class="result-sub cust-code">${escapeHtml(h.customer_code)}${orderKind(h) !== "pi" && h.po_number ? ` · ${escapeHtml(h.po_number)}` : ""}</div>` : ""}${h.ims && h.ims.warehouse && !samplesView ? `<div class="result-sub ship-to" title="Ships from the ${escapeHtml(h.ims.warehouse)} warehouse">from ${escapeHtml(h.ims.warehouse)}</div>` : ""}</td>
+          <td class="m-title">${escapeHtml(niceName(h.customer_name || ""))}${orderKind(h) === "liquidation" ? ` <span class="kind-tag lq" title="Liquidation order (IMS PO ${escapeHtml(h.po_number || "")})">Liquidation</span>` : ""}${h.customer_code || orderKind(h) !== "pi" ? `<div class="result-sub cust-code">${[h.customer_code ? escapeHtml(h.customer_code) : h.ims && h.ims.new_customer ? "New customer" : "", orderKind(h) !== "pi" && h.po_number ? escapeHtml(h.po_number) : ""].filter(Boolean).join(" · ")}</div>` : ""}${h.ims && h.ims.warehouse && !samplesView ? `<div class="result-sub ship-to" title="Ships from the ${escapeHtml(h.ims.warehouse)} warehouse">from ${escapeHtml(h.ims.warehouse)}</div>` : ""}</td>
           <td class="m-meta">${val.cancelled ? `<span class="val-off">${valInr(val.full)}</span> cancelled` : valInr(val.counted) + (samplesView ? " MRP" : val.exact ? "" : " MRP est.")} · ${Number(h.total_qty || 0).toLocaleString("en-IN")} units · ${escapeHtml(h.placed_by && h.placed_by !== me ? personName(h.placed_by) : "You")} · ${escapeHtml(d ? d.toLocaleString([], h.ims && h.ims.source === "ims" ? { day: "numeric", month: "short", year: "numeric" } : { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "")}${h.synced ? "" : ` <span class="sync-pill">not synced</span>`}</td>
           <td data-label="SKUs" class="m-hide">${(h.rows || []).length}</td>
           <td data-label="Total Qty" class="m-hide">${Number(h.total_qty || 0).toLocaleString("en-IN")}</td>
           <td data-label="${samplesView ? "MRP Value" : "PI Value"}" class="m-hide">${samplesView ? (val.cancelled ? `<span class="val-off">${valInr(val.full)}</span>` : valInr(val.full)) : orderValueHtml(val)}</td>
           <td class="pay-cell">${samplesView ? sentToHtml(h) : val.cancelled ? `<span class="muted" title="Cancelled in IMS: no payment needed">No payment needed</span>` : payCellHtml(h, me)}</td>
           <td class="cell-actions m-actions" style="white-space:nowrap; text-align:right;">
-            <button class="btn btn-sm btn-primary" data-act="load">Load</button>
+            ${orderKind(h) === "pi" && !(h.ims && h.ims.source === "ims") ? `<button class="btn btn-sm btn-primary" data-act="load">Load</button>` : ""}
             <button class="btn btn-sm" data-act="csv">CSV</button>
             ${!h.placed_by || h.placed_by === me ? `<button class="btn btn-sm btn-danger-ghost" data-act="del" title="Delete this order from the team history">&times;</button>` : `<button class="btn btn-sm btn-danger-ghost del-ph" type="button" tabindex="-1" aria-hidden="true" disabled>&times;</button>`}
           </td>`;
@@ -3156,7 +3165,8 @@
         if (addSo) addSo.onclick = (e) => { e.stopPropagation(); openAddSo(addSo, h); };
         tr.querySelectorAll("[data-copy]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); copyNumber(b.dataset.copy, b); }; });
         tr.querySelectorAll("[data-ord-so]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); openOrderStatus(b.dataset.ordSo); }; });
-        tr.querySelector('[data-act="load"]').onclick = () => loadOrderFromHistory(h);
+        const loadBtn = tr.querySelector('[data-act="load"]'); // not on Liquidation, Samples or orders added from Track: they can't be placed again
+        if (loadBtn) loadBtn.onclick = () => loadOrderFromHistory(h);
         tr.querySelector('[data-act="csv"]').onclick = () => downloadText(generateCsvText(h.rows || []), h.filename || `PI_ORDER_${h.po_number}_${h.customer_code}.csv`);
         const delBtn = tr.querySelector('[data-act="del"]');
         if (delBtn) delBtn.onclick = async () => {
@@ -3926,19 +3936,51 @@
       if (!appSession()) { showToast("Sign in first.", "error"); return; }
       const code = String(o.customerCode || "").toUpperCase();
       const cx = state.customers.find((c) => String(c.code || "").toUpperCase() === code);
-      addIms = { o, cx };
+      addIms = { o, cx, cust: null };
+      $("addImsCust").value = ""; $("addImsCust").classList.remove("bad");
+      $("addImsCustResults").style.display = "none"; $("addImsCustResults").innerHTML = "";
+      $("addImsCustNote").textContent = "Pick from the customer list. New customer? Type their name and tap Use as a new customer.";
       const kind = kindFromPo(o.poNumber);
       $("addImsKind").value = kind;
       $("addImsSum").innerHTML = `<div class="ai-row"><span class="k">SO</span><b>${escapeHtml(o.soNumber)}</b></div>
         <div class="ai-row"><span class="k">PO</span><b>${escapeHtml(o.poNumber || "—")}</b></div>
-        <div class="ai-row"><span class="k">Sent to</span><span>${escapeHtml(niceName(o.customerName) || o.customerCode)}${o.customerCode ? ` <small>${escapeHtml(o.customerCode)}</small>` : ""}</span></div>
+        <div class="ai-row"><span class="k">In IMS as</span><span>${escapeHtml(niceName(o.customerName) || o.customerCode || "—")}${o.customerCode ? ` <small>${escapeHtml(o.customerCode)}</small>` : ""}</span></div>
         <div class="ai-row"><span class="k">From</span><span>${escapeHtml(o.serviceWh || o.defaultWh || "—")}</span></div>
         <div class="ai-row"><span class="k">Value</span><span>${valInr(o.totals.value)} at MRP · ${(o.totals.order || 0).toLocaleString("en-IN")} units · ${o.totals.lines} SKU${o.totals.lines === 1 ? "" : "s"}</span></div>
         <div class="ai-row"><span class="k">Status</span><span>${escapeHtml(ORD_LABEL[o.stage] || o.status || "")}${o.poDate ? ` · PO date ${escapeHtml(ordDate(o.poDate))}` : ""}</span></div>`;
       syncAddImsKind();
       openModal("addImsModal"); growFrom($("addImsModal").querySelector(".modal"), from);
-      setTimeout(() => { if (!isPhone()) $("btnAddImsSave").focus(); }, 50);
+      setTimeout(() => { if (!isPhone()) $("addImsCust").focus(); }, 50);
     }
+    // Who the order is for: search the customer list (name, code, city), or keep a typed name as a new customer.
+    function pickAddImsCust(c, typed) {
+      if (!addIms) return;
+      addIms.cust = c || null; addIms.newName = c ? "" : typed;
+      $("addImsCust").value = c ? niceName(c.name) : typed;
+      $("addImsCust").classList.remove("bad");
+      $("addImsCustResults").style.display = "none";
+      $("addImsCustNote").innerHTML = c ? `✓ From the customer list · <b>${escapeHtml(c.code)}</b>${c.city ? " · " + escapeHtml(c.city) : ""}` : `✓ New customer: saved by name (not on the customer list yet).`;
+    }
+    function renderAddImsCust() {
+      const box = $("addImsCustResults"), q = $("addImsCust").value.trim();
+      $("addImsCust").classList.remove("bad");
+      if (addIms) { addIms.cust = null; addIms.newName = ""; }
+      $("addImsCustNote").textContent = q ? "Pick a customer below, or use the name as a new customer." : "Pick from the customer list. New customer? Type their name and tap Use as a new customer.";
+      if (q.length < 2) { box.style.display = "none"; return; }
+      const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
+      const matches = state.customers.filter((c) => { const hay = `${c.code} ${c.name} ${c.city} ${c.location || ""}`.toLowerCase(); return terms.every((t) => hay.includes(t)); }).slice(0, 8);
+      box.innerHTML = matches.map((c, i) => `<div class="result-item" data-ci="${i}"><div><div class="result-main">${escapeHtml(niceName(c.name))}</div><div class="result-sub">${escapeHtml([c.city, c.state].filter(Boolean).join(", ") || "No city listed")}</div></div><span class="code-pill">${escapeHtml(c.code)}</span></div>`).join("")
+        + `<div class="result-item add-new-cust" data-new><div><div class="result-main">+ Use “${escapeHtml(q)}” as a new customer</div><div class="result-sub">Not on the customer list yet (e.g. someone we're sending samples to)</div></div></div>`;
+      box.style.display = "block";
+      box.querySelectorAll("[data-ci]").forEach((el) => { el.onclick = () => pickAddImsCust(matches[Number(el.dataset.ci)]); });
+      box.querySelector("[data-new]").onclick = () => pickAddImsCust(null, q);
+    }
+    $("addImsCust").addEventListener("input", renderAddImsCust);
+    $("addImsCust").addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const first = $("addImsCustResults").querySelector(".result-item");
+      if ($("addImsCustResults").style.display !== "none" && first) { e.preventDefault(); first.click(); }
+    });
     function syncAddImsKind() {
       const k = $("addImsKind").value;
       $("addImsTitle").textContent = k === "sample" ? "Add to Samples" : "Add to Order History";
@@ -3953,24 +3995,35 @@
       if (!addIms) return;
       const { o, cx } = addIms;
       if (histEntryForSo(o.soNumber)) { closeModal("addImsModal"); showToast(`${o.soNumber} is already in Order History.`); renderOrderResults(); return; }
+      // Who it's for: a customer picked from the list, a typed name kept as a new customer, or a typed name that
+      // exactly matches one customer on the list.
+      let cust = addIms.cust, newName = (addIms.newName || "").trim();
+      const typed = $("addImsCust").value.trim();
+      if (!cust && !newName && typed) {
+        const same = state.customers.filter((c) => niceName(c.name).toLowerCase() === typed.toLowerCase() || String(c.code).toLowerCase() === typed.toLowerCase());
+        if (same.length === 1) cust = same[0];
+        else { $("addImsCust").classList.add("bad"); renderAddImsCust(); showToast("Pick the customer from the list, or tap Use as a new customer.", "error"); $("addImsCust").focus(); return; }
+      }
+      if (!cust && !newName) { $("addImsCust").classList.add("bad"); showToast("Add the customer this order is for first.", "error"); $("addImsCust").focus(); return; }
       const kind = $("addImsKind").value;
       const now = new Date();
       // Placed = when it was added (so it's at the top of Order History, like any new PI); the IMS PO date is kept as po_date.
       const pd = new Date(o.poDate);
       const poDate = !isNaN(pd) ? toIsoDate(pd) : toIsoDate(now);
-      const code = o.customerCode || "";
+      const code = cust ? cust.code : "";
       const rows = (o.lines || []).map((l, i) => ({ po_number: o.poNumber || "", po_date: poDate, po_expiry_date: "", customer_code: code, po_line_id: `L${i + 1}`, sku: l.sku, po_mrp: String(l.mrp || 0), order_qty: Number(l.order) || 0, so_number: "", so_line_id: "" }));
       const entry = {
         id: `ims-${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
         placed_at: now.toISOString(), timestamp: now.toLocaleString(),
         po_number: o.poNumber || o.soNumber, po_date: poDate,
-        customer_code: code, customer_name: o.customerName || (cx && cx.name) || code, customer_city: (cx && cx.city) || "",
+        customer_code: code, customer_name: cust ? cust.name : newName, customer_city: (cust && cust.city) || "",
         filename: `${kind.toUpperCase()}_${String(o.poNumber || o.soNumber).replace(/[^\w-]+/g, "-")}.csv`,
         total_qty: rows.reduce((t, r) => t + r.order_qty, 0),
         total_value: rows.reduce((t, r) => t + r.order_qty * Number(r.po_mrp), 0),
         rows,
         ims: { so_numbers: [o.soNumber], so_ids: o.soId != null ? [String(o.soId)] : [], po_numbers: [], pi_value: null, cancelled_sos: o.stage === "cancelled" ? [o.soNumber] : [],
-          kind, source: "ims", warehouse: o.serviceWh || o.defaultWh || undefined, uploaded_at: now.toISOString() },
+          kind, source: "ims", warehouse: o.serviceWh || o.defaultWh || undefined,
+          ims_customer: { code: o.customerCode || "", name: o.customerName || "" }, new_customer: cust ? undefined : true, uploaded_at: now.toISOString() },
         placed_by: appSession()?.email || "",
         synced: false, rev: `${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`
       };
